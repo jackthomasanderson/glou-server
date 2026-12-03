@@ -2591,7 +2591,12 @@
       "confirmError": "L'import a échoué : réessayez. Les bouteilles déjà en stock ne seront pas importées une seconde fois.",
       "uploadErrors": {
         "FILE_TOO_LARGE": "Ce fichier est trop volumineux pour être envoyé (2 Mo au maximum). Scindez-le en plusieurs fichiers plus petits.",
-        "INVALID_FILE_TYPE": "Ce fichier n'est pas un CSV. Enregistrez-le au format « CSV UTF-8 » puis réessayez."
+        "INVALID_FILE_TYPE": "Ce fichier n'est pas un CSV. Enregistrez-le au format « CSV UTF-8 » puis réessayez.",
+        "INVALID_COLUMN_CHOICES": "Le choix des colonnes n'a pas pu être lu. Choisissez de nouveau le fichier, puis réessayez.",
+        "UNKNOWN_FIELD": "Cette information ne peut pas être importée. Choisissez-en une autre dans la liste.",
+        "DUPLICATE_FIELD": "Cette information est déjà lue dans une autre colonne. Une information ne vient que d'une colonne à la fois.",
+        "UNKNOWN_COLUMN": "Cette colonne n'existe plus dans le fichier. Choisissez de nouveau le fichier, puis réessayez.",
+        "DUPLICATE_COLUMN": "Cette colonne a reçu deux choix à la fois. Choisissez de nouveau le fichier, puis réessayez."
       },
       "rowQuantity_one": "{{count}} bouteille",
       "rowQuantity_other": "{{count}} bouteilles",
@@ -2633,6 +2638,7 @@
         "REGION_TOO_LONG": "La région dépasse 200 caractères",
         "MISSING_COLUMNS_one": "Colonne obligatoire absente : {{columns}}. Aucune ligne n'a été lue.",
         "MISSING_COLUMNS_other": "Colonnes obligatoires absentes : {{columns}}. Aucune ligne n'a été lue.",
+        "TOO_MANY_COLUMNS": "Ce fichier a plus de {{max}} colonnes : ce n'est pas un export de cave reconnu. Supprimez les colonnes inutiles dans votre tableur, puis réessayez.",
         "INVALID_ROW": "Ligne invalide",
         "UNRECOGNIZED_COLUMNS": "En-tête non reconnu : aucune colonne attendue (nom, producteur, catégorie, millésime…) n'a été trouvée",
         "INVALID_ENCODING": "Ce fichier n'est pas enregistré en UTF-8 : les caractères accentués ont été perdus. Dans Excel, utilisez « Fichier → Enregistrer sous » et choisissez « CSV UTF-8 (délimité par des virgules) », puis réessayez.",

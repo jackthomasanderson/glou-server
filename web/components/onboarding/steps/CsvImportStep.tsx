@@ -3,7 +3,7 @@ import { useId, useRef, useState } from 'react';
 import { Button, Chip, Radio, RadioGroup } from '@heroui/react';
 import { CheckCircle2, Cigarette, Package, SkipForward, Upload, Warehouse, XCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { CSV_IMPORT_MAX_COPIES, CSV_IMPORT_MAX_ROWS } from '@shared/import';
+import { CSV_COLUMN_CHOICE_ERROR_CODES, CSV_IMPORT_MAX_COLUMNS, CSV_IMPORT_MAX_COPIES, CSV_IMPORT_MAX_ROWS } from '@shared/import';
 import { useCsvConfirm, useCsvPreview } from '@/hooks/useImport';
 import { CsvColumnChoice, CsvImportColumn, CsvImportError, CsvImportField, CsvImportLine, CsvImportPreview, CsvImportResult, CsvImportRow } from '@/lib/import/types';
 import { chooseColumn, displacedHeaders, requiredSources } from '@/lib/import/columns';
@@ -11,10 +11,10 @@ import { CsvColumnMapping, type ColumnMove } from '@/components/import/CsvColumn
 import { useOfflineBlocked } from '@/components/offline/OfflineBlockedButton';
 
 /** #1035: reasons about the whole file (row 1, the header line), not about one row. */
-const FILE_ERRORS = new Set(['INVALID_ENCODING', 'UNRECOGNIZED_COLUMNS', 'MISSING_COLUMNS']);
+const FILE_ERRORS = new Set(['INVALID_ENCODING', 'UNRECOGNIZED_COLUMNS', 'MISSING_COLUMNS', 'TOO_MANY_COLUMNS']);
 
-/** Refusals of the uploaded file that get their own explanation (FEAT-91, #641). */
-const EXPLAINED_UPLOAD_ERRORS = new Set(['FILE_TOO_LARGE', 'INVALID_FILE_TYPE']);
+/** Refusals of the uploaded file that get their own explanation (FEAT-91, #641), and of the column choices sent with it (FEAT-116). */
+const EXPLAINED_UPLOAD_ERRORS = new Set<string>(['FILE_TOO_LARGE', 'INVALID_FILE_TYPE', ...CSV_COLUMN_CHOICE_ERROR_CODES]);
 
 interface CsvImportStepProps {
   cellarId: string | null;
@@ -160,7 +160,7 @@ export function CsvImportStep({ cellarId, onImported, onBack, backLabel }: CsvIm
       count: missingColumns.length,
       columns: missingColumns.map((column) => t(`onboarding.csv.requiredColumns.${column}`)).join(', '),
     })
-    : t(`onboarding.csv.errorCodes.${reason}`, { defaultValue: t('onboarding.csv.errorCodes.INVALID_ROW') }));
+    : t(`onboarding.csv.errorCodes.${reason}`, { max: CSV_IMPORT_MAX_COLUMNS, defaultValue: t('onboarding.csv.errorCodes.INVALID_ROW') }));
   const errorText = ({ row, reason, name, column }: CsvImportError) => {
     const text = reasonText(reason);
     if (name && column) return t('onboarding.csv.errorReasonNamedColumn', { row, name, column, reason: text });
