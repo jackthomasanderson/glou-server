@@ -17,15 +17,27 @@ vi.mock('react-i18next', () => ({
 let serve: (choices: readonly CsvColumnChoice[]) => CsvImportPreview = () => { throw new Error('no file'); };
 const sent: Array<readonly CsvColumnChoice[]> = [];
 const confirmMutate = vi.fn();
+/** The server's last refusal, as the mutation reports it. */
+const failure = vi.hoisted(() => ({ error: null as Error | null }));
 vi.mock('@/hooks/useImport', () => ({
   useCsvPreview: () => ({
-    mutate: ({ choices = [] }: { file: File; choices?: readonly CsvColumnChoice[] }, { onSuccess }: { onSuccess: (data: CsvImportPreview) => void }) => {
+    mutate: (
+      { choices = [] }: { file: File; choices?: readonly CsvColumnChoice[] },
+      { onSuccess, onError }: { onSuccess: (data: CsvImportPreview) => void; onError?: (error: Error) => void },
+    ) => {
       sent.push(choices);
-      onSuccess(serve(choices));
+      try {
+        const data = serve(choices);
+        failure.error = null;
+        onSuccess(data);
+      } catch (error) {
+        failure.error = error as Error;
+        onError?.(error as Error);
+      }
     },
     isPending: false,
-    isError: false,
-    error: null,
+    isError: failure.error !== null,
+    error: failure.error,
   }),
   useCsvConfirm: () => ({ mutate: confirmMutate, isPending: false }),
 }));
@@ -63,11 +75,14 @@ async function choose(selectLabel: RegExp, option: string) {
   const match = Array.from(document.querySelectorAll('[role="option"]')).find((node) => node.textContent?.startsWith(option));
   if (!match) throw new Error(`no option ${option}`);
   fireEvent.click(match);
+  // The list closes once a choice is made: the next choice opens its own.
+  await waitFor(() => expect(document.querySelector('[role="listbox"]')).toBeNull());
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
   sent.length = 0;
+  failure.error = null;
   network.offline = false;
 });
 
@@ -129,6 +144,28 @@ describe('CsvImportStep — columns of the file (FEAT-116)', () => {
       { rows: [{ name: 'Château X', producer: 'Domaine A', category: 'wine', quantity: 6 }], cellarId: null, choices: [] },
       expect.anything(),
     );
+  });
+
+  it('FEAT-116: a refused change of column keeps the preview and the choices before it, and says why', async () => {
+    serve = (choices) => {
+      if (choices.some((choice) => choice.column === 1)) throw new Error('UNKNOWN_COLUMN');
+      return custom(choices);
+    };
+    pickFile();
+    await choose(/selectLabel\|Cuvée perso/, 'Nom *');
+    await waitFor(() => expect(within(screen.getByTestId('csv-column-0')).getByText('onboarding.csv.columns.states.chosen')).toBeInTheDocument());
+
+    await choose(/selectLabel\|Producteur/, 'Notes');
+
+    expect(screen.getByRole('alert')).toHaveTextContent('onboarding.csv.uploadErrors.UNKNOWN_COLUMN');
+    expect(within(screen.getByTestId('csv-column-0')).getByText('onboarding.csv.columns.states.chosen')).toBeInTheDocument();
+    expect(within(screen.getByTestId('csv-column-1')).getByText('onboarding.csv.columns.states.recognized')).toBeInTheDocument();
+    expect(within(screen.getByTestId('csv-counters')).getByText('onboarding.csv.rowQuantity|6')).toBeInTheDocument();
+
+    // The next change starts again from the choices the preview shows.
+    serve = custom;
+    await choose(/selectLabel\|Catégorie/, 'Notes');
+    expect(sent.at(-1)).toEqual([{ column: 0, field: 'name' }, { column: 2, field: 'notes' }]);
   });
 
   it('FEAT-116-AC5: a second column chosen for the price says the first one is now ignored, on its row', async () => {

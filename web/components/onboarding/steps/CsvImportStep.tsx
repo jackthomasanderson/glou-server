@@ -99,8 +99,12 @@ export function CsvImportStep({ cellarId, onImported, onBack, backLabel }: CsvIm
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  /** Reads `picked` with the column choices `next`; `then` runs on the answer, if it is still the last one asked. */
-  const read = (picked: File, next: CsvColumnChoice[], then?: (data: CsvImportPreview) => void) => {
+  /**
+   * Reads `picked` with the column choices `next`; `then` runs on the answer,
+   * if it is still the last one asked. On a refusal, `failed` keeps what was
+   * shown (a change of column); without it, the preview is emptied (a new file).
+   */
+  const read = (picked: File, next: CsvColumnChoice[], then?: (data: CsvImportPreview) => void, failed?: () => void) => {
     const request = ++latest.current;
     preview.mutate({ file: picked, choices: next }, {
       onSuccess: (data) => {
@@ -117,6 +121,10 @@ export function CsvImportStep({ cellarId, onImported, onBack, backLabel }: CsvIm
       },
       onError: () => {
         if (request !== latest.current) return;
+        if (failed) {
+          failed();
+          return;
+        }
         setRows([]); setLines([]); setErrors([]); setMissingColumns([]); setUnrecognizedColumns([]); setUnrecognizedCount(0); setOutOfStockRows(0);
         setColumns([]);
       },
@@ -137,11 +145,17 @@ export function CsvImportStep({ cellarId, onImported, onBack, backLabel }: CsvIm
     if (!file) return;
     const next = chooseColumn(choices, column, field);
     const before = columns;
+    const previous = choices;
+    const previousAdded = added;
     setChoices(next);
     setMove(null);
     setAdded(new Set());
     read(file, next, (data) => {
       if (field) setMove({ field, column, displaced: displacedHeaders(before, data.columns ?? [], field, column) });
+    }, () => {
+      // The preview shown is still that of the choices before: they are restored with it.
+      setChoices(previous);
+      setAdded(previousAdded);
     });
   };
 
