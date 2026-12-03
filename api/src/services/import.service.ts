@@ -5,6 +5,7 @@ import { parseCsvTable } from '../lib/csv';
 import { lockFamilies, purchaseDayToDate, todayAsPurchaseDate } from '../lib/product-fields';
 import { csvRawRowSchema, isCategory, isPurchaseDay, toOpened } from '../schemas/import.schema';
 import { normalizeToken } from '../lib/category';
+import { AppError } from '../lib/errors';
 import { MAX_COPIES } from '../schemas/stock.schema';
 import { familyAlertStatus } from './alert.service';
 import { DRINKING_WINDOW_FIELDS, hasDrinkingWindow } from '../../../shared/inventory';
@@ -17,6 +18,12 @@ import {
   csvRowProductKey,
   groupCsvRows,
   type CsvImportChoice,
+  type CsvColumnChoice,
+  type CsvColumnChoiceErrorCode,
+  type CsvColumnState,
+  type CsvImportColumn,
+  type CsvImportField,
+  CSV_COLUMN_SAMPLE_ROWS,
   type CsvFamilyFields,
   CSV_IMPORT_ERROR_CODES,
   CSV_REQUIRED_COLUMNS,
@@ -130,23 +137,28 @@ const CELLAR_NAME_MAX = 100;
 const clip = (text: string) => (text.length > ECHO_MAX_CHARS ? `${text.slice(0, ECHO_MAX_CHARS - 1)}…` : text);
 
 /**
- * Where each column of the importer is read in a file: its headers, Glou's
- * own names first, then another software's, then the fallbacks — whatever
- * their order in the file. A row takes the first non-empty cell.
+ * Where each column of the importer is read in a file: the positions of its
+ * headers, Glou's own names first, then another software's, then the
+ * fallbacks — whatever their order in the file. A row takes the first
+ * non-empty cell.
  *
  * A lower-ranked header is kept beside one of Glou's own names, as a cell
  * the row falls back to, only in a CellarTracker or Vivino export: elsewhere
  * a file's own column stands alone, right or wrong, as before #1035. A
  * column Glou has no name of its own for in the file is read in any file.
+ *
+ * FEAT-116: a column the member chose an information for is then the only
+ * one that information is read from; a column set to "Ignorée" is read for
+ * nothing.
  */
 interface ColumnMap {
-  sources: Map<string, string[]>;
-  /** Headers that feed no column, as the file writes them. */
-  unrecognized: string[];
-  /** Each column's first header, as the file writes it: what a message about it quotes. */
-  label: Map<string, string>;
-  /** Every header as the file writes it, by the key a parsed row holds it under. */
-  original: Map<string, string>;
+  sources: Map<string, number[]>;
+  /** The information each column feeds, by position; absent = read for nothing. */
+  fieldAt: Map<number, string>;
+  /** Positions of the columns the member chose an information for. */
+  chosen: Set<number>;
+  /** Positions of the headers that feed no column, in file order (an empty header and CellarTracker's Quantity next to Remaining aside). */
+  unrecognized: number[];
   /** A CellarTracker or Vivino export: a purchase day it writes that cannot be read is left out, not a refusal. */
   thirdParty: boolean;
   /** A CellarTracker export (its `iWine` column): month-first dates. */
@@ -157,7 +169,10 @@ interface ColumnMap {
   countLeft: boolean;
 }
 
-function mapColumns(header: readonly string[]): ColumnMap {
+/** Ranks a member's choice above every name the import knows. */
+const CHOSEN_RANK = -1;
+
+function mapColumns(header: readonly string[], choices: readonly CsvColumnChoice[]): ColumnMap {
   const tokens = header.map(normalizeToken);
   const own = (token: string) => HEADER_ALIASES[token];
   // CellarTracker names a storage place "Location" and a slot in it "Bin": a
@@ -166,42 +181,62 @@ function mapColumns(header: readonly string[]): ColumnMap {
   const cellarTracker = tokens.includes('iwine');
   // CellarTracker's purchases export counts drunk bottles in Quantity; Remaining is what is left.
   const remaining = cellarTracker && tokens.includes('remaining');
-  const ownOf = (token: string) => {
-    if (storagePlace && token === 'location') return 'cellar';
-    if (remaining && own(token) === 'quantity') return undefined;
-    return own(token);
-  };
   const thirdParty = cellarTracker || tokens.includes('usercellarcount') || tokens.includes('winename');
   const ranked: Array<[string, number, number]> = [];
-  const dropped: number[] = [];
+  // Read for nothing and not listed as unknown: a drunk-bottles count next to Remaining.
+  const quiet = new Set<number>();
   header.forEach((name, index) => {
     const token = tokens[index];
-    const column = ownOf(token);
+    if (remaining && own(token) === 'quantity') {
+      quiet.add(index);
+      return;
+    }
+    const column = storagePlace && token === 'location' ? 'cellar' : own(token);
     const other = remaining || token !== 'remaining' ? THIRD_PARTY_HEADER_ALIASES[token] : undefined;
     if (column) ranked.push([column, 0, index]);
     else if (other) ranked.push([other, 1, index]);
     else if (HEADER_FALLBACKS[token]) ranked.push([HEADER_FALLBACKS[token], 2, index]);
-    else if (name !== '' && !(remaining && own(token) === 'quantity')) dropped.push(index);
   });
   ranked.sort((a, b) => a[1] - b[1] || a[2] - b[2]);
   // Outside a CellarTracker or Vivino export, a column Glou has a name of its
   // own for in this file is read there and nowhere else.
   const ownColumns = new Set(ranked.filter(([, rank]) => rank === 0).map(([column]) => column));
-  const kept = thirdParty ? ranked : ranked.filter(([column, rank]) => rank === 0 || !ownColumns.has(column));
-  const keptIndexes = new Set(kept.map(([, , index]) => index));
-  for (const [, , index] of ranked) if (!keptIndexes.has(index)) dropped.push(index);
-  const sources = new Map<string, string[]>();
-  const label = new Map<string, string>();
-  const original = new Map<string, string>();
-  for (const name of header) original.set(name.toLowerCase(), name);
-  for (const [column, , index] of kept) {
-    sources.set(column, [...(sources.get(column) ?? []), header[index].toLowerCase()]);
-    if (!label.has(column)) label.set(column, header[index]);
+  let kept = thirdParty ? ranked : ranked.filter(([column, rank]) => rank === 0 || !ownColumns.has(column));
+  // FEAT-116: the member's choices, over what the import recognized.
+  const chosen = new Set<number>();
+  for (const { column, field } of choices) {
+    if (column >= header.length) throw new AppError(400, 'UNKNOWN_COLUMN' satisfies CsvColumnChoiceErrorCode);
+    kept = kept.filter(([information, , index]) => index !== column && information !== field);
+    chosen.delete(column);
+    if (field) {
+      kept = [[field, CHOSEN_RANK, column], ...kept];
+      chosen.add(column);
+    }
   }
-  const unrecognized = [...new Set(dropped)].sort((a, b) => a - b).map((index) => header[index]);
-  const quantityTokens = kept.filter(([column]) => column === 'quantity').map(([, , index]) => tokens[index]);
+  const sources = new Map<string, number[]>();
+  const fieldAt = new Map<number, string>();
+  for (const [column, , index] of kept) {
+    sources.set(column, [...(sources.get(column) ?? []), index]);
+    fieldAt.set(index, column);
+  }
+  const unrecognized = header.flatMap((name, index) => (name !== '' && !fieldAt.has(index) && !quiet.has(index) ? [index] : []));
+  const quantityTokens = (sources.get('quantity') ?? []).map((index) => tokens[index]);
   const countLeft = quantityTokens.length > 0 && quantityTokens.every((token) => token === 'remaining' || token === 'usercellarcount');
-  return { sources, unrecognized, label, original, thirdParty, cellarTracker, storagePlace, countLeft };
+  return { sources, fieldAt, chosen, unrecognized, thirdParty, cellarTracker, storagePlace, countLeft };
+}
+
+/**
+ * FEAT-116: each column of the file, the information it fills and an
+ * example of its values — the first non-empty cell of its first rows.
+ */
+function describeColumns(header: readonly string[], cells: readonly string[][], columns: ColumnMap): CsvImportColumn[] {
+  const firstRows = cells.slice(0, CSV_COLUMN_SAMPLE_ROWS);
+  return header.map((name, index) => {
+    const sample = firstRows.map((row) => unneutralize(row[index] ?? '').trim()).find((cell) => cell !== '');
+    const field = (columns.fieldAt.get(index) ?? null) as CsvImportField | null;
+    const state: CsvColumnState = field === null ? 'ignored' : columns.chosen.has(index) ? 'chosen' : 'recognized';
+    return { index, header: clip(name), sample: sample === undefined ? null : clip(sample), field, state };
+  });
 }
 
 /** CellarTracker's `3/14/2019` (month first, maybe with a time) as `2019-03-14`. */
@@ -229,18 +264,18 @@ const OPENED_ONLY_COLUMNS = ['fillLevel', 'cigarsLeft', 'openedAt'] as const;
  * columns are dropped. A level, cigars left or opening day on a row that is
  * not opened is ignored, whatever it holds.
  */
-function canonicalRecord(record: Record<string, string>, columns: ColumnMap): { row: Record<string, string>; from: Map<string, string> } {
+function canonicalRecord(record: readonly string[], columns: ColumnMap): { row: Record<string, string>; from: Map<string, number> } {
   const out: Record<string, string> = {};
-  // The header each cell was read under, so a refusal names the column it is really in.
-  const from = new Map<string, string>();
-  for (const [column, keys] of columns.sources) {
-    const cells = keys.map((key) => [key, unneutralize(record[key] ?? '')] as const);
+  // The column each cell was read in, so a refusal names the column it is really in.
+  const from = new Map<string, number>();
+  for (const [column, indexes] of columns.sources) {
+    const cells = indexes.map((index) => [index, unneutralize(record[index] ?? '')] as const);
     const filled = cells.filter(([, cell]) => cell.trim() !== '');
     // The category: the first cell that names one (CellarTracker's Type when its Category says nothing).
     const readable = column === 'category' ? filled.find(([, cell]) => isCategory(cell)) : undefined;
-    const [key, cell] = readable ?? filled[0] ?? cells[0];
+    const [index, cell] = readable ?? filled[0] ?? cells[0];
     out[column] = cell;
-    from.set(column, key);
+    from.set(column, index);
   }
   if (toOpened(out.opened) !== true) for (const column of OPENED_ONLY_COLUMNS) delete out[column];
   // #1035: another software's file is never refused for its purchase day:
@@ -271,6 +306,8 @@ export interface CsvParseResult {
   unrecognizedColumns: string[];
   unrecognizedCount: number;
   outOfStockRows: number;
+  /** FEAT-116: every column of the file and what it fills. */
+  columns: CsvImportColumn[];
 }
 
 const normalizeName = (value: string) => value.trim().toLowerCase();
@@ -328,8 +365,12 @@ async function cellarsByName(client: PrismaClientOrTx): Promise<Map<string, stri
 }
 
 export class ImportService {
-  /** Parse + validate a CSV buffer. Never reads nor writes the database. */
-  previewCsv(buffer: Buffer): CsvParseResult {
+  /**
+   * Parse + validate a CSV buffer, with the member's column choices
+   * (FEAT-116; none = what the import recognizes). Never reads nor writes
+   * the database.
+   */
+  previewCsv(buffer: Buffer, choices: readonly CsvColumnChoice[] = []): CsvParseResult {
     const text = buffer.toString('utf-8');
 
     // Excel's "CSV (semicolon delimited)" export on Windows writes
@@ -337,44 +378,49 @@ export class ImportService {
     // UTF-8 silently turns every accented byte into U+FFFD rather than
     // failing — the only sign is the replacement character itself (#397).
     if (text.includes('�')) {
-      return { valid: [], errors: [{ row: 1, reason: 'INVALID_ENCODING' }], missingColumns: [], unrecognizedColumns: [], unrecognizedCount: 0, outOfStockRows: 0 };
+      return {
+        valid: [], errors: [{ row: 1, reason: 'INVALID_ENCODING' }], missingColumns: [], unrecognizedColumns: [], unrecognizedCount: 0, outOfStockRows: 0,
+        columns: [],
+      };
     }
 
     // FEAT-91 (#641): every row is read, so the screen can say when the file
     // goes over CSV_IMPORT_MAX_ROWS instead of dropping the rest unseen.
     // The upload itself is capped at 2 MB (upload.middleware.ts).
-    const { header, records } = parseCsvTable(text);
-    const columns = mapColumns(header);
-    const unrecognizedColumns = columns.unrecognized.slice(0, ECHO_MAX_COLUMNS).map(clip);
-    const unrecognizedCount = columns.unrecognized.length;
+    const { header, cells } = parseCsvTable(text);
+    const map = mapColumns(header, choices);
+    const columns = describeColumns(header, cells, map);
+    const unrecognizedColumns = map.unrecognized.slice(0, ECHO_MAX_COLUMNS).map((index) => clip(header[index]));
+    const unrecognizedCount = map.unrecognized.length;
+    const file = { unrecognizedColumns, unrecognizedCount, columns };
 
     const valid: CsvImportRow[] = [];
     const errors: CsvImportError[] = [];
-    if (records.length === 0) return { valid, errors, missingColumns: [], unrecognizedColumns, unrecognizedCount, outOfStockRows: 0 };
+    if (cells.length === 0) return { valid, errors, missingColumns: [], outOfStockRows: 0, ...file };
 
     // If a file carries none of the known columns, its header line was almost
     // certainly not understood (unsupported delimiter, missing header row,
     // wrong file) — reporting that once is far more useful than one
     // NAME_REQUIRED per data row. #1035: so is a required column missing —
     // said once, with the headers the import did not recognize.
-    const missingColumns = CSV_REQUIRED_COLUMNS.filter((column) => !columns.sources.has(column));
+    const missingColumns = CSV_REQUIRED_COLUMNS.filter((column) => !map.sources.has(column));
     if (missingColumns.length > 0) {
       // Row 1 = the header line itself, which is what is actually wrong.
       // Nothing recognized: one message, the header was not understood.
-      if (columns.sources.size === 0) {
-        return { valid, errors: [{ row: 1, reason: 'UNRECOGNIZED_COLUMNS' }], missingColumns: [], unrecognizedColumns, unrecognizedCount, outOfStockRows: 0 };
+      if (map.sources.size === 0) {
+        return { valid, errors: [{ row: 1, reason: 'UNRECOGNIZED_COLUMNS' }], missingColumns: [], outOfStockRows: 0, ...file };
       }
-      return { valid, errors: [{ row: 1, reason: 'MISSING_COLUMNS' }], missingColumns, unrecognizedColumns, unrecognizedCount, outOfStockRows: 0 };
+      return { valid, errors: [{ row: 1, reason: 'MISSING_COLUMNS' }], missingColumns, outOfStockRows: 0, ...file };
     }
 
     let outOfStockRows = 0;
 
-    records.forEach((raw, index) => {
+    cells.forEach((raw, index) => {
       const rowNumber = index + 2; // +1 for the header row, +1 for 1-based numbering
-      const { row: record, from } = canonicalRecord(raw, columns);
+      const { row: record, from } = canonicalRecord(raw, map);
       // #1035: a wine another software lists with no bottle left (Vivino's cellar count, CellarTracker's Remaining at 0).
       const left = record.quantity?.trim().replace(',', '.') ?? '';
-      if (columns.countLeft && left !== '' && Number(left) === 0) {
+      if (map.countLeft && left !== '' && Number(left) === 0) {
         outOfStockRows += 1;
         return;
       }
@@ -389,15 +435,14 @@ export class ImportService {
         const issue = result.error.issues[0];
         const reason = issue && isErrorCode(issue.message) ? issue.message : 'INVALID_ROW';
         const column0 = typeof issue?.path[0] === 'string' ? issue.path[0] : undefined;
-        const read = column0 ? from.get(column0) : undefined;
-        const label = (read ? columns.original.get(read) : undefined) ?? (column0 ? columns.label.get(column0) : undefined);
-        const column = label ? clip(label) : undefined;
+        const read = column0 ? from.get(column0) ?? map.sources.get(column0)?.[0] : undefined;
+        const column = read !== undefined ? clip(header[read]) : undefined;
         const name = record.name?.trim() ? clip(record.name.trim()) : undefined;
         errors.push({ row: rowNumber, reason, ...(column ? { column } : {}), ...(name ? { name } : {}) });
       }
     });
 
-    return { valid, errors, missingColumns: [], unrecognizedColumns, unrecognizedCount, outOfStockRows };
+    return { valid, errors, missingColumns: [], outOfStockRows, ...file };
   }
 
   /**
@@ -406,8 +451,8 @@ export class ImportService {
    * ("vin déjà en cave", point 37) and whether its cellar is to be created
    * (QP3). Never writes.
    */
-  async preview(buffer: Buffer): Promise<CsvImportPreview> {
-    const { valid, errors, ...file } = this.previewCsv(buffer);
+  async preview(buffer: Buffer, choices: readonly CsvColumnChoice[] = []): Promise<CsvImportPreview> {
+    const { valid, errors, ...file } = this.previewCsv(buffer, choices);
     if (valid.length === 0) return { valid, errors, lines: [], newCellars: [], ...file };
     const drafts = groupCsvRows(valid);
     const families = await familiesOf(prisma, drafts);

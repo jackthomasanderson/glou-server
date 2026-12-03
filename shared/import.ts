@@ -120,6 +120,54 @@ export const CSV_EXPORT_COLUMNS = [
 export type CsvExportColumn = (typeof CSV_EXPORT_COLUMNS)[number];
 export type CsvExportLang = 'en' | 'fr';
 
+/**
+ * FEAT-116: the information of Glou a column of the file may fill — every
+ * column the import reads, the same list as the export's, in its order.
+ */
+export const CSV_IMPORT_FIELDS = CSV_EXPORT_COLUMNS;
+export type CsvImportField = CsvExportColumn;
+
+/**
+ * FEAT-116: the member's choice for one column of the file, by its position
+ * (0 = the first column): the information it fills, or none ("Ignorée").
+ * Only the columns the member changed are sent; the others keep what the
+ * import recognized. An information comes from one chosen column at most.
+ */
+export interface CsvColumnChoice {
+  column: number;
+  field: CsvImportField | null;
+}
+
+/** FEAT-116: recognized by the import, chosen by the member, or read by nothing. */
+export const CSV_COLUMN_STATES = ['recognized', 'chosen', 'ignored'] as const;
+export type CsvColumnState = (typeof CSV_COLUMN_STATES)[number];
+
+/** FEAT-116: one column of the file, as the preview read it. */
+export interface CsvImportColumn {
+  /** Its position in the file, 0-based: how a {@link CsvColumnChoice} names it. */
+  index: number;
+  /** Its header as the file writes it (cut to 100 characters). */
+  header: string;
+  /** The first value found in the first rows (cut to 100 characters); null when they are all empty. */
+  sample: string | null;
+  /** The information it fills; null = "Ignorée". */
+  field: CsvImportField | null;
+  state: CsvColumnState;
+}
+
+/** FEAT-116: rows of the file a column's example value is looked for in. */
+export const CSV_COLUMN_SAMPLE_ROWS = 10;
+
+/**
+ * FEAT-116: why /preview refuses the column choices it was sent (400): not
+ * a list of choices, an information it does not know, an information chosen
+ * for two columns, a column the file does not have, a column chosen twice.
+ */
+export const CSV_COLUMN_CHOICE_ERROR_CODES = [
+  'INVALID_COLUMN_CHOICES', 'UNKNOWN_FIELD', 'DUPLICATE_FIELD', 'UNKNOWN_COLUMN', 'DUPLICATE_COLUMN',
+] as const;
+export type CsvColumnChoiceErrorCode = (typeof CSV_COLUMN_CHOICE_ERROR_CODES)[number];
+
 /** Header of each export column, per language. */
 export const CSV_EXPORT_HEADERS: Record<CsvExportLang, Record<CsvExportColumn, string>> = {
   en: {
@@ -240,6 +288,8 @@ export interface CsvImportPreview {
   unrecognizedCount: number;
   /** #1035: rows another software lists with no bottle left (a cellar count of 0): left out quietly. */
   outOfStockRows: number;
+  /** FEAT-116: every column of the file, in order, with the information it fills once the choices are applied. */
+  columns: CsvImportColumn[];
 }
 
 /**
