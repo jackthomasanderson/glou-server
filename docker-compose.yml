@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:15-alpine@sha256:aae6554de426ae1990f1a939ff183a0299146cf7142a6f4c379c3357af9cc2d8
+    image: postgres:15-alpine@sha256:71280c83ff4f237f613c69f706729310e1ab65f70f6c06824bc53ba6b7480875
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${DB_USER:-glou}
