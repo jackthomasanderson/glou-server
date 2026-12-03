@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 vi.mock('../../src/lib/prisma', () => ({
   prisma: {
-    tastingNote: { findMany: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), count: vi.fn() },
+    tastingNote: { findMany: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), count: vi.fn(), deleteMany: vi.fn() },
     inventoryItem: { findFirst: vi.fn() },
     product: { findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn() },
     $executeRaw: vi.fn(),
@@ -400,5 +400,39 @@ describe('tastingsService — the bottle tasted, as it was (#837)', () => {
     expect(data).not.toHaveProperty('cellarName');
     expect(data).not.toHaveProperty('purchasedAt');
     expect(data).not.toHaveProperty('snapshotAt');
+  });
+});
+
+// FEAT-113: the tastings selected in the journal, deleted for good at once.
+describe('tastingsService.bulkDelete (FEAT-113)', () => {
+  it('FEAT-113-AC2: deletes every tasting given, in one statement', async () => {
+    vi.mocked(prisma.tastingNote.deleteMany).mockResolvedValue({ count: 3 } as never);
+
+    const result = await tastingsService.bulkDelete(['t1', 't2', 't3']);
+
+    expect(result).toEqual({ deleted: 3, notFound: 0 });
+    expect(prisma.tastingNote.deleteMany).toHaveBeenCalledTimes(1);
+    expect(prisma.tastingNote.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ['t1', 't2', 't3'] } } });
+  });
+
+  it('FEAT-113: counts the tastings already gone (deleted by another member), the others deleted', async () => {
+    vi.mocked(prisma.tastingNote.deleteMany).mockResolvedValue({ count: 1 } as never);
+
+    const result = await tastingsService.bulkDelete(['t1', 'gone', 'gone-too']);
+
+    expect(result).toEqual({ deleted: 1, notFound: 2 });
+  });
+
+  it('FEAT-113-AC4: touches no bottle and no wine: the stock is unchanged', async () => {
+    vi.mocked(prisma.tastingNote.deleteMany).mockResolvedValue({ count: 2 } as never);
+
+    await tastingsService.bulkDelete(['t1', 't2']);
+
+    // The mocked client has no write on bottles or wines: any would throw.
+    // Nothing is read either: the tastings alone are deleted.
+    expect(prisma.inventoryItem.findFirst).not.toHaveBeenCalled();
+    expect(prisma.product.findFirst).not.toHaveBeenCalled();
+    expect(prisma.product.create).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });

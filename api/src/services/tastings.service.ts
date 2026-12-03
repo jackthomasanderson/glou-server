@@ -5,6 +5,7 @@ import { productKey } from '../lib/finished-item';
 import { TastingCreateInput, TastingPatchInput, TastedWineInput } from '../schemas/tastings.schema';
 import { computeAlertStatus } from './alert.service';
 import { LISTED_PRODUCT_FILTER } from './product.service';
+import type { BulkDeleteTastingsResult } from '../../../shared/tastings';
 
 /** #471 (lot Z): the bottle's description is its family's, served flat on `item` as before. */
 const ITEM_DESCRIPTION_SELECT = {
@@ -229,6 +230,18 @@ export const tastingsService = {
     const existing = await prisma.tastingNote.findFirst({ where: { id } });
     if (!existing) return null;
     return prisma.tastingNote.delete({ where: { id } });
+  },
+
+  /**
+   * FEAT-113: the tastings selected in the journal, deleted for good in one
+   * statement — any member's, like {@link delete}. A tasting already gone
+   * (deleted meanwhile by another member) is counted, not refused: the
+   * others are deleted all the same. Only tastings are deleted: no bottle is
+   * put back, opened or closed, and the wine stays.
+   */
+  async bulkDelete(ids: string[]): Promise<BulkDeleteTastingsResult> {
+    const { count } = await prisma.tastingNote.deleteMany({ where: { id: { in: ids } } });
+    return { deleted: count, notFound: ids.length - count };
   },
 
   /** FEAT-79 over the wine (#471): every tasting of the bottle's wine, whichever bottle it was. */

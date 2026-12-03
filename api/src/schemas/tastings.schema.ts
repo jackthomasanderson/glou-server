@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { categorySchema } from '../lib/category';
 import { vintageSchema } from '../lib/years';
+import { MAX_BULK_TASTINGS } from '../../../shared/tastings';
 
 export const TASTING_READINESS_VALUES = ['TOO_YOUNG', 'PERFECT', 'PEAK', 'PAST'] as const;
 
@@ -66,6 +67,15 @@ export const tastingPatchSchema = z.object({
   itemId: z.string().guid().optional(),
   ...tastingFields,
 }).partial();
+
+/**
+ * FEAT-113: POST /api/tastings/bulk-delete — the tastings selected in the
+ * journal, each once (a tasting twice would be counted as not found).
+ */
+export const bulkDeleteTastingsSchema = z.object({
+  ids: z.array(z.string().guid()).min(1).max(MAX_BULK_TASTINGS)
+    .refine((ids) => new Set(ids).size === ids.length, 'Each tasting once'),
+}).strict();
 
 export type TastingCreateInput = z.infer<typeof tastingCreateSchema>;
 export type TastingPatchInput = z.infer<typeof tastingPatchSchema>;
