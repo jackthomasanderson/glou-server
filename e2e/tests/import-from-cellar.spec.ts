@@ -100,7 +100,7 @@ test.describe('Import a file from the cellar (FEAT-116)', () => {
       await page.setViewportSize({ width: 390, height: 844 });
       await expect(page.getByTestId('import-file-header')).toBeHidden();
       await page.getByRole('button', { name: 'Plus d\'actions' }).click();
-      await expect(page.getByRole('menuitem', { name: 'Inventaire physique' })).toBeVisible();
+      await expect(page.getByRole('menuitem', { name: 'Comptage' })).toBeVisible();
       await page.getByRole('menuitem', { name: 'Importer un fichier' }).click();
       await expect(importDialog(page).getByText('Choisir un fichier CSV')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -148,9 +148,11 @@ test.describe('Import a file from the cellar (FEAT-116)', () => {
       await expect(dialog.getByTestId('csv-confirm-reason')).toHaveText('Associez une colonne au nom pour continuer.');
       await expect(dialog.getByTestId('csv-import-confirm')).toHaveAttribute('aria-disabled', 'true');
 
-      await dialog.getByRole('button', { name: /Information de la colonne « Cuvée perso »/ }).click();
-      // #727: a HeroUI Select's options in a dialog are found by their text, not by role.
-      await page.locator('[role="option"]').filter({ hasText: /^Nom \*$/ }).click();
+      // From the keyboard: a click makes Playwright scroll the trigger into view, and an open Select closes when its window scrolls.
+      await dialog.getByRole('button', { name: /Information de la colonne « Cuvée perso »/ }).press('Enter');
+      const nameOption = page.getByRole('option', { name: 'Nom *', exact: true });
+      await expect(nameOption).toBeVisible();
+      await nameOption.click();
 
       await expect(dialog.getByTestId('csv-column-0')).toContainText('Choisie');
       await expect(dialog.getByTestId('csv-counters')).toContainText('2 bouteilles');
