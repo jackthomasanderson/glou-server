@@ -9,6 +9,8 @@ d'une version range les notes à venir sous le nouveau titre `## vYYYY.MM[.PATCH
 
 ## À venir
 
+## v2026.12.0
+
 ### Points d'attention
 - Avec la sécurité STARTTLS, les e-mails ne partent plus quand le serveur de messagerie ne passe pas en chiffré. Si les e-mails se sont arrêtés après la mise à jour et que votre relais n'a pas STARTTLS, choisissez « Sans chiffrement (relais local de confiance) » dans Administration → Configuration système → E-mail, puis testez la connexion.
 
@@ -24,6 +26,16 @@ d'une version range les notes à venir sous le nouveau titre `## vYYYY.MM[.PATCH
 - L'ancien libellé de collection en texte libre d'un vin, qu'aucun écran n'affichait plus, devient de vraies collections : de nouvelles collections portant ces libellés peuvent apparaître. La colonne Collection de l'export et de l'import CSV liste désormais les collections du vin.
 
 ### Corrections
+- Import de fichier : les exports CellarTracker et Vivino s'importent tels quels, les vins sans millésime (NV, SA) sont acceptés, les erreurs nomment le vin et la colonne dans votre langue, et l'aperçu ne compte que ce qui sera ajouté.
+- Noter une bouteille juste après « J'en bois une » enregistre la dégustation sur cette bouteille, et ne propose plus d'en retirer une deuxième du stock.
+- Quand le serveur reçoit trop de requêtes, l'app le dit et indique combien de temps attendre, au lieu de « Impossible de joindre le serveur », et le guide de démarrage ne se rouvre plus pour cette raison.
+- Hors ligne : un conflit de synchronisation tient sur un écran de téléphone, montre la valeur actuelle du serveur et peut toujours recevoir une réponse, même avec une autre fenêtre ouverte. Le contrôle du stock dit quand il a besoin du réseau.
+- Sur téléphone : le formulaire d'ajout laisse l'écran à ses champs, toutes les actions de la liste de souhaits sont accessibles, les onglets signalent ceux qui sont masqués, et les boutons sont plus faciles à toucher.
+- Une sauvegarde en échec se résume à un bandeau compact que l'on peut masquer, et l'Administration explique ce qui s'est passé et quoi faire.
+- Guide de démarrage : « Voir ma cave » ouvre votre cave, et la dernière étape montre ce que contient vraiment votre instance.
+- Les libellés ne sont plus coupés dans la barre latérale, les onglets d'administration sont sur une ligne, le plan de cave utilise la largeur de la page, et une photo suggérée doit correspondre au nom ou au producteur du vin.
+- Les valeurs invalides du formulaire de bouteille (prix négatif, degré au-dessus de 100 %, noms trop longs) sont signalées sur leur champ, et l'export CSV français écrit les catégories en français.
+- Toutes les fenêtres de confirmation se présentent et se comportent de la même façon, et une fenêtre ou un tiroir ouvert au clavier reçoit toujours le focus.
 - Analyses : au zoom le plus proche de la carte du monde, les régions écartées ne chevauchent plus le repère d'une région voisine.
 - Dans le tiroir d'un vin, « Pleine » sur une bouteille tout juste ouverte ne paraît plus déjà choisi : l'appuyer remet la bouteille avec les autres.
 - Corbeille : chaque ligne dit combien elle compte, une seule bouteille comprise, et de quelle ligne il s'agit (cave et prix) ; mettre à la corbeille une ligne de plusieurs dit comment n'en retirer qu'une partie.

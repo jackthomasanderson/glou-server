@@ -131,7 +131,7 @@ own platform (`linuxmusl-x64` or `linuxmusl-arm64` on Alpine).
 | cookie-signature | 1.0.6 | MIT | https://github.com/visionmedia/node-cookie-signature |
 | cookie-signature | 1.2.2 | MIT | https://github.com/visionmedia/node-cookie-signature |
 | cors | 2.8.6 | MIT | expressjs/cors |
-| cross-spawn | 7.0.6 | MIT | git@github.com:moxystudio/node-cross-spawn |
+| cross-spawn | 7.1.2 | MIT | git@github.com:moxystudio/node-cross-spawn |
 | csstype | 3.2.3 | MIT | https://github.com/frenic/csstype |
 | d3-array | 3.2.1 | ISC | https://github.com/d3/d3-array |
 | d3-array | 3.2.4 | ISC | https://github.com/d3/d3-array |

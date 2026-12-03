@@ -8,6 +8,8 @@ One plain-text line per note, no Markdown. Releasing moves the upcoming notes un
 
 ## Upcoming
 
+## v2026.12.0
+
 ### Points of attention
 - E-mail with the STARTTLS security is no longer sent when the mail server does not switch to encryption. If e-mail stopped after the update and your relay has no STARTTLS, choose "No encryption (trusted local relay)" in Administration → System Configuration → Email, then test the connection.
 
@@ -23,6 +25,16 @@ One plain-text line per note, no Markdown. Releasing moves the upcoming notes un
 - The old free-text collection label of a wine, which no screen showed any more, becomes real collections: you may find new collections named after those labels. The Collection column of the CSV export and import now lists a wine's collections.
 
 ### Fixed
+- File import: CellarTracker and Vivino exports import as they are, non-vintage wines (NV, SA) are accepted, errors name the wine and the column in your language, and the preview counts only what will be added.
+- Rating a bottle right after I'm drinking one saves the tasting on that bottle, and no longer offers to take a second one out of stock.
+- When the server receives too many requests, the app says so and how long to wait, instead of "Cannot reach the server", and the setup guide no longer reopens because of it.
+- Offline: a sync conflict fits a phone screen, shows the server's current value and can always be answered, even with another window open. The stock check says when it needs the network.
+- On a phone: the add-bottle form leaves the screen to its fields, every wishlist action can be reached, tabs show that more are hidden, and buttons are easier to tap.
+- A failed backup is one compact banner that can be hidden, and Administration explains what happened and what to do.
+- Setup guide: View my cellar opens your cellar, and the last step shows what your instance really holds.
+- Labels are no longer cut in the sidebar, the administration tabs are in a row, the cellar map uses the page width, and a suggested photo must match the wine's name or producer.
+- Invalid values in the bottle form (negative price, alcohol above 100 %, names too long) are flagged on their field, and the French CSV export writes the categories in French.
+- Every confirmation window looks and behaves the same way, and a window or drawer opened from the keyboard always receives the focus.
 - Analytics: at the closest zoom of the world map, spread regions no longer overlap a neighbouring region's marker.
 - In a wine's drawer, Full on a bottle just opened no longer looks already selected: pressing it puts the bottle back with the others.
 - Trash: each line says how many it holds, one bottle included, and which line it was (cellar and price); trashing a line of several says how to remove only some of them.
