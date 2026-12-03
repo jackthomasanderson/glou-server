@@ -155,6 +155,16 @@ export interface CsvImportColumn {
   state: CsvColumnState;
 }
 
+/**
+ * FEAT-116: the most columns a file's header line may have. The preview
+ * describes every column (header, example, a choice to make), so an
+ * unbounded header would let a small file ask for a huge answer. Real files
+ * sit far below: Glou's own export writes 52 columns, a full CellarTracker
+ * export about 60 to 70, Vivino's under 20. Beyond this the file is refused
+ * as a whole (TOO_MANY_COLUMNS).
+ */
+export const CSV_IMPORT_MAX_COLUMNS = 200;
+
 /** FEAT-116: rows of the file a column's example value is looked for in. */
 export const CSV_COLUMN_SAMPLE_ROWS = 10;
 
@@ -232,7 +242,7 @@ export interface CsvImportError {
  */
 export const CSV_IMPORT_ERROR_CODES = [
   // The file as a whole (row 1, the header line).
-  'INVALID_ENCODING', 'UNRECOGNIZED_COLUMNS', 'MISSING_COLUMNS',
+  'INVALID_ENCODING', 'UNRECOGNIZED_COLUMNS', 'MISSING_COLUMNS', 'TOO_MANY_COLUMNS',
   // One row.
   'NAME_REQUIRED', 'NAME_TOO_LONG', 'PRODUCER_REQUIRED', 'PRODUCER_TOO_LONG', 'INVALID_CATEGORY', 'INVALID_VINTAGE',
   'INVALID_PRICE', 'INVALID_QUANTITY', 'INVALID_ABV', 'REGION_TOO_LONG', 'CELLAR_TOO_LONG', 'INVALID_PURCHASE_DATE',

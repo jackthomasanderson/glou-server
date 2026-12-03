@@ -3,7 +3,7 @@ import { CATEGORY_VALUES, categorySchema, normalizeToken, toCategory } from '../
 import { manufactureYearSchema, vintageSchema } from '../lib/years';
 import { MAX_COPIES } from './stock.schema';
 import {
-  CSV_IMPORT_FIELDS, CSV_IMPORT_MAX_ROWS, CSV_LIST_SEPARATOR, CSV_SINGLE_CIGARS, groupCsvRows,
+  CSV_IMPORT_FIELDS, CSV_IMPORT_MAX_COLUMNS, CSV_IMPORT_MAX_ROWS, CSV_LIST_SEPARATOR, CSV_SINGLE_CIGARS, groupCsvRows,
   type CsvColumnChoice, type CsvColumnChoiceErrorCode, type CsvImportField,
 } from '../../../shared/import';
 import { AppError } from '../lib/errors';
@@ -361,8 +361,8 @@ export const confirmCsvImportSchema = z.object({
 
 export type ConfirmCsvImportInput = z.infer<typeof confirmCsvImportSchema>;
 
-/** FEAT-116: a file has far fewer columns than this; the bound keeps the list a request may send small. */
-const MAX_COLUMN_CHOICES = 1_000;
+/** FEAT-116: one choice at most per column a file may have. */
+const MAX_COLUMN_CHOICES = CSV_IMPORT_MAX_COLUMNS;
 
 const columnChoicesSchema = z
   .array(z.object({ column: z.number().int().min(0), field: z.string().nullable() }).strict(), { error: 'INVALID_COLUMN_CHOICES' })

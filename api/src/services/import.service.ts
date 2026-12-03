@@ -26,6 +26,7 @@ import {
   CSV_COLUMN_SAMPLE_ROWS,
   type CsvFamilyFields,
   CSV_IMPORT_ERROR_CODES,
+  CSV_IMPORT_MAX_COLUMNS,
   CSV_REQUIRED_COLUMNS,
   type CsvImportError,
   type CsvImportErrorCode,
@@ -202,7 +203,11 @@ function mapColumns(header: readonly string[], choices: readonly CsvColumnChoice
   // own for in this file is read there and nowhere else.
   const ownColumns = new Set(ranked.filter(([, rank]) => rank === 0).map(([column]) => column));
   let kept = thirdParty ? ranked : ranked.filter(([column, rank]) => rank === 0 || !ownColumns.has(column));
-  // FEAT-116: the member's choices, over what the import recognized.
+  // FEAT-116: the member's choices, over what the import recognized. They
+  // are applied to the recognition anew on every read, never to the last
+  // answer: a column a choice took an information from gets it back as soon
+  // as no choice names that information any more — set the chosen column
+  // back to "Ignorée" and the recognized column reads its information again.
   const chosen = new Set<number>();
   for (const { column, field } of choices) {
     if (column >= header.length) throw new AppError(400, 'UNKNOWN_COLUMN' satisfies CsvColumnChoiceErrorCode);
@@ -388,6 +393,14 @@ export class ImportService {
     // goes over CSV_IMPORT_MAX_ROWS instead of dropping the rest unseen.
     // The upload itself is capped at 2 MB (upload.middleware.ts).
     const { header, cells } = parseCsvTable(text);
+    // FEAT-116: every column is described in the answer; a header past any
+    // real export's width is refused before it is (see CSV_IMPORT_MAX_COLUMNS).
+    if (header.length > CSV_IMPORT_MAX_COLUMNS) {
+      return {
+        valid: [], errors: [{ row: 1, reason: 'TOO_MANY_COLUMNS' }], missingColumns: [], unrecognizedColumns: [], unrecognizedCount: 0, outOfStockRows: 0,
+        columns: [],
+      };
+    }
     const map = mapColumns(header, choices);
     const columns = describeColumns(header, cells, map);
     const unrecognizedColumns = map.unrecognized.slice(0, ECHO_MAX_COLUMNS).map((index) => clip(header[index]));

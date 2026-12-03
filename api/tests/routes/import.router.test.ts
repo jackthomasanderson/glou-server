@@ -25,6 +25,7 @@ vi.mock('../../src/lib/prisma', () => ({
 }));
 
 import { importRouter } from '../../src/routes/import.router';
+import { CSV_IMPORT_MAX_COLUMNS } from '../../../shared/import';
 import { errorMiddleware } from '../../src/middleware/error.middleware';
 
 const app = express();
@@ -64,9 +65,18 @@ describe('POST /api/import/csv/preview — column choices (FEAT-116)', () => {
     ['a column chosen twice', [{ column: 0, field: 'name' }, { column: 0, field: 'notes' }], 'DUPLICATE_COLUMN'],
     ['a negative column', [{ column: -1, field: 'name' }], 'INVALID_COLUMN_CHOICES'],
     ['a column the file does not have', [{ column: 4, field: 'notes' }], 'UNKNOWN_COLUMN'],
+    ['more choices than a file may have columns', Array.from({ length: CSV_IMPORT_MAX_COLUMNS + 1 }, (_, column) => ({ column, field: null })), 'INVALID_COLUMN_CHOICES'],
   ])('FEAT-116: refuses %s', async (_what, choices, code) => {
     const res = await preview(choices);
     expect(res.status).toBe(400);
     expect(res.body.error).toBe(code);
+  });
+
+  it('FEAT-116: refuses a file with more columns than any real export, as a whole', async () => {
+    const wide = Buffer.from(`Nom;Producteur;Catégorie${';x'.repeat(CSV_IMPORT_MAX_COLUMNS)}\nA;P;Vin\n`, 'utf-8');
+    const res = await request(app).post('/api/import/csv/preview').attach('file', wide, { filename: 'cave.csv', contentType: 'text/csv' });
+    expect(res.status).toBe(200);
+    expect(res.body.data.errors).toEqual([{ row: 1, reason: 'TOO_MANY_COLUMNS' }]);
+    expect(res.body.data.columns).toEqual([]);
   });
 });

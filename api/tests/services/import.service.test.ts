@@ -91,7 +91,7 @@ vi.mock('../../src/lib/prisma', () => ({
 }));
 
 import { importService } from '../../src/services/import.service';
-import { CSV_IMPORT_ERROR_CODES, csvLineKey, type CsvImportRow } from '../../../shared/import';
+import { CSV_IMPORT_ERROR_CODES, CSV_IMPORT_MAX_COLUMNS, csvLineKey, type CsvImportRow } from '../../../shared/import';
 
 const csv = (text: string) => Buffer.from(text, 'utf-8');
 
@@ -1073,6 +1073,25 @@ describe('FEAT-116 column choices', () => {
   it('FEAT-116: two columns of the same name are told apart by their position', () => {
     const { valid } = importService.previewCsv(csv('Nom;Producteur;Catégorie;Prix;Prix\nA;P;Vin;10;12\n'), [{ column: 4, field: 'purchasePrice' }]);
     expect(valid).toEqual([{ name: 'A', producer: 'P', category: 'wine', purchasePrice: 12 }]);
+  });
+
+  it('FEAT-116: a column set back to "Ignorée" gives the column it displaced its information again', () => {
+    const text = "Nom;Producteur;Catégorie;Prix d'achat;Prix payé\nA;P;Vin;10;12\n";
+    const back = importService.previewCsv(csv(text), [{ column: 4, field: null }]);
+    expect(back.columns.slice(3).map(({ field, state }) => [field, state])).toEqual([['purchasePrice', 'recognized'], [null, 'ignored']]);
+    expect(back.valid).toEqual([{ name: 'A', producer: 'P', category: 'wine', purchasePrice: 10 }]);
+  });
+
+  it('FEAT-116: refuses a header of more columns than any real export, without describing them', () => {
+    const wide = (count: number) => `Nom;Producteur;Catégorie${';x'.repeat(count - 3)}\nA;P;Vin\n`;
+    expect(importService.previewCsv(csv(wide(CSV_IMPORT_MAX_COLUMNS))).columns).toHaveLength(CSV_IMPORT_MAX_COLUMNS);
+    expect(importService.previewCsv(csv(wide(CSV_IMPORT_MAX_COLUMNS + 1)))).toEqual({
+      valid: [], errors: [{ row: 1, reason: 'TOO_MANY_COLUMNS' }], missingColumns: [], unrecognizedColumns: [], unrecognizedCount: 0,
+      outOfStockRows: 0, columns: [],
+    });
+    // 16 000 empty columns in 32 KB: the answer stays small.
+    const refused = importService.previewCsv(csv('x,'.repeat(16_000)));
+    expect(JSON.stringify(refused).length).toBeLessThan(500);
   });
 
   it('FEAT-116: refuses a column the file does not have', () => {
