@@ -4,6 +4,7 @@ import { cellarContentsLabel } from '@/lib/cellars/contents';
 import React, { useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Button, Chip, CircularProgress, Tooltip, ButtonGroup, Table, TableHeader, TableColumn, TableBody, TableRow, TableCell, Card, CardBody } from '@heroui/react';
+import { ACCESSIBLE_POPOVER } from '@/components/ui/accessiblePopover';
 import { LayoutGrid, List, Map, Plus, Warehouse } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatCurrency } from '@/lib/format';
@@ -25,7 +26,7 @@ import { getCategoryPlaceholderGradient } from '@/lib/analytics/categoryColors';
 import { useCellarProducts, useProducts, useProductsTruncated } from '@/hooks/useProducts';
 import { segmentClass } from '@/components/ui/segmentClass';
 import { useExpertMode } from '@/hooks/useExpertMode';
-import { isServerUnavailable } from '@/lib/auth/error-message';
+import { loadErrorMessage } from '@/lib/auth/error-message';
 
 type DetailView = 'grid' | 'list' | 'map';
 
@@ -168,7 +169,7 @@ export function CellarDetailClient() {
     return (
       <MainLayout>
         <div className="max-w-6xl mx-auto px-4 mt-8">
-          <div role="alert" className="bg-danger-50 border border-danger-200 text-danger text-sm rounded-xl px-4 py-3">{t(isServerUnavailable(cellarLoadError) ? 'status.serverUnavailable' : 'status.error')}</div>
+          <div role="alert" className="bg-danger-50 border border-danger-200 text-danger text-sm rounded-xl px-4 py-3">{loadErrorMessage(t, cellarLoadError, t('status.error'))}</div>
         </div>
       </MainLayout>
     );
@@ -213,14 +214,14 @@ export function CellarDetailClient() {
         {/* View toggle */}
         <div className="flex justify-between items-center gap-2 mb-5">
           <ButtonGroup size="sm" variant="flat">
-            <Tooltip content={t('view.grid')} delay={500}>
+            <Tooltip {...ACCESSIBLE_POPOVER} content={t('view.grid')} delay={500}>
               <Button
                 isIconOnly color={view === 'grid' ? 'primary' : 'default'}
                 variant={view === 'grid' ? 'flat' : 'light'}
                 onPress={() => setView('grid')} aria-label={t('view.grid')} aria-pressed={view === 'grid'} className={segmentClass(view === 'grid')}
               ><LayoutGrid size={16} /></Button>
             </Tooltip>
-            <Tooltip content={t('view.list')} delay={500}>
+            <Tooltip {...ACCESSIBLE_POPOVER} content={t('view.list')} delay={500}>
               <Button
                 isIconOnly color={view === 'list' ? 'primary' : 'default'}
                 variant={view === 'list' ? 'flat' : 'light'}
@@ -228,7 +229,7 @@ export function CellarDetailClient() {
               ><List size={16} /></Button>
             </Tooltip>
             {hasGrid && (
-              <Tooltip content={t('view.map')} delay={500}>
+              <Tooltip {...ACCESSIBLE_POPOVER} content={t('view.map')} delay={500}>
                 <Button
                   isIconOnly color={view === 'map' ? 'primary' : 'default'}
                   variant={view === 'map' ? 'flat' : 'light'}
@@ -317,7 +318,7 @@ export function CellarDetailClient() {
           ) : gridData ? (
             <CellarGridPlan data={gridData} onOpenSlot={openSlot} onAddHere={() => setAdding(true)} />
           ) : (
-            <div role="alert" className="bg-danger-50 border border-danger-200 text-danger text-sm rounded-xl px-4 py-3">{t(isServerUnavailable(gridLoadError) ? 'status.serverUnavailable' : 'status.error')}</div>
+            <div role="alert" className="bg-danger-50 border border-danger-200 text-danger text-sm rounded-xl px-4 py-3">{loadErrorMessage(t, gridLoadError, t('status.error'))}</div>
           )
         )}
 

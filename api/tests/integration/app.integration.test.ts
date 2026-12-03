@@ -29,6 +29,7 @@ import { createApp } from '../../src/app';
 import { backupService } from '../../src/services/backup.service';
 import { authService } from '../../src/services/auth.service';
 import pkg from '../../package.json';
+import { IMAGES } from '../support/images';
 
 const JWT_SECRET = 'integration-test-secret';
 const app = createApp();
@@ -735,7 +736,7 @@ describe('GET /api/admin/backups/health', () => {
       .mockResolvedValueOnce({ success: true } as never);
     const res = await request(app).get('/api/admin/backups/health').set('Authorization', `Bearer ${authToken()}`);
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ data: { directoryWritable: true, backupEnabled: false, lastSuccessAt: '2026-11-01T03:00:00.000Z', lastRunFailed: false, overdue: false } });
+    expect(res.body).toEqual({ data: { directoryWritable: true, backupEnabled: false, lastSuccessAt: '2026-11-01T03:00:00.000Z', lastRunFailed: false, lastFailure: null, overdue: false } });
     expect(vi.mocked(prisma.backupRun.findFirst).mock.calls[0][0]?.where).toEqual({ success: true });
   });
 
@@ -755,7 +756,7 @@ describe('GET /api/admin/backups/health', () => {
     vi.mocked(prisma.systemConfig.findUnique).mockResolvedValue(null as never);
     vi.mocked(prisma.backupRun.findFirst).mockResolvedValue(null as never);
     const res = await request(app).get('/api/admin/backups/health').set('Authorization', `Bearer ${authToken()}`);
-    expect(res.body).toEqual({ data: { directoryWritable: true, backupEnabled: true, lastSuccessAt: null, lastRunFailed: false, overdue: false } });
+    expect(res.body).toEqual({ data: { directoryWritable: true, backupEnabled: true, lastSuccessAt: null, lastRunFailed: false, lastFailure: null, overdue: false } });
   });
 });
 
@@ -1035,7 +1036,7 @@ describe('POST /api/user/avatar', () => {
       .post('/api/user/avatar')
       .set('Authorization', `Bearer ${authToken()}`)
       .set('Sec-Fetch-Site', 'same-origin')
-      .attach('avatar', Buffer.from([0x89, 0x50, 0x4e, 0x47]), { filename: 'me.png', contentType: 'image/png' });
+      .attach('avatar', IMAGES.png, { filename: 'me.png', contentType: 'image/png' });
 
     expect(res.status).toBe(200);
     const avatarUrl = updateSpy.mock.calls[0][1].avatarUrl as string;

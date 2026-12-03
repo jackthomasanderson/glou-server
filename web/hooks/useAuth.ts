@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { clearOfflineData } from '@/lib/offline/db';
 import { apiErrorFrom, client, request } from '@/lib/api';
-import { isNetworkFailure } from '@/lib/auth/error-message';
+import { isNetworkFailure, isRateLimited } from '@/lib/auth/error-message';
 import { notifyError, notifySuccess } from '@/lib/toast';
 import { clearQuickLock } from '@/lib/quick-lock-storage';
 import { resetReviewBanner } from '@/lib/review/banner';
@@ -53,7 +53,7 @@ export function useMe() {
     },
     // #619: a server that does not answer is said after one deadline (15 s),
     // not three; a 5xx is still tried again.
-    retry: (failureCount, error) => !isNetworkFailure(error) && failureCount < 2,
+    retry: (failureCount, error) => !isNetworkFailure(error) && !isRateLimited(error) && failureCount < 2,
     staleTime: Infinity,
   });
 }
@@ -181,16 +181,23 @@ export function useUpdateProfile() {
     },
     // Success is already acknowledged inline by the profile page; only the
     // failure path was silent (ISSUE_120).
-    onError: () => notifyError('profile.saveError'),
+    onError: (error) => notifyError('profile.saveError', undefined, error),
   });
 }
 
 // ─── useUploadAvatar ─────────────────────────────────────────────────────────
 
+/** #886: the refusals of a photo the member can act on; any other failure gets the generic message. */
+const AVATAR_ERROR_KEYS: Record<string, string> = {
+  INVALID_FILE_TYPE: 'profile.avatarInvalidType',
+  SVG_NOT_ALLOWED: 'profile.avatarInvalidType',
+  IMAGE_DAMAGED: 'profile.avatarDamaged',
+};
+
 export function useUploadAvatar() {
   const queryClient = useQueryClient();
   return useMutation<PublicUser, Error, File>({
-    // Said by AvatarUploader.
+    // Said here, not by AvatarUploader: the answer may come after the page was left (#887).
     meta: { handlesError: true },
     mutationFn: async (file) => {
       const formData = new FormData();
@@ -200,6 +207,7 @@ export function useUploadAvatar() {
     onSuccess: (updatedUser) => {
       queryClient.setQueryData<PublicUser | null>(ME_KEY, updatedUser);
     },
+    onError: (err) => notifyError(AVATAR_ERROR_KEYS[err.message] ?? 'profile.avatarError', undefined, err),
   });
 }
 
@@ -208,12 +216,13 @@ export function useUploadAvatar() {
 export function useDeleteAvatar() {
   const queryClient = useQueryClient();
   return useMutation<PublicUser, Error, void>({
-    // Said by AvatarUploader.
+    // Said here, not by AvatarUploader: the answer may come after the page was left (#887).
     meta: { handlesError: true },
     mutationFn: async () => (await client.delete<PublicUser>('/user/avatar')).data,
     onSuccess: (updatedUser) => {
       queryClient.setQueryData<PublicUser | null>(ME_KEY, updatedUser);
     },
+    onError: (error) => notifyError('profile.deleteAvatarError', undefined, error),
   });
 }
 // ─── useUpdateEmail ──────────────────────────────────────────────────────────
@@ -289,7 +298,7 @@ export function useUpdatePreferences() {
     onSuccess: (updatedUser) => {
       queryClient.setQueryData<PublicUser | null>(ME_KEY, updatedUser);
     },
-    onError: () => notifyError('profile.saveError'),
+    onError: (error) => notifyError('profile.saveError', undefined, error),
   });
 }
 
@@ -389,6 +398,17 @@ export function useRevokeSession() {
   const queryClient = useQueryClient();
   return useMutation<{ ok: boolean }, Error, string>({
     mutationFn: async (sessionId) => (await client.delete<{ ok: boolean }>(`/auth/sessions/${sessionId}`)).data,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: SESSIONS_KEY });
+    },
+  });
+}
+
+// #773: signs out every session but this one; answers how many were signed out.
+export function useRevokeOtherSessions() {
+  const queryClient = useQueryClient();
+  return useMutation<{ revoked: number }, Error, void>({
+    mutationFn: async () => (await client.delete<{ revoked: number }>('/auth/sessions')).data,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: SESSIONS_KEY });
     },
@@ -526,7 +546,7 @@ export function useCompleteOnboarding() {
       // rather than at the call site: the wizard has already closed by now.
       if (variables.skipped) notifySuccess('onboarding.dontShowAgainToast');
     },
-    onError: () => notifyError('toast.onboarding.completeError'),
+    onError: (error) => notifyError('toast.onboarding.completeError', undefined, error),
   });
 }
 
@@ -553,6 +573,6 @@ export function usePostponeOnboarding() {
     onSuccess: () => {
       queryClient.setQueryData<OnboardingState>(ONBOARDING_STATE_KEY, (old) => (old ? { ...old, postponed: true } : old));
     },
-    onError: () => notifyError('toast.onboarding.postponeError'),
+    onError: (error) => notifyError('toast.onboarding.postponeError', undefined, error),
   });
 }

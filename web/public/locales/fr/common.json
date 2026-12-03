@@ -65,6 +65,11 @@
     "error": "Une erreur est survenue",
     "serverUnreachable": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
     "serverUnavailable": "Le serveur est momentanément indisponible. Vos données sont intactes : réessayez dans un instant.",
+    "rateLimited": "Trop de demandes en peu de temps. Réessayez dans un instant.",
+    "rateLimitedSeconds_one": "Trop de demandes en peu de temps. Réessayez dans {{count}} seconde.",
+    "rateLimitedSeconds_other": "Trop de demandes en peu de temps. Réessayez dans {{count}} secondes.",
+    "rateLimitedMinutes_one": "Trop de demandes en peu de temps. Réessayez dans {{count}} minute.",
+    "rateLimitedMinutes_other": "Trop de demandes en peu de temps. Réessayez dans {{count}} minutes.",
     "retry": "Réessayer",
     "empty": "Aucun élément"
   },
@@ -72,7 +77,7 @@
     "wine": "Vin",
     "sparkling": "Bulles",
     "spirit": "Spiritueux",
-    "cigar": "Cigare / Boîte"
+    "cigar": "Cigare"
   },
   "categoriesPlural": {
     "wine": "vins",
@@ -123,7 +128,8 @@
       "bottleCount": "Entre 1 et {{max}} bouteilles",
       "range": "Entre {{min}} et {{max}}",
       "atLeast": "{{min}} au minimum",
-      "atMost": "{{max}} au maximum"
+      "atMost": "{{max}} au maximum",
+      "tooLong": "{{max}} caractères au maximum"
     },
     "noNotifications": "Aucune notification",
     "perPage": "{{count}} par page",
@@ -450,6 +456,9 @@
       "deleteSuccess": "Cave supprimée",
       "createError": "Impossible de créer la cave",
       "updateError": "Impossible de mettre à jour la cave",
+      "slotsOutsideGrid_one": "La nouvelle grille cacherait une case occupée : {{cells}}. Videz-la ou déplacez son contenu d'abord.",
+      "slotsOutsideGrid_other": "La nouvelle grille cacherait {{count}} cases occupées : {{cells}}. Videz-les ou déplacez leur contenu d'abord.",
+      "slotsOutsideGridMore": "La nouvelle grille cacherait {{total}} cases occupées : {{cells}} et {{more}} autres. Videz-les ou déplacez leur contenu d'abord.",
       "deleteError": "Impossible de supprimer la cave"
     },
     "tasting": {
@@ -478,6 +487,7 @@
       "deleteSuccess": "Enveloppe budgétaire supprimée"
     },
     "bulkUpdateError": "Impossible de modifier les vins sélectionnés",
+    "bulkUpdateError_cigar": "Impossible de modifier les cigares sélectionnés",
     "bulkPreset": {
       "deleteError": "Impossible de supprimer le modèle d'actions"
     },
@@ -487,7 +497,14 @@
     },
     "count": {
       "scanError": "Impossible de confirmer la bouteille",
-      "recordError": "Impossible d'enregistrer la trouvaille",
+      "scanError_cigar": "Impossible de confirmer le cigare",
+      "closed_one": "Session clôturée : {{count}} exemplaire trouvé sur {{expected}} attendus. {{corrections}}",
+      "closed_other": "Session clôturée : {{count}} exemplaires trouvés sur {{expected}} attendus. {{corrections}}",
+      "closedNoList_one": "Session clôturée : {{count}} exemplaire confirmé. {{corrections}}",
+      "closedNoList_other": "Session clôturée : {{count}} exemplaires confirmés. {{corrections}}",
+      "applied_one": "{{count}} correction appliquée au stock.",
+      "applied_other": "{{count}} corrections appliquées au stock.",
+      "appliedNone": "Stock inchangé.",
       "skipped_one": "Session clôturée : {{count}} correction n'a pas pu être appliquée (la bouteille a changé entre-temps).",
       "skipped_other": "Session clôturée : {{count}} corrections n'ont pas pu être appliquées (les bouteilles ont changé entre-temps)."
     },
@@ -554,6 +571,7 @@
       "CSRF_ORIGIN_REJECTED": "Cette adresse n'est pas autorisée par le serveur. Renseignez APP_URL avec l'adresse saisie dans votre navigateur, puis redémarrez.",
       "CSRF_CROSS_SITE_REJECTED": "La requête a été bloquée comme inter-sites. Ouvrez Glou directement à sa propre adresse.",
       "USERNAME_TOO_SHORT": "Le nom d'utilisateur doit contenir au moins 3 caractères.",
+      "EMAIL_INVALID": "Saisissez une adresse email valide.",
       "PASSWORD_TOO_SHORT": "Le mot de passe doit contenir au moins 12 caractères.",
       "USERNAME_INVALID_CHARS": "Caractères autorisés : lettres, chiffres, - et _.",
       "PASSWORDS_DO_NOT_MATCH": "Les mots de passe ne correspondent pas.",
@@ -640,8 +658,7 @@
       "temperatureCelsius": "Température (°C)",
       "addReading": "Ajouter une lecture",
       "source": {
-        "manual": "Manuel",
-        "sensor": "Capteur"
+        "manual": "Manuel"
       }
     },
     "deleteTitle": "Supprimer la cave",
@@ -809,7 +826,8 @@
     "urlPlaceholder": "https://… (URL de l'image)",
     "errors": {
       "tooLarge": "Cette photo est trop volumineuse (5 Mo au maximum). Choisissez-en une plus légère.",
-      "unsupportedType": "Ce format d'image n'est pas pris en charge. Utilisez une photo JPEG, PNG, WebP, GIF ou AVIF.",
+      "unsupportedType": "Ce fichier n'est pas une image prise en charge. Utilisez une photo JPEG, PNG, WebP, GIF ou AVIF.",
+      "damaged": "Cette photo est abîmée ou incomplète et ne peut pas être lue. Choisissez-en une autre.",
       "invalidUrl": "Saisissez une adresse d'image commençant par https://.",
       "fetchFailed": "Impossible de télécharger cette image. Vérifiez l'adresse ou choisissez-en une autre.",
       "failed": "La photo n'a pas pu être enregistrée. Vérifiez votre connexion et réessayez."
@@ -881,7 +899,6 @@
       "description": "Affiche les champs avancés (dégustation structurée, fût/batch spiritueux, monitoring d'humidor) dans les formulaires."
     },
     "accentColor": "Couleur d'accentuation",
-    "preferencesHint": "Les changements de thème et de langue s'appliquent instantanément et sont sauvegardés sur votre compte.",
     "colors": {
       "indigo": "Indigo",
       "rose": "Rose",
@@ -898,6 +915,8 @@
     "saveError": "Erreur lors de la mise à jour du profil",
     "avatarSuccess": "Photo de profil mise à jour",
     "avatarError": "Erreur lors de l'envoi de l'image",
+    "avatarInvalidType": "Ce fichier n'est pas une image prise en charge. Utilisez une photo JPEG, PNG, WebP, GIF ou AVIF.",
+    "avatarDamaged": "Cette photo est abîmée ou incomplète et ne peut pas être lue. Choisissez-en une autre.",
     "changeAvatar": "Changer la photo de profil",
     "deleteAvatar": "Supprimer la photo de profil",
     "deleteAvatarConfirm": "Voulez-vous vraiment supprimer votre photo de profil ?",
@@ -970,8 +989,10 @@
       "title": "Sessions actives",
       "current": "Session actuelle",
       "lastActive": "Dernière activité",
+      "signedInOn": "Connecté le {{date}}",
       "geoCredit": "Géolocalisation IP par DB-IP",
       "unknownLocation": "Localisation inconnue",
+      "approxLocation": "Localisation approximative : {{location}}",
       "unknownDevice": "Appareil inconnu",
       "unknownBrowser": "Navigateur inconnu",
       "unknownOs": "OS inconnu",
@@ -979,6 +1000,11 @@
       "revoke": "Déconnecter",
       "revokeConfirmTitle": "Déconnecter cette session ?",
       "revokeConfirmBody": "L'appareil concerné sera immédiatement déconnecté de votre compte.",
+      "revokeOthers": "Déconnecter les autres sessions",
+      "revokeOthersConfirmTitle": "Déconnecter toutes les autres sessions ?",
+      "revokeOthersConfirmBody": "Tous les autres appareils connectés à votre compte seront immédiatement déconnectés, et les appareils de confiance autres que celui-ci redemanderont le code de double authentification. Cet appareil reste connecté. Si un appareil a été perdu ou volé, changez aussi votre mot de passe.",
+      "revokeOthersSuccess": "Vos autres sessions ont été déconnectées.",
+      "revokeOthersError": "Impossible de déconnecter vos autres sessions. Réessayez.",
       "loadError": "Impossible de charger vos sessions actives.",
       "empty": "Aucune session active.",
       "trustDescription": "Faites confiance à cet appareil pour ne plus avoir à saisir de code de double authentification pendant 30 jours. Cette confiance est automatiquement révoquée en cas de connexion suspecte.",
@@ -995,7 +1021,10 @@
     "emailPasswordHint": "Confirmez avec le mot de passe de votre compte. Une alerte sera envoyée à l'ancienne adresse.",
     "usernamePasswordHint": "Ce nom sert à vous connecter : ensuite, connectez-vous avec le nouveau. Confirmez avec le mot de passe de votre compte.",
     "usernameSuccess": "Nom d'utilisateur modifié. Connectez-vous désormais avec ce nom.",
-    "usernameInvalid": "De 3 à 30 caractères : lettres, chiffres, - et _."
+    "usernameInvalid": "De 3 à 30 caractères : lettres, chiffres, - et _.",
+    "saveModeHint": "Les réglages s'enregistrent dès que vous les changez, sauf les champs texte : leur bouton dit ce qu'il enregistre.",
+    "displayNameSave": "Enregistrer le nom affiché",
+    "leaveConfirm": "Un nom ou un slogan n'est pas enregistré. Quitter la page et le perdre ?"
   },
   "admin": {
     "title": "Administration",
@@ -1035,6 +1064,7 @@
       },
       "resetPasswordResultTitle": "Mot de passe temporaire pour {{username}}",
       "resetPasswordResultHint": "Copiez ce mot de passe et transmettez-le au membre par un canal sécurisé. Il n'est affiché qu'une seule fois et ne pourra plus être récupéré ensuite — il devra choisir un vrai mot de passe à sa prochaine connexion.",
+      "resetPasswordCopyFailed": "Copie impossible ici (connexion non sécurisée). Sélectionnez le mot de passe et copiez-le à la main.",
       "statusEnabled": "Activé",
       "statusDisabled": "Désactivé",
       "deleteMember": "Supprimer le compte maintenant",
@@ -1226,7 +1256,7 @@
     },
     "backupWarning": {
       "notWritable": "Glou ne peut pas écrire dans le dossier des sauvegardes : chaque sauvegarde échoue.",
-      "failed": "La dernière sauvegarde a échoué : vérifiez l'espace disque et les journaux de l'API, puis relancez-en une.",
+      "failed": "La dernière sauvegarde a échoué : ouvrez les sauvegardes pour voir pourquoi et que faire.",
       "overdue": "Aucune sauvegarde n'a réussi depuis plus de deux jours : les données ne sont plus copiées.",
       "disabled": "Les sauvegardes automatiques sont désactivées : aucune copie des données n'est faite chaque nuit.",
       "noBackup": "Aucune sauvegarde n'a jamais réussi : en cas de panne du disque ou de mauvaise manipulation, rien ne pourra être restauré.",
@@ -1399,6 +1429,7 @@
     "create": "Nouvelle dégustation",
     "edit": "Modifier la dégustation",
     "logTasting": "Dégustation",
+    "syncingDrink": "Synchronisation…",
     "empty": "Aucune dégustation enregistrée",
     "emptyHint": "Commencez à documenter vos expériences de dégustation.",
     "deleteTitle": "Supprimer la dégustation",
@@ -1624,7 +1655,8 @@
       "times": "×{{number}}",
       "howMany": "Combien en avez-vous trouvé ?",
       "howManyAria": "{{name}} : combien en avez-vous trouvé ?",
-      "saveCount": "Valider"
+      "saveCount": "Valider",
+      "offlineNotice": "Hors ligne : le comptage a besoin de la connexion. Vous pourrez valider vos réponses à son retour."
     },
     "status": {
       "confirmed": "Confirmé",
@@ -1642,6 +1674,15 @@
       "close": "Clôturer la session",
       "closeWithCorrections": "Clôturer et appliquer ({{count}})",
       "completedNotice": "Cette session est clôturée.",
+      "confirmClose": {
+        "title": "Clôturer la session de comptage ?",
+        "found_one": "{{count}} exemplaire trouvé sur {{expected}} attendus.",
+        "found_other": "{{count}} exemplaires trouvés sur {{expected}} attendus.",
+        "corrections_one": "{{count}} correction sera appliquée au stock.",
+        "corrections_other": "{{count}} corrections seront appliquées au stock.",
+        "noCorrections": "Aucune correction : le stock ne change pas.",
+        "final": "Une session clôturée ne se reprend pas."
+      },
       "surplus": "En plus",
       "foundOf": "{{found}} / {{expected}}",
       "missingOf_one": "{{count}} manquante sur {{expected}}",
@@ -1685,7 +1726,10 @@
       "VALIDATION_ERROR": "Veuillez vérifier les informations saisies.",
       "UNEXPECTED_ERROR": "Une erreur inattendue est survenue.",
       "QUANTITY_TOO_LARGE": "Un groupe ne peut pas dépasser 1 000 exemplaires.",
-      "PRODUCT_IN_TRASH": "Ce vin est dans la corbeille : restaurez-le avant d'y ajouter des exemplaires."
+      "PRODUCT_IN_TRASH": "Ce vin est dans la corbeille : restaurez-le avant d'y ajouter des exemplaires.",
+      "offline": "Pas de connexion : le comptage a besoin du réseau, rien n'a été enregistré. Réessayez à son retour.",
+      "rateLimited_one": "Trop de demandes d'affilée : rien n'a été enregistré. Attendez {{count}} minute, puis reprenez le comptage.",
+      "rateLimited_other": "Trop de demandes d'affilée : rien n'a été enregistré. Attendez {{count}} minutes, puis reprenez le comptage."
     }
   },
   "analytics": {
@@ -1697,6 +1741,10 @@
     "stats": {
       "totalValuation": "Valorisation globale",
       "totalValuationHint": "Estimation totale actuelle",
+      "totalValuationNoPrice": "Prix non renseigné",
+      "totalValuationNoPriceHint": "Renseignez un prix d'achat ou une valeur estimée pour la calculer",
+      "totalValuationUnpriced": "Estimation totale actuelle, dont {{what}} sans prix",
+      "unpricedBoth": "{{bottles}} et {{cigars}}",
       "liquidStock": "Liquide en stock",
       "liquidStockHint": "Hors cigares de collection",
       "cigarHumidor": "Cigares en humidor",
@@ -1787,10 +1835,6 @@
     "categories": {
       "title": "Répartition des catégories",
       "active": "En stock",
-      "wine": "Vins",
-      "sparkling": "Bulles & Champagnes",
-      "spirit": "Spiritueux Fins",
-      "cigar": "Cigares de Prestige",
       "unit": {
         "bottle_one": "bouteille",
         "bottle_other": "bouteilles",
@@ -2095,7 +2139,6 @@
       "peak": "Apogée atteint",
       "temperature": "Variations température/hygrométrie",
       "security": "Sécurité du compte",
-      "wishlist": "Opportunités tarifaires (liste de souhaits)",
       "backup": "Échec des sauvegardes",
       "members": "Comptes des membres (demandes de suppression et suppressions)",
       "backupAutomaticOff": "Les sauvegardes automatiques sont désactivées : seule une sauvegarde manuelle, ou la copie prise avant une restauration, peut encore échouer et vous alerter."
@@ -2137,6 +2180,9 @@
       "INVALID_INPUT": "Une valeur n'est pas valide. Vérifiez les champs de cette carte.",
       "INVALID_URL": "Cette adresse ne peut pas être utilisée : elle doit être une URL valide que le serveur a le droit de joindre.",
       "SMTP_NOT_CONFIGURED": "L'e-mail est coupé ou n'a pas de serveur : activez-le, renseignez le serveur et enregistrez avant de tester.",
+      "SMTP_STARTTLS_FAILED": "Le serveur de messagerie n'a pas accepté STARTTLS : rien n'a été envoyé (pas même le mot de passe). Choisissez TLS (port 465) si le serveur le permet, ou « Sans chiffrement (relais local de confiance) » uniquement pour un relais sur votre propre réseau.",
+      "SMTP_TLS_FAILED": "La connexion chiffrée au serveur de messagerie a échoué. Vérifiez le port (465 pour TLS) et que le certificat du serveur est valide, ou choisissez STARTTLS (port 587).",
+      "SMTP_CERTIFICATE_UNTRUSTED": "Le certificat du serveur de messagerie n'est pas reconnu (auto-signé, expiré ou émis pour un autre nom) : rien n'a été envoyé. Saisissez le nom du serveur exactement comme sur son certificat, ou donnez au serveur un certificat d'une autorité reconnue. Ne désactivez pas le chiffrement pour contourner le problème.",
       "GOTIFY_NOT_CONFIGURED": "Gotify est coupé ou n'a pas d'URL ou de jeton : renseignez l'URL et le jeton d'application, activez-le et enregistrez avant de tester.",
       "GOTIFY_INCOMPLETE": "Gotify ne peut pas être activé sans son URL et son jeton d'application : renseignez les deux, ou coupez le canal.",
       "DELIVERY_FAILED": "Le serveur Gotify n'a pas accepté la notification. Vérifiez l'URL et le jeton."
@@ -2188,9 +2234,10 @@
       "from": "Adresse expéditeur",
       "fromPlaceholder": "ex. Glou <glou@example.com>",
       "secure": "Sécurité de la connexion",
-      "secureHint": "STARTTLS démarre en clair puis passe en chiffré (port 587, la plupart des fournisseurs). TLS est chiffré dès le premier octet (port 465).",
-      "secureStarttls": "STARTTLS (port 587)",
+      "secureHint": "STARTTLS démarre en clair et doit passer en chiffré avant tout envoi (port 587, la plupart des fournisseurs) : si le serveur ne le propose pas, rien n'est envoyé. TLS est chiffré dès le premier octet (port 465). Sans chiffrement est réservé à un relais de messagerie sur votre propre réseau.",
+      "secureStarttls": "STARTTLS (obligatoire, port 587)",
       "secureTls": "TLS (implicite, port 465)",
+      "secureNone": "Sans chiffrement (relais local de confiance)",
       "testRecipient": "Adresse du destinataire du test",
       "testRecipientPlaceholder": "ex. vous@example.com",
       "sendTest": "Envoyer le test",
@@ -2198,6 +2245,7 @@
         "tlsOn587": "Le port 587 attend STARTTLS : avec TLS (implicite), la connexion échoue le plus souvent. Choisissez STARTTLS, ou le port 465 pour TLS.",
         "starttlsOn465": "Le port 465 attend TLS (implicite) : avec STARTTLS, la connexion échoue le plus souvent. Choisissez TLS, ou le port 587 pour STARTTLS."
       },
+      "noneWarning": "Les messages, et l'identifiant et le mot de passe SMTP s'ils sont renseignés, circulent en clair. Ne choisissez ceci que pour un relais de confiance sur votre propre réseau.",
       "test": "Tester la connexion",
       "testSuccess": "Connexion SMTP validée.",
       "testEmailSuccess": "Email de test envoyé.",
@@ -2264,6 +2312,7 @@
         "smtpPassEnc": "Mot de passe SMTP",
         "smtpFrom": "Adresse d'expédition",
         "smtpSecure": "Connexion sécurisée (TLS)",
+        "smtpSecurity": "Sécurité de la connexion",
         "gotifyEnabled": "Notifications Gotify",
         "gotifyUrl": "URL Gotify",
         "gotifyTokenEnc": "Token Gotify",
@@ -2285,6 +2334,11 @@
         "accessMode": {
           "direct": "direct",
           "proxy": "derrière un proxy inverse"
+        },
+        "smtpSecurity": {
+          "TLS": "TLS (implicite)",
+          "STARTTLS": "STARTTLS (obligatoire)",
+          "NONE": "sans chiffrement"
         }
       }
     },
@@ -2354,6 +2408,23 @@
         "success": "Sauvegarde exécutée avec succès.",
         "error": "La sauvegarde a échoué : {{error}}",
         "timeout": "La sauvegarde prend plus de temps que prévu et se poursuit sur le serveur. Patientez quelques minutes, puis rechargez la page et consultez l'historique des sauvegardes."
+      },
+      "failure": {
+        "title": "La dernière sauvegarde a échoué.",
+        "details": "Détails techniques",
+        "dismiss": "Masquer cet avertissement jusqu'au prochain problème de sauvegarde",
+        "codes": {
+          "PG_DUMP_SPAWN_FAILED": "L'outil pg_dump n'a pas pu démarrer : il manque dans l'image ou l'installation de l'API. Utilisez l'image officielle de Glou, ou installez les outils clients PostgreSQL là où tourne l'API, puis relancez une sauvegarde.",
+          "PG_DUMP_FAILED": "pg_dump a démarré, mais la base a refusé ou interrompu la copie. Vérifiez que la base tourne et que l'API peut l'atteindre avec les bons identifiants (les journaux de l'API donnent le détail), puis relancez une sauvegarde.",
+          "PG_DUMP_TIMED_OUT": "La sauvegarde a pris trop de temps et a été arrêtée. Vérifiez que la base répond et que le disque n'est pas saturé, puis relancez une sauvegarde.",
+          "PG_DUMP_OUTPUT_FAILED": "La copie a été interrompue pendant son écriture. Vérifiez l'espace disque libre et les journaux de l'API, puis relancez une sauvegarde.",
+          "DUMP_STREAM_FAILED": "La copie a été interrompue pendant son écriture. Vérifiez l'espace disque libre et les journaux de l'API, puis relancez une sauvegarde.",
+          "WRITE_FAILED": "Le fichier de sauvegarde n'a pas pu être écrit. Vérifiez l'espace disque libre et que l'API peut écrire dans le dossier des sauvegardes, puis relancez une sauvegarde.",
+          "GZIP_FAILED": "La sauvegarde n'a pas pu être compressée. Vérifiez l'espace disque libre et les journaux de l'API, puis relancez une sauvegarde.",
+          "FILTER_FAILED": "La sauvegarde n'a pas pu être préparée. Vérifiez les journaux de l'API, puis relancez une sauvegarde.",
+          "DATABASE_URL_NOT_SET": "L'API ne sait pas où se trouve la base (DATABASE_URL n'est pas défini). Corrigez la configuration de l'API et redémarrez-la."
+        },
+        "unknown": "La sauvegarde a échoué pour une raison que Glou ne reconnaît pas. Vérifiez l'espace disque libre et les journaux de l'API, puis relancez une sauvegarde."
       },
       "history": {
         "title": "Historique des sauvegardes",
@@ -2488,17 +2559,34 @@
     },
     "csv": {
       "title": "Import CSV",
-      "subtitle": "Importez un fichier .csv avec les colonnes nom, producteur, catégorie (vin, bulles, spiritueux, cigare) et, au choix, millésime, prix (d'une bouteille ou d'une boîte), région, quantité (nombre de bouteilles, de boîtes ou de cigares à l'unité), degré, cave (créée si elle n'existe pas), date d'achat (jour d'abord : 15/03/2024, ou 2024-03-15), contenance et, pour les cigares, vitole et format de boîte (nombre de cigares par boîte, ou « à l'unité » ; sans cette colonne, la quantité est le nombre de cigares d'une boîte). Les lignes identiques sont additionnées ; 500 lignes au maximum. Les en-têtes et catégories en anglais (name, producer, category, vintage ; wine, sparkling, spirit, cigar) fonctionnent aussi.",
+      "subtitle": "Importez un fichier .csv avec les colonnes nom, producteur, catégorie (vin, bulles, spiritueux, cigare) et, au choix, millésime, prix (d'une bouteille ou d'une boîte), région, quantité (nombre de bouteilles, de boîtes ou de cigares à l'unité), degré, cave (créée si elle n'existe pas), date d'achat (jour d'abord : 15/03/2024, ou 2024-03-15), contenance et, pour les cigares, vitole et format de boîte (nombre de cigares par boîte, ou « à l'unité » ; sans cette colonne, la quantité est le nombre de cigares d'une boîte). Les lignes identiques sont additionnées ; 500 lignes au maximum. Les en-têtes et catégories en anglais (name, producer, category, vintage ; wine, sparkling, spirit, cigar) fonctionnent aussi, comme les exports de CellarTracker et de Vivino.",
       "csvOnlyHint": "Seul le format CSV est pris en charge (Excel/.xlsx non supporté).",
       "chooseFile": "Choisir un fichier CSV",
       "chooseAnother": "Choisir un autre fichier",
       "parsing": "Analyse du fichier en cours…",
-      "validRows_one": "{{count}} ligne valide",
-      "validRows_other": "{{count}} lignes valides",
-      "errorRows_one": "{{count}} ligne ignorée",
-      "errorRows_other": "{{count}} lignes ignorées",
+      "rowsToImport_one": "{{count}} ligne à importer",
+      "rowsToImport_other": "{{count}} lignes à importer",
+      "skippedRows_one": "{{count}} ligne déjà en cave, ignorée",
+      "skippedRows_other": "{{count}} lignes déjà en cave, ignorées",
+      "errorRows_one": "{{count}} ligne en erreur",
+      "errorRows_other": "{{count}} lignes en erreur",
       "errorReason": "Ligne {{row}} : {{reason}}",
+      "errorReasonNamed": "Ligne {{row}} ({{name}}) : {{reason}}",
+      "errorReasonColumn": "Ligne {{row}}, colonne « {{column}} » : {{reason}}",
+      "errorReasonNamedColumn": "Ligne {{row}} ({{name}}), colonne « {{column}} » : {{reason}}",
+      "unrecognizedColumns_one": "Colonne non reconnue, laissée de côté : {{columns}}",
+      "unrecognizedColumns_other": "Colonnes non reconnues, laissées de côté : {{columns}}",
+      "unrecognizedColumnsMore_one": "Colonnes non reconnues, laissées de côté : {{columns}} et {{count}} autre",
+      "unrecognizedColumnsMore_other": "Colonnes non reconnues, laissées de côté : {{columns}} et {{count}} autres",
+      "outOfStockRows_one": "{{count}} vin sans bouteille restante dans ce fichier, laissé de côté",
+      "outOfStockRows_other": "{{count}} vins sans bouteille restante dans ce fichier, laissés de côté",
+      "requiredColumns": {
+        "name": "nom (ou Wine, Wine name)",
+        "producer": "producteur (ou Winery)",
+        "category": "catégorie (ou Type, Wine type)"
+      },
       "noValidRows": "Aucune ligne valide à importer.",
+      "nothingToAdd": "Tous ces vins sont déjà en cave : choisissez « Ajouter » sur une ligne pour l'importer quand même.",
       "confirmButton": "Confirmer l'import",
       "confirmError": "L'import a échoué : réessayez. Les bouteilles déjà en stock ne seront pas importées une seconde fois.",
       "uploadErrors": {
@@ -2543,6 +2631,8 @@
         "INVALID_QUANTITY": "Quantité invalide (nombre entier à partir de 1)",
         "INVALID_ABV": "Degré d'alcool invalide (0 à 100)",
         "REGION_TOO_LONG": "La région dépasse 200 caractères",
+        "MISSING_COLUMNS_one": "Colonne obligatoire absente : {{columns}}. Aucune ligne n'a été lue.",
+        "MISSING_COLUMNS_other": "Colonnes obligatoires absentes : {{columns}}. Aucune ligne n'a été lue.",
         "INVALID_ROW": "Ligne invalide",
         "UNRECOGNIZED_COLUMNS": "En-tête non reconnu : aucune colonne attendue (nom, producteur, catégorie, millésime…) n'a été trouvée",
         "INVALID_ENCODING": "Ce fichier n'est pas enregistré en UTF-8 : les caractères accentués ont été perdus. Dans Excel, utilisez « Fichier → Enregistrer sous » et choisissez « CSV UTF-8 (délimité par des virgules) », puis réessayez.",
@@ -2550,16 +2640,27 @@
         "INVALID_PURCHASE_DATE": "Date d'achat invalide (jour d'abord : 15/03/2024, ou 2024-03-15 ; entre 1900 et 2100)",
         "BOTTLE_SIZE_TOO_LONG": "La contenance dépasse 50 caractères",
         "FORMAT_TOO_LONG": "La vitole dépasse 100 caractères",
-        "INVALID_BOX_SIZE": "Format de boîte invalide (nombre de cigares par boîte, ou « à l'unité »)"
+        "INVALID_BOX_SIZE": "Format de boîte invalide (nombre de cigares par boîte, ou « à l'unité »)",
+        "INVALID_OPENED": "Valeur « entamée » invalide (oui ou non)",
+        "INVALID_FILL_LEVEL": "Niveau de remplissage invalide (1 à 100 %)",
+        "INVALID_CIGARS_LEFT": "Nombre de cigares restants invalide (nombre entier à partir de 1)",
+        "CIGARS_LEFT_ABOVE_BOX": "Plus de cigares restants que la boîte n'en contient",
+        "INVALID_OPENED_DATE": "Date d'ouverture invalide (jour d'abord : 15/03/2024, ou 2024-03-15 ; entre 1900 et 2100)",
+        "PURCHASE_PLACE_TOO_LONG": "Le lieu d'achat dépasse 200 caractères",
+        "LOCATION_TOO_LONG": "L'emplacement dépasse 200 caractères",
+        "INVALID_ESTIMATED_VALUE": "Valeur estimée invalide",
+        "INVALID_NEEDS_REVIEW": "Valeur « à vérifier » invalide (oui ou non)"
       }
     },
     "summary": {
       "title": "Tout est prêt !",
       "subtitle": "Voici un résumé de votre configuration initiale.",
       "cellarCreated": "Cave créée : {{name}}",
+      "yourCellar": "Votre cave : {{name}}",
       "noCellar": "Aucune cave créée pour l'instant",
       "itemsAdded_one": "{{count}} bouteille ou cigare ajouté à votre inventaire",
       "itemsAdded_other": "{{count}} bouteilles ou cigares ajoutés à votre inventaire",
+      "inInventory": "Dans votre inventaire : {{what}}",
       "noItems": "Aucune bouteille ni aucun cigare ajouté pour le moment",
       "imported": "Importé : {{what}}",
       "nothingImported": "Aucune bouteille importée",
@@ -2610,14 +2711,16 @@
     },
     "form": {
       "name": "Nom",
-      "namePlaceholder": "Ex. : Château Margaux",
+      "namePlaceholder": "Ex. : Cuvée du Marquis",
       "producer": "Producteur",
-      "producerPlaceholder": "Ex. : Château Margaux",
+      "producerPlaceholder": "Ex. : Domaine Montirius",
       "category": "Catégorie",
       "vintage": "Millésime",
+      "vintagePlaceholder": "Ex. : 2019",
       "targetQuantity": "Quantité cible",
       "maxPrice": "Prix plafond",
-      "maxPriceHint": "Vous serez notifié si un prix observé est inférieur ou égal à ce plafond.",
+      "maxPricePlaceholder": "Ex. : 25",
+      "maxPriceHint": "Un prix observé inférieur ou égal à ce plafond est signalé dans la liste.",
       "notes": "Notes"
     },
     "status": {
@@ -2625,18 +2728,13 @@
       "acquired": "Acquis",
       "cancelled": "Annulé"
     },
-    "categories": {
-      "wine": "Vin",
-      "sparkling": "Bulles",
-      "spirit": "Spiritueux",
-      "cigar": "Cigare"
-    },
     "priceSeen": {
       "title": "Marquer un prix observé",
       "description": "Saisissez le prix constaté pour « {{name}} ». Aucune source de prix externe n'est connectée : cette saisie est manuelle.",
       "price": "Prix observé",
       "submit": "Enregistrer le prix",
-      "lastSeen": "Dernier prix vu : {{price}} le {{date}}"
+      "lastSeen": "Dernier prix vu : {{price}} le {{date}}",
+      "underCeiling": "Dans votre plafond"
     },
     "convert": {
       "action": "Basculer vers l'inventaire",
@@ -2690,11 +2788,26 @@
       "yourAction": "Votre action :",
       "line": "Cette ligne :",
       "lineThenNow": "×{{then}} quand vous avez agi, ×{{now}} maintenant",
+      "lineThenNoneLeft": "×{{then}} quand vous avez agi, plus en stock maintenant",
+      "lineGone": "Cette ligne n'existe plus : elle a été supprimée ou regroupée depuis un autre appareil.",
+      "keptLocal": {
+        "sent": "Votre version est gardée et enregistrée : {{what}}.",
+        "pending": "Votre version est gardée : {{what}}. Elle sera envoyée au retour de la connexion.",
+        "soon": "Votre version est gardée : {{what}}. Elle sera envoyée dans un instant.",
+        "changedAgain": "La ligne a encore changé entre-temps : {{what}}. Vérifiez la nouvelle valeur, puis choisissez.",
+        "failed": "Votre version n'a pas pu être enregistrée : {{what}}. Voyez le détail dans les modifications en attente."
+      },
+      "keptServer": {
+        "kept": "La version du serveur est gardée : {{what}}. Votre action a été abandonnée.",
+        "gone": "Cette ligne n'existe plus : votre action a été abandonnée."
+      },
       "actionHint": "« Garder ma version » applique votre action à la ligne telle qu'elle est maintenant ; « Garder la version serveur » l'abandonne.",
       "maybeRecorded": "La connexion a peut-être coupé pendant l'envoi : votre action est peut-être déjà enregistrée. Dans ce cas, gardez la version du serveur."
     },
     "blocked": "Disponible au retour de la connexion",
     "undoTooLate": "Déjà en cours d'envoi : elle ne peut plus être annulée d'ici.",
+    "synced_one": "{{count}} modification faite hors ligne a été envoyée.",
+    "synced_other": "{{count}} modifications faites hors ligne ont été envoyées.",
     "actions": {
       "correct": "Nombre corrigé : {{from}} → {{to}}"
     },
@@ -2728,6 +2841,7 @@
       "rateLimited": "Trop de scans en peu de temps. Réessayez dans quelques minutes.",
       "busy": "Trop d'étiquettes sont déjà en cours d'analyse sur ce serveur. Réessayez dans quelques minutes.",
       "photoRejected": "Cette photo n'a pas pu être envoyée : elle est trop lourde (10 Mo maximum) ou son format n'est pas pris en charge (JPEG, PNG, WebP ou GIF).",
+      "photoDamaged": "Cette photo est abîmée ou incomplète et ne peut pas être lue. Reprenez la photo.",
       "heic": "Les photos HEIC ne sont pas prises en charge. Sur iPhone, choisissez la photo dans la Photothèque (pas dans Fichiers) : elle est alors envoyée en JPEG. Vous pouvez aussi la prendre avec le bouton de l'appareil photo.",
       "timeout": "L'analyse a pris trop de temps : ce serveur manque probablement de puissance pour la reconnaissance d'étiquettes.",
       "interrupted": "L'analyse a été interrompue par un redémarrage du serveur. Reprenez la photo.",
@@ -2741,6 +2855,8 @@
       "title": "Vérifiez les informations détectées",
       "confirm": "Confirmer et ajouter",
       "moreDetails": "Plus de détails",
+      "usePhoto": "Utiliser cette photo pour la fiche",
+      "photoNotSaved": "La photo de l'étiquette n'a pas pu être enregistrée : la fiche a été ajoutée sans photo.",
       "setDefaultLocation": "Toujours ranger les {{category}} scannés ici",
       "setDefaultLocation_sparkling": "Toujours ranger les {{category}} scannées ici"
     },
@@ -2853,6 +2969,7 @@
       "question_cigar_one": "Mettre ce cigare ({{line}}) à la corbeille ?",
       "question_cigar_other": "Mettre ces {{count}} cigares ({{line}}) à la corbeille ?",
       "restorable": "Vous pourrez restaurer cette ligne depuis la corbeille.",
+      "part": "Pour n'en retirer qu'une partie, utilisez « {{action}} » dans le menu de la ligne.",
       "confirm": "Mettre à la corbeille",
       "done_bottle_one": "{{count}} bouteille mise à la corbeille",
       "done_bottle_other": "{{count}} bouteilles mises à la corbeille",
@@ -2991,10 +3108,6 @@
       "bottles": "Bouteilles et cigares",
       "bottles_bottle": "Bouteilles",
       "bottles_cigar": "Boîtes et cigares",
-      "withBottles_one": "avec {{count}} bouteille",
-      "withBottles_other": "avec {{count}} bouteilles",
-      "withCigars_one": "avec {{count}} cigare",
-      "withCigars_other": "avec {{count}} cigares",
       "lineCount_bottle_one": "{{count}} bouteille",
       "lineCount_bottle_other": "{{count}} bouteilles",
       "lineCount_box_one": "{{count}} boîte",
@@ -3299,18 +3412,18 @@
     }
   },
   "review": {
-    "title": "À vérifier après la mise à jour",
-    "intro": "Ce que Glou n'a pas pu trancher seul pendant la mise à jour. Un point traité par un membre disparaît pour tous.",
+    "title": "À vérifier",
+    "intro": "Ce que Glou n'a pas pu trancher seul : vins de même nom à regrouper, nombres devinés pendant une mise à jour. Un point traité par un membre disparaît pour tous.",
     "loading": "Chargement des points à vérifier",
     "empty": "Rien à vérifier",
-    "emptyHint": "La mise à jour n'a laissé aucun point à trancher.",
-    "banner_one": "{{count}} point à vérifier après la mise à jour",
-    "banner_other": "{{count}} points à vérifier après la mise à jour",
+    "emptyHint": "Aucun point ne reste à trancher.",
+    "banner_one": "{{count}} point à vérifier",
+    "banner_other": "{{count}} points à vérifier",
     "bannerView": "Voir",
     "bannerLater": "Plus tard",
     "merges": {
       "title": "À regrouper ?",
-      "hint": "Vins de même nom restés séparés parce que leurs descriptions se contredisaient. Pour chaque champ, cochez la valeur à garder : le vin le plus récent est coché d'avance.",
+      "hint": "Vins de même nom enregistrés séparément. Si leurs descriptions diffèrent, cochez pour chaque champ la valeur à garder : le vin le plus récent est coché d'avance.",
       "addedOn": "ajoutée le {{date}}",
       "noDisagreement": "Aucun champ en désaccord : rien à choisir avant de regrouper.",
       "disagreement": "En désaccord",

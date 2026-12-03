@@ -26,7 +26,9 @@ vi.mock('@/hooks/useProducts', () => ({
 }));
 // ResponsiveModal (the history's restore confirmation) reads window.matchMedia.
 vi.mock('@/hooks/useIsMobile', () => ({ useIsMobile: () => false }));
-vi.mock('@/lib/toast', () => ({ notifySuccess: vi.fn(), notifyError: vi.fn(), notifyUndoable: vi.fn() }));
+// #1036: an "Annuler" message, and what closes it without undoing.
+const { closeMessage } = vi.hoisted(() => ({ closeMessage: vi.fn() }));
+vi.mock('@/lib/toast', () => ({ notifySuccess: vi.fn(), notifyError: vi.fn(), notifyUndoable: vi.fn(() => closeMessage) }));
 const removeSlot = vi.fn<(vars: { slotId: string }) => Promise<void>>(async () => undefined);
 vi.mock('@/hooks/useCellars', () => ({
   useCellars: () => ({ data: [{ id: 'garage', name: 'Garage' }] }),
@@ -34,6 +36,7 @@ vi.mock('@/hooks/useCellars', () => ({
 }));
 vi.mock('@/hooks/useInventory', () => ({
   useUpdateInventoryItem: () => ({ mutateAsync: mutate, isPending: false }),
+  useDeleteInventoryItem: () => ({ mutate: vi.fn(), isPending: false }),
   useRollbackField: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, isError: false }),
 }));
 vi.mock('@/hooks/useAlerts', () => ({ useToggleAlertPause: () => ({ mutate: vi.fn(), isPending: false }) }));
@@ -42,10 +45,15 @@ const connectivity = vi.hoisted(() => ({ online: true as boolean | null }));
 vi.mock('@/hooks/useConnectivity', () => ({ useConnectivity: () => connectivity.online }));
 vi.mock('@/components/collections/CollectionPickerInline', () => ({ CollectionPickerInline: () => null }));
 const tastingFromCell: { value?: { itemId: string; slotId: string } } = {};
+const tastingDrunk: { value?: { item: { id: string }; linkId: string }; open?: boolean } = {};
 vi.mock('@/components/tastings/TastingForm', () => ({
-  TastingForm: ({ initialItemId, fromCell }: { initialItemId?: string; fromCell?: { itemId: string; slotId: string } }) => {
+  TastingForm: ({ open, initialItemId, fromCell, drunk }: {
+    open: boolean; initialItemId?: string; fromCell?: { itemId: string; slotId: string }; drunk?: { item: { id: string }; linkId: string };
+  }) => {
     tastingPreset.id = initialItemId;
     tastingFromCell.value = fromCell;
+    tastingDrunk.value = drunk;
+    tastingDrunk.open = open;
     return null;
   },
 }));
@@ -162,6 +170,18 @@ describe('FamilyDrawer', () => {
     fireEvent.keyDown(slider, { key: 'End' });
     fireEvent.keyUp(slider, { key: 'End' });
     expect(mutate.mock.calls[0][0]).toMatchObject({ id: 'sub', patch: { fillLevel: 100, isOpened: false } });
+  });
+
+  // #845: a bottle just opened is at 100 %; "Pleine" still puts it back, and says so.
+  it('"Pleine" on a bottle just opened (100 %) puts it back with the others, with "Annuler"', async () => {
+    const { notifyUndoable } = await import('@/lib/toast');
+    vi.mocked(notifyUndoable).mockClear();
+    mutate.mockImplementationOnce(async () => ({ id: 'group' }));
+    detail = detailOf({ items: [unit({ id: 'group', quantity: 5, cellarId: 'garage' }), openedBottle(100, { id: 'sub', parentItemId: 'group' })] });
+    render(<FamilyDrawer productId="p1" onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Pleine' }));
+    expect(mutate.mock.calls[0][0]).toMatchObject({ id: 'sub', patch: { fillLevel: 100, isOpened: false } });
+    await waitFor(() => expect(notifyUndoable).toHaveBeenCalledWith('openedReminder.putBack.rejoined', expect.anything(), expect.any(Function)));
   });
 
   it('a tasting of a known bottle says which one: its cellar and price', () => {
@@ -331,6 +351,17 @@ describe('FamilyDrawer — review of W2a', () => {
     expect(screen.getAllByTestId('field-source-import_csv').length).toBeGreaterThan(0);
   });
 
+  it('puts no block inside a paragraph, whatever the source marks shown (#1042, React hydration warning)', () => {
+    detail = detailOf({
+      notes: 'Rich', producer: 'Domaine', region: 'Bourgogne',
+      fieldSources: { name: 'import_csv', producer: 'ocr', region: 'ocr', notes: 'import_csv', purchasePrice: 'import_csv' },
+      items: [unit({ quantity: 2, purchasePrice: 20, fieldSources: { purchasePrice: 'import_csv' } })],
+    });
+    const { container } = render(<FamilyDrawer productId="p1" onClose={() => {}} />);
+    expect(screen.getAllByTestId('field-source-import_csv').length).toBeGreaterThan(1);
+    expect(container.querySelectorAll('p div, p p, p table, p ul')).toHaveLength(0);
+  });
+
   it('the history tells a corrected number: "Nombre corrigé : 2 → 1"', () => {
     detail = detailOf({
       items: [unit({ id: 'g', quantity: 1 })],
@@ -371,6 +402,32 @@ describe('FamilyDrawer — actions of a line (#471, W3)', () => {
     detail = detailOf({ items: [] });
     render(<FamilyDrawer productId="p1" onClose={() => {}} />);
     expect(screen.queryByTestId('stock-move-open')).toBeNull();
+  });
+
+  // #844 (review of #1014): "to remove only some, use Correct the number" is
+  // for "Mettre à la corbeille" from the menu, never after a correction to 0.
+  const PART_HINT = /qu'une partie/;
+  it('"Mettre à la corbeille" from the menu says how to remove only some of the line', async () => {
+    detail = detailOf({ items: [unit({ id: 'group', quantity: 6, cellarId: 'garage' })] });
+    render(<FamilyDrawer productId="p1" onClose={() => {}} />);
+    const [line] = screen.getAllByTestId('family-line');
+    await menuOf(line);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Mettre à la corbeille' }));
+    expect(await screen.findByTestId('trash-line-dialog')).toHaveTextContent(PART_HINT);
+  });
+
+  it('the trash offered after correcting the number to 0 does not send back to "Corriger le nombre"', async () => {
+    detail = detailOf({ items: [unit({ id: 'group', quantity: 6, cellarId: 'garage' })] });
+    render(<FamilyDrawer productId="p1" onClose={() => {}} />);
+    const [line] = screen.getAllByTestId('family-line');
+    await menuOf(line);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Corriger le nombre' }));
+    fireEvent.change(await screen.findByTestId('correct-quantity-input'), { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('radio', { name: /Erreur de saisie/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mettre ces bouteilles à la corbeille' }));
+    const dialog = await screen.findByTestId('trash-line-dialog');
+    expect(dialog).toHaveTextContent('Mettre ces 6 bouteilles');
+    expect(dialog).not.toHaveTextContent(PART_HINT);
   });
 
   it('an opened bottle: finished, put back, edited or trashed from its menu (§10.3)', async () => {
@@ -490,7 +547,7 @@ describe('FamilyDrawer — opened from a cell of the plan (FEAT-93)', () => {
     detail = detailOf({ items: [placed()] });
     render(<FamilyDrawer productId="p1" onClose={() => {}} slotContext={slotContext} />);
     fireEvent.click(within(screen.getByTestId('slot-context')).getByRole('button', { name: 'Retirer de la case' }));
-    await waitFor(() => expect(notifyError).toHaveBeenCalledWith('cellars.grid.slotNotFound'));
+    await waitFor(() => expect(notifyError).toHaveBeenCalledWith('cellars.grid.slotNotFound', undefined, expect.anything()));
   });
 
   it('closed, then opened again without a cell: no line is led to any more (review of #855)', async () => {
@@ -579,3 +636,88 @@ describe('FamilyDrawer — opened from a cell of the plan (FEAT-93)', () => {
   });
 });
 
+// #1036: "J'en bois une", then "Noter une dégustation".
+describe('FamilyDrawer — a tasting right after drinking a bottle (#1036)', () => {
+  let notifyUndoable: ReturnType<typeof vi.fn>;
+  beforeEach(async () => {
+    notifyUndoable = vi.mocked((await import('@/lib/toast')).notifyUndoable) as unknown as ReturnType<typeof vi.fn>;
+    notifyUndoable.mockClear();
+    closeMessage.mockClear();
+  });
+
+  const finished = (id: string, over: Partial<ProductDetailView['items'][number]> = {}) =>
+    unit({ id, isOpened: true, fillLevel: 0, updatedAt: '2026-11-18T10:00:00.000Z', ...over });
+  const drinkThen = async (after: ProductDetailView['items'], written: { id: string }) => {
+    mutate.mockImplementationOnce(async () => ({ ...written, productId: 'p1', updatedAt: '2026-11-18T10:00:00.000Z' }));
+    queryClient.setQueryData(['inventory', 'product', 'p1'], detail);
+    const view = render(<FamilyDrawer productId="p1" onClose={() => {}} />);
+    fireEvent.click(screen.getByTestId('stock-move-drink'));
+    await waitFor(() => expect(notifyUndoable).toHaveBeenCalledTimes(1));
+    // The drawer as the write left it (D8: the copy taken off its line).
+    detail = detailOf({ items: after });
+    view.rerender(<FamilyDrawer productId="p1" onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Dégustation' }));
+  };
+
+  it('several bottles left: the tasting is preset on the copy just drunk, not on the bottles left', async () => {
+    detail = detailOf({ items: [unit({ id: 'g3', quantity: 3 })] });
+    await drinkThen([unit({ id: 'g3', quantity: 2 }), finished('copy', { parentItemId: 'g3' })], { id: 'copy' });
+
+    await waitFor(() => expect(tastingDrunk.open).toBe(true));
+    expect(tastingPreset.id).toBe('copy');
+    expect(tastingDrunk.value).toMatchObject({ item: { id: 'copy' }, linkId: 'copy' });
+  });
+
+  it('the last bottle: the tasting is still of it', async () => {
+    detail = detailOf({ items: [unit({ id: 'only', quantity: 1 })] });
+    await drinkThen([finished('only')], { id: 'only' });
+
+    await waitFor(() => expect(tastingDrunk.open).toBe(true));
+    expect(tastingPreset.id).toBe('only');
+    expect(tastingDrunk.value).toMatchObject({ item: { id: 'only' }, linkId: 'only' });
+  });
+
+  it('drunk without network (FEAT-108): its provisional copy, the tasting saved on the line it was taken from', async () => {
+    const { markQueuedResult } = await import('@/lib/offline/syncEngine');
+    detail = detailOf({ items: [unit({ id: 'g3', quantity: 3 })] });
+    mutate.mockImplementationOnce(async () => markQueuedResult({ id: 'offline:m1', productId: 'p1' }, 'm1'));
+    queryClient.setQueryData(['inventory', 'product', 'p1'], detail);
+    const view = render(<FamilyDrawer productId="p1" onClose={() => {}} />);
+    fireEvent.click(screen.getByTestId('stock-move-drink'));
+    await waitFor(() => expect(notifyUndoable).toHaveBeenCalledWith('openDrink.queued.drink', undefined, expect.any(Function)));
+    detail = detailOf({ items: [unit({ id: 'g3', quantity: 2 }), finished('offline:m1', { parentItemId: 'g3' })] });
+    view.rerender(<FamilyDrawer productId="p1" onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Dégustation' }));
+
+    await waitFor(() => expect(tastingDrunk.open).toBe(true));
+    expect(tastingPreset.id).toBe('offline:m1');
+    expect(tastingDrunk.value).toMatchObject({ item: { id: 'offline:m1' }, linkId: 'g3' });
+    expect(closeMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it('the drink\'s "Annuler" message is closed, not undone, when the tasting form opens over it', async () => {
+    detail = detailOf({ items: [unit({ id: 'g3', quantity: 3 })] });
+    await drinkThen([unit({ id: 'g3', quantity: 2 }), finished('copy', { parentItemId: 'g3' })], { id: 'copy' });
+
+    await waitFor(() => expect(closeMessage).toHaveBeenCalledTimes(1));
+    expect(mutate).toHaveBeenCalledTimes(1);
+  });
+
+  it('undone: the tasting is no longer preset on that copy', async () => {
+    detail = detailOf({ items: [unit({ id: 'g3', quantity: 3 })] });
+    mutate.mockImplementationOnce(async () => ({ id: 'copy', productId: 'p1', updatedAt: '2026-11-18T10:00:00.000Z' }));
+    queryClient.setQueryData(['inventory', 'product', 'p1'], detail);
+    const view = render(<FamilyDrawer productId="p1" onClose={() => {}} />);
+    fireEvent.click(screen.getByTestId('stock-move-drink'));
+    await waitFor(() => expect(notifyUndoable).toHaveBeenCalledTimes(1));
+    const onUndo = notifyUndoable.mock.calls[0][2] as () => void;
+    onUndo();
+    detail = detailOf({ items: [unit({ id: 'g3', quantity: 3 })] });
+    view.rerender(<FamilyDrawer productId="p1" onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Dégustation' }));
+
+    await waitFor(() => expect(tastingDrunk.open).toBe(true));
+    expect(tastingDrunk.value).toBeUndefined();
+    expect(tastingPreset.id).toBe('g3');
+  });
+});

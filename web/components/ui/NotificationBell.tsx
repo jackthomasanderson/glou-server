@@ -12,8 +12,9 @@ import { useSidebarCounts } from '@/hooks/useSidebarCounts';
 import { AlertBottle } from '@/lib/alerts/client';
 import { todayLocalIso } from '@/lib/format';
 import { alertUrgency } from '@/lib/inventory/types';
-import { confirmLeave } from '@/lib/leaveGuard';
+import { leaveThen } from '@/lib/leaveGuard';
 import { ACCESSIBLE_POPOVER } from '@/components/ui/accessiblePopover';
+import { PHONE_ICON_BUTTON } from '@/components/ui/touchTarget';
 
 const STATUS_COLOR: Record<string, 'danger' | 'success' | 'primary' | 'default'> = {
   past: 'danger',
@@ -63,15 +64,14 @@ export function NotificationBell() {
 
   const go = (href: string) => {
     // #759: unsaved changes (admin settings) are not dropped without a question.
-    if (!confirmLeave()) return;
+    if (!leaveThen(() => router.push(href))) return;
     setIsOpen(false);
-    router.push(href);
   };
 
   // Avoid hydration mismatch — render plain button until mounted
   if (!hasMounted) {
     return (
-      <Button isIconOnly size="sm" variant="light" radius="full" aria-label={t('inventory.alerts.title')}>
+      <Button isIconOnly size="sm" variant="light" radius="full" aria-label={t('inventory.alerts.title')} className={PHONE_ICON_BUTTON}>
         <Bell size={18} />
       </Button>
     );
@@ -85,7 +85,7 @@ export function NotificationBell() {
   return (
     <Popover {...ACCESSIBLE_POPOVER} placement="bottom-end" isOpen={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger>
-        <Button isIconOnly size="sm" variant="light" radius="full" aria-label={t('inventory.alerts.title')} className="overflow-visible">
+        <Button isIconOnly size="sm" variant="light" radius="full" aria-label={t('inventory.alerts.title')} className={`overflow-visible ${PHONE_ICON_BUTTON}`}>
           {count > 0 ? (
             <Badge content={count} color="danger" size="sm" placement="top-right">
               <Bell size={18} />

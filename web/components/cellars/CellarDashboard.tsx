@@ -23,6 +23,7 @@ import {
   ModalBody,
   ModalFooter,
 } from '@heroui/react';
+import { ACCESSIBLE_POPOVER } from '@/components/ui/accessiblePopover';
 import {
   Plus,
   Pencil,
@@ -46,6 +47,7 @@ import { useExpertMode } from '@/hooks/useExpertMode';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { DiscardChangesDialog } from '@/components/ui/DiscardChangesDialog';
 import { isFormDirty } from '@/lib/forms/dirtyState';
 import { SingleSelect } from '@/components/ui/SingleSelect';
@@ -245,7 +247,7 @@ export const CellarDashboard: React.FC = () => {
   const handleSubmit = async () => {
     if (!formData.name.trim()) { setFormTried(true); return; }
     const payload = {
-      name: formData.name,
+      name: formData.name.trim(),
       description: formData.description || null,
       type: formData.type,
       columns: showGridConfig ? parseOptionalInt(formData.grid.columns) : null,
@@ -451,7 +453,7 @@ export const CellarDashboard: React.FC = () => {
 
                 {/* Actions */}
                 <div className="relative z-10 flex gap-1 mt-2 pt-2 border-t border-default-100">
-                  <Tooltip delay={500} content={t('actions.edit')}>
+                  <Tooltip {...ACCESSIBLE_POPOVER} delay={500} content={t('actions.edit')}>
                     <Button
                       isIconOnly
                       size="sm"
@@ -462,7 +464,7 @@ export const CellarDashboard: React.FC = () => {
                       <Pencil size={14} />
                     </Button>
                   </Tooltip>
-                  <Tooltip delay={500} content={t('actions.delete')}>
+                  <Tooltip {...ACCESSIBLE_POPOVER} delay={500} content={t('actions.delete')}>
                     <Button
                       isIconOnly
                       size="sm"
@@ -510,7 +512,7 @@ export const CellarDashboard: React.FC = () => {
                   <div className="flex items-center gap-1">
                     <span className="text-sm font-semibold">{cellar.name}</span>
                     {cellar.columns && cellar.rows && (
-                      <Tooltip delay={500} content={t('cellars.grid.configured', { cols: cellar.columns, rows: cellar.rows })}>
+                      <Tooltip {...ACCESSIBLE_POPOVER} delay={500} content={t('cellars.grid.configured', { cols: cellar.columns, rows: cellar.rows })}>
                         <button
                           type="button"
                           aria-label={t('cellars.grid.configured', { cols: cellar.columns, rows: cellar.rows })}
@@ -550,7 +552,7 @@ export const CellarDashboard: React.FC = () => {
                   onClick={(e) => e.stopPropagation()}
                 >
                   <div className="flex gap-1 justify-end">
-                    <Tooltip delay={500} content={t('actions.edit')}>
+                    <Tooltip {...ACCESSIBLE_POPOVER} delay={500} content={t('actions.edit')}>
                       <Button
                         isIconOnly
                         size="sm"
@@ -561,7 +563,7 @@ export const CellarDashboard: React.FC = () => {
                         <Pencil size={14} />
                       </Button>
                     </Tooltip>
-                    <Tooltip delay={500} content={t('actions.delete')}>
+                    <Tooltip {...ACCESSIBLE_POPOVER} delay={500} content={t('actions.delete')}>
                       <Button
                         isIconOnly
                         size="sm"
@@ -750,39 +752,15 @@ export const CellarDashboard: React.FC = () => {
       />
 
       {/* Delete confirm */}
-      <ResponsiveModal
+      <ConfirmDialog
         isOpen={!!deletingCellar}
         onClose={() => setDeletingCellar(null)}
-        size="sm"
-        radius="lg"
-        backdrop="opaque"
-        placement="center"
-      >
-        <ModalContent>
-          {() => (
-            <>
-              <ModalHeader>{t('cellars.deleteTitle')}</ModalHeader>
-              <ModalBody>
-                <p className="text-sm text-foreground-600">{cellarDeleteConfirmText(deletingShown, t)}</p>
-              </ModalBody>
-              <ModalFooter>
-                <Button color="default" variant="light" onPress={() => setDeletingCellar(null)}>
-                  {t('actions.cancel')}
-                </Button>
-                <Button
-                  color="danger"
-                  variant="solid"
-                  onPress={confirmDelete}
-                  isLoading={deleteMutation.isPending}
-                  isDisabled={deleteMutation.isPending}
-                >
-                  {t('actions.delete')}
-                </Button>
-              </ModalFooter>
-            </>
-          )}
-        </ModalContent>
-      </ResponsiveModal>
+        onConfirm={confirmDelete}
+        isPending={deleteMutation.isPending}
+        title={t('cellars.deleteTitle')}
+        message={cellarDeleteConfirmText(deletingShown, t)}
+        confirmLabel={t('actions.delete')}
+      />
     </div>
   );
 };

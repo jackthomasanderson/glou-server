@@ -26,6 +26,7 @@ import { ItemImageSection } from './ItemImageSection';
 import { MaturitySuggestionField } from './MaturitySuggestionField';
 import { CollectionSelector } from './CollectionSelector';
 import { useExpertMode } from '@/hooks/useExpertMode';
+import { useInstanceToday } from '@/hooks/useInstanceToday';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { useValidationNotice } from '@/hooks/useValidationNotice';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
@@ -40,7 +41,7 @@ import {
   CURVE_SHAPES, DEFAULT_CURVE_SHAPE, curveShapeLabelKey, curveShapeDescriptionKey,
 } from '@/lib/maturity-references/curve';
 import { MANUFACTURE_YEAR_MIN, SPARKLING_TYPES, SUGAR_LEVELS, VINTAGE_MIN, WINE_COLORS } from '@shared/inventory';
-import { MAX_COPIES } from '@shared/product';
+import { MAX_COPIES, NAME_MAX_LENGTH } from '@shared/product';
 import { DESCRIPTION_LIMITS } from '@shared/review';
 import { CigarGroupFields } from './CigarGroupFields';
 import { KnownWineBanner } from './KnownWineBanner';
@@ -104,6 +105,10 @@ interface InventoryFormProps {
   onJoined?: (write: UnitWrite, product: Product) => void;
 }
 
+// Mirrors the API (alcoholDegree in api/src/schemas/inventory.schema.ts): a percentage.
+const ABV_MIN = 0;
+const ABV_MAX = 100;
+
 const EMPTY_FORM: Partial<InventoryItem> = {
   category: 'wine',
   name: '',
@@ -117,10 +122,10 @@ const EMPTY_FORM: Partial<InventoryItem> = {
 /**
  * #471 (FEAT-92 c1, FEAT-95, ux-ui.md §10.4.1): what a new entry starts with
  * — one bottle, or one closed box (its size to fill in), bought today
- * (`YYYY-MM-DD`, D6).
+ * (`YYYY-MM-DD`, D6) — #834: where the instance is ({@link useInstanceToday}).
  */
-const creationDefaults = (): Partial<InventoryItem> => ({
-  purchasedAt: todayLocalIso(),
+const creationDefaults = (today: string): Partial<InventoryItem> => ({
+  purchasedAt: today,
   quantity: 1,
 });
 
@@ -139,18 +144,19 @@ export function InventoryForm({
   const { data: cellars } = useCellars();
   const { data: allCollections } = useCollections();
   const isExpert = useExpertMode();
+  const today = useInstanceToday();
   const emptyForm: Partial<InventoryItem> = {
     ...EMPTY_FORM,
     ...(defaultCategory ? { category: defaultCategory } : {}),
     ...(defaultCellarId ? { cellarId: defaultCellarId } : {}),
-    ...creationDefaults(),
+    ...creationDefaults(today),
   };
   // A new entry prefilled by a scan gets the same defaults, under its values.
   const startValues = (): Partial<InventoryItem> =>
     !initialValues ? emptyForm
       : initialValues.id || descriptionOf ? initialValues
         : {
-          ...creationDefaults(),
+          ...creationDefaults(today),
           // A value the scan left undefined (a wine's number) keeps the default.
           ...Object.fromEntries(Object.entries(initialValues).filter(([, value]) => value !== undefined)),
         };
@@ -225,6 +231,19 @@ export function InventoryForm({
   const knownWines = sameName.filter((product) => !distinctFrom.includes(product.id));
   // "C'est un autre vin", for the wine still typed: sent with the entry (c5).
   const toldApart = sameName.filter((product) => distinctFrom.includes(product.id)).map((product) => product.id);
+  // #1037: the banner sits under the name fields; bring it into view when it
+  // appears, so it is not missed below the fold (the live region announces it).
+  const knownWineRef = useRef<HTMLDivElement>(null);
+  const hasKnownWine = knownWines.length > 0;
+  useEffect(() => {
+    const banner = knownWineRef.current;
+    if (!hasKnownWine || !banner) return;
+    // The field being typed first, then the banner: when both fit in the scroll
+    // area they stay visible, otherwise the banner wins. Focus does not move.
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && banner.closest('form')?.contains(focused)) focused.scrollIntoView?.({ block: 'nearest' });
+    banner.scrollIntoView?.({ block: 'nearest' });
+  }, [hasKnownWine]);
   const finishJoin = () => {
     setJoining(null);
     onClose();
@@ -274,6 +293,9 @@ export function InventoryForm({
 
   const missingName = !values.name?.trim();
   const missingProducer = !values.producer?.trim();
+  // #1042: as long as the API takes, told on the field instead of by a refused save.
+  const nameTooLong = (values.name?.length ?? 0) > NAME_MAX_LENGTH;
+  const producerTooLong = (values.producer?.length ?? 0) > NAME_MAX_LENGTH;
   const missingAlcoholDegree = values.category === 'spirit' && (values.alcoholDegree == null || Number.isNaN(values.alcoholDegree));
   // #471 (FEAT-95): N closed boxes of M cigars, or N single cigars; one box
   // only may be stored opened, with the cigars left in it.
@@ -296,7 +318,7 @@ export function InventoryForm({
     || (values.tags ?? []).some((tag) => tag.length > DESCRIPTION_LIMITS.tagLength);
   const missingRequired = !values.category || missingName || missingProducer || missingAlcoholDegree || missingQuantity || invalidBottleCount;
   const tagLimits = { max: DESCRIPTION_LIMITS.tags, length: DESCRIPTION_LIMITS.tagLength };
-  const canSave = !missingRequired && !peakWindowReversed && !invalidTags;
+  const canSave = !missingRequired && !peakWindowReversed && !invalidTags && !nameTooLong && !producerTooLong;
   // #657: the message goes once the fields are right or the form is closed.
   const notifyInvalid = useValidationNotice(canSave || !open);
 
@@ -317,7 +339,8 @@ export function InventoryForm({
       setSubmitAttempted(true);
       setPeakWindowChecked(true);
       notifyInvalid(missingRequired ? 'inventory.validation.missingFields'
-        : invalidTags ? 'inventory.validation.tags' : 'inventory.validation.peakWindowOrder', tagLimits);
+        : nameTooLong || producerTooLong ? 'inventory.validation.tooLong'
+          : invalidTags ? 'inventory.validation.tags' : 'inventory.validation.peakWindowOrder', nameTooLong || producerTooLong ? { max: NAME_MAX_LENGTH } : tagLimits);
       if (!missingRequired && invalidTags) {
         flushSync(() => setShowOptionals(true));
         tagsInput.current?.focus();
@@ -434,12 +457,13 @@ export function InventoryForm({
               </div>
             </div>
 
-            <ModalBody className="p-0 flex flex-col sm:flex-row items-stretch gap-0 min-h-0 overflow-hidden flex-1">
+            <ModalBody className="p-0 flex flex-col sm:flex-row items-stretch gap-0 min-h-0 overflow-y-auto sm:overflow-hidden flex-1">
               {/* Image panel — used to be `hidden sm:block`, i.e. entirely
                   unreachable on mobile (no way to edit/upload a photo at
                   all below the sm breakpoint). Now stacks on top, centered,
                   same compact size as the desktop column, instead of being
-                  hidden. */}
+                  hidden. On a phone the whole body scrolls, photo included
+                  (#1037): a fixed panel left ~280 px of 664 for the fields. */}
               <div className="w-[170px] mx-auto sm:mx-0 shrink-0 border-b sm:border-b-0 sm:border-r border-divider px-4 py-5">
                 <ItemImageSection
                   photoUrl={values.photoUrl ?? ''}
@@ -458,7 +482,7 @@ export function InventoryForm({
               </div>
 
               {/* Right form fields */}
-              <div className="flex-1 min-w-0 min-h-0 px-6 py-5 overflow-y-auto">
+              <div className="flex-1 min-w-0 sm:min-h-0 px-6 py-5 sm:overflow-y-auto">
                 <div className="flex flex-col gap-6">
 
                   {descriptionOf && (
@@ -489,7 +513,7 @@ export function InventoryForm({
                             const wasCigar = prev.category === 'cigar';
                             // A number of bottles is not a number of cigars (FEAT-95): switching resets it.
                             if (!showsBottle || wasCigar === (cat === 'cigar')) return { ...prev, category: cat };
-                            return { ...prev, category: cat, quantity: creationDefaults().quantity };
+                            return { ...prev, category: cat, quantity: creationDefaults(today).quantity };
                           })}
                         >
                           {t(`categories.${cat}`)}
@@ -518,7 +542,8 @@ export function InventoryForm({
                         // overwrite the producer, vintage and region of the bottle.
                         suggestions={!isEditing}
                         autoFocus={!isEditing}
-                        isInvalid={submitAttempted && missingName}
+                        isInvalid={(submitAttempted && missingName) || nameTooLong}
+                        errorMessage={nameTooLong ? t('inventory.validation.tooLong', { max: NAME_MAX_LENGTH }) : undefined}
                       />
                       <ProducerAutocomplete
                         value={values.producer ?? ''}
@@ -527,7 +552,8 @@ export function InventoryForm({
                         label={t('inventory.fields.producer')}
                         placeholder={t(`inventory.fields.producerPlaceholder.${category}`)}
                         required
-                        isInvalid={submitAttempted && missingProducer}
+                        isInvalid={(submitAttempted && missingProducer) || producerTooLong}
+                        errorMessage={producerTooLong ? t('inventory.validation.tooLong', { max: NAME_MAX_LENGTH }) : undefined}
                       />
                       {showsBottle && (
                       <SingleSelect
@@ -553,7 +579,7 @@ export function InventoryForm({
 
                     {/* #471 (FEAT-97, ux-ui.md §10.4.1): under the name fields, never covering them. */}
                     {knownWines.length > 0 && (
-                      <div className="mt-3">
+                      <div className="mt-3" ref={knownWineRef}>
                         <KnownWineBanner
                           matches={knownWines}
                           onAdd={setJoining}
@@ -606,6 +632,7 @@ export function InventoryForm({
                           size="sm"
                           value={values.purchasePrice}
                           onValueChange={(v) => setField('purchasePrice', v)}
+                          min={0}
                           endContent={<span className="text-xs text-foreground-500">{currencySymbol(i18n.language)}</span>}
                         />
                         {/* D6: a day, kept as the YYYY-MM-DD text of the field, never a local Date. */}
@@ -645,6 +672,7 @@ export function InventoryForm({
                           size="sm"
                           value={values.purchasePrice}
                           onValueChange={(v) => setField('purchasePrice', v)}
+                          min={0}
                           endContent={<span className="text-xs text-foreground-500">{currencySymbol(i18n.language)}</span>}
                         />
                         <Input
@@ -705,6 +733,7 @@ export function InventoryForm({
                             size="sm"
                             value={values.alcoholDegree}
                             onValueChange={(v) => setField('alcoholDegree', v)}
+                            min={ABV_MIN} max={ABV_MAX}
                           />
                         </>
                       )}
@@ -801,6 +830,7 @@ export function InventoryForm({
                               errorMessage={t('inventory.validation.required')}
                               value={values.alcoholDegree}
                               onValueChange={(v) => setField('alcoholDegree', v)}
+                              min={ABV_MIN} max={ABV_MAX}
                             />
                           </div>
                           <div className="col-span-2">
@@ -1066,6 +1096,7 @@ export function InventoryForm({
                           size="sm"
                           value={values.estimatedValue}
                           onValueChange={(v) => setField('estimatedValue', v)}
+                          min={0}
                           endContent={<span className="text-xs text-foreground-500">{currencySymbol(i18n.language)}</span>}
                         />
                         </>)}

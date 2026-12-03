@@ -8,6 +8,52 @@ One plain-text line per note, no Markdown. Releasing moves the upcoming notes un
 
 ## Upcoming
 
+## v2026.12.0
+
+### Points of attention
+- E-mail with the STARTTLS security is no longer sent when the mail server does not switch to encryption. If e-mail stopped after the update and your relay has no STARTTLS, choose "No encryption (trusted local relay)" in Administration → System Configuration → Email, then test the connection.
+
+### Security
+- With STARTTLS, the connection to the mail server must now be encrypted, so the SMTP password can no longer leak in clear text. A third choice, "No encryption (trusted local relay)", is for a relay on your own network.
+- Wrong two-factor codes typed when turning two-factor off, generating backup codes, trusting a device or confirming an administrator action now count toward the same 5-attempt lock as at sign-in.
+
+### Improved
+- The category names are the same on every page: the wishlist and the Analytics category breakdown use the app's own words, and the cigar category is just "Cigar".
+- Profile: one sentence says which settings save on their own; the text-field buttons say what they save, stay greyed out until something changed, and leaving with an unsaved change asks first. Every save confirms with the same message.
+- Profile → Active sessions: the location is labelled as approximate, each session shows when it signed in, and one button signs out every other session.
+- Wishlist: an observed price at or below a wish's ceiling is now marked in the list, and no longer sends a message about the price you just typed. The "Price opportunities" alert category is gone from the notification settings.
+- The old free-text collection label of a wine, which no screen showed any more, becomes real collections: you may find new collections named after those labels. The Collection column of the CSV export and import now lists a wine's collections.
+
+### Fixed
+- File import: CellarTracker and Vivino exports import as they are, non-vintage wines (NV, SA) are accepted, errors name the wine and the column in your language, and the preview counts only what will be added.
+- Rating a bottle right after I'm drinking one saves the tasting on that bottle, and no longer offers to take a second one out of stock.
+- When the server receives too many requests, the app says so and how long to wait, instead of "Cannot reach the server", and the setup guide no longer reopens because of it.
+- Offline: a sync conflict fits a phone screen, shows the server's current value and can always be answered, even with another window open. The stock check says when it needs the network.
+- On a phone: the add-bottle form leaves the screen to its fields, every wishlist action can be reached, tabs show that more are hidden, and buttons are easier to tap.
+- A failed backup is one compact banner that can be hidden, and Administration explains what happened and what to do.
+- Setup guide: View my cellar opens your cellar, and the last step shows what your instance really holds.
+- Labels are no longer cut in the sidebar, the administration tabs are in a row, the cellar map uses the page width, and a suggested photo must match the wine's name or producer.
+- Invalid values in the bottle form (negative price, alcohol above 100 %, names too long) are flagged on their field, and the French CSV export writes the categories in French.
+- Every confirmation window looks and behaves the same way, and a window or drawer opened from the keyboard always receives the focus.
+- Analytics: at the closest zoom of the world map, spread regions no longer overlap a neighbouring region's marker.
+- In a wine's drawer, Full on a bottle just opened no longer looks already selected: pressing it puts the bottle back with the others.
+- Trash: each line says how many it holds, one bottle included, and which line it was (cellar and price); trashing a line of several says how to remove only some of them.
+- Analytics: Global valuation says No price entered instead of 0 € when no bottle has a price, and how many have none when some are missing.
+- Scan: a bottle added by scanning now keeps the label photo as its photo, unless you untick Use this photo for the record.
+- Cellar names are saved without spaces before or after them, and a name made only of spaces is refused.
+- Making a cellar's grid smaller while bottles or cigars are placed in the rows or columns it removes is refused, naming the slots to empty first; they used to disappear from the plan.
+- The monthly consumption goal counts each cigar smoked from a box, like Analytics; it used to count a box only once empty, as one.
+- The audit log records the values a bottle or a box really got, including what the change cleared (a box closed again: its count and opening date). Errors about cigars in a bulk edit or a count now say cigars.
+- The default purchase day of new bottles is today where the server is, so bottles bought together near midnight no longer land on two lines.
+- Undo after putting a wine in the trash now appears at the top right like every other Undo, waits while the mouse or the keyboard is on it, and each trashed wine keeps its own.
+- A failed avatar change, or a failed change of a wine's collections, is now said even after leaving the page; copying a member's temporary password works over plain HTTP.
+- Screen readers now reach a tooltip opened inside a window or a drawer.
+- Typing right after closing a window or a drawer no longer loses the first keys.
+- Decimal numbers use the comma in French: liquid stock, average ratings, humidor humidity and temperatures, serving temperatures and backup sizes.
+- After confirming you leave a page with unsaved changes, Back and Forward no longer stop on a step that does nothing; signing out from the lock screen asks first, and More > Administration while already there asks nothing.
+- A file that is not an image, or a photo cut short or damaged, is now refused with a clear message when it is added to a wine, as a profile picture or for a label scan, instead of showing as a broken photo.
+- A change made offline that reached the server while the network dropped no longer shows as a false conflict when it is sent again: it is recognised and applied only once.
+
 ## v2026.11.4
 
 ### Points of attention

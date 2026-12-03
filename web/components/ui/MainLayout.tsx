@@ -3,7 +3,8 @@ import React, { Suspense, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Avatar, Button, Tooltip } from '@heroui/react';
-import { Search, Lock } from 'lucide-react';
+import { ACCESSIBLE_POPOVER } from './accessiblePopover';
+import { Search, Lock, House } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useBrowserTabTitle } from '@/hooks/useBrowserTabTitle';
 import { Sidebar } from './Sidebar';
@@ -11,6 +12,7 @@ import { BottomNav } from './BottomNav';
 import { GlobalSearch, MobileSearch } from './GlobalSearch';
 import { NotificationBell } from './NotificationBell';
 import { ConnectivityIndicator } from './ConnectivityIndicator';
+import { PHONE_ICON_BUTTON } from './touchTarget';
 import { AuthGuard } from '../auth/AuthGuard';
 import { ConflictResolutionModal } from '../offline/ConflictResolutionModal';
 import { BackupAlertBanner } from '../admin/BackupAlertBanner';
@@ -73,9 +75,11 @@ function PageBreadcrumb({ appName, crumb }: { appName: string; crumb?: string })
   useBrowserTabTitle(crumb ?? pageTitle?.label);
 
   return (
-    <span className="min-w-0 text-xs font-bold tracking-[.1rem] uppercase flex items-center gap-1">
-      <Link href="/" className="shrink-0 text-foreground-500 hover:text-foreground transition-colors">
-        {appName}
+    <span className="min-w-0 max-sm:flex-1 text-xs font-bold tracking-[.1rem] uppercase flex items-center gap-1">
+      {/* #1049: on a phone a house icon replaces the app name (16 px instead of ~40) so the page names fit; still a link home with the name for screen readers (#913). */}
+      <Link href="/" className="shrink-0 max-sm:p-1.5 max-sm:-m-1.5 text-foreground-500 hover:text-foreground transition-colors">
+        {pageTitle && <House size={16} aria-hidden="true" className="sm:hidden" />}
+        <span className={pageTitle ? 'max-sm:sr-only' : undefined}>{appName}</span>
       </Link>
       {pageTitle && (
         <>
@@ -108,7 +112,7 @@ function QuickLockButton() {
   const { t } = useTranslation();
   const { lockNow } = useAutoLock();
   return (
-    <Tooltip content={t('lock.buttonLabel')} placement="bottom" delay={500}>
+    <Tooltip {...ACCESSIBLE_POPOVER} content={t('lock.buttonLabel')} placement="bottom" delay={500}>
       <Button
         isIconOnly
         size="sm"
@@ -117,6 +121,7 @@ function QuickLockButton() {
         radius="full"
         onPress={lockNow}
         aria-label={t('lock.buttonLabel')}
+        className={PHONE_ICON_BUTTON}
       >
         <Lock size={18} />
       </Button>
@@ -151,7 +156,8 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, protected: isP
             <PageBreadcrumb appName={user?.appName || 'Glou'} crumb={crumb} />
           </Suspense>
 
-          <div className="flex-1" />
+          {/* Below `sm` the breadcrumb takes the free room itself: no empty item, so no extra gap. */}
+          <div className="flex-1 max-sm:hidden" />
           <GlobalSearch />
           {/* Mobile search trigger */}
           <Button
@@ -161,7 +167,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, protected: isP
             radius="full"
             onClick={() => setMobileSearchOpen(true)}
             aria-label={t('nav.openSearch')}
-            className="sm:hidden"
+            className={`sm:hidden ${PHONE_ICON_BUTTON}`}
           >
             <Search size={18} />
           </Button>
@@ -170,18 +176,21 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, protected: isP
           <ConnectivityIndicator />
           <NotificationBell />
           {/* Mobile: quick profile access */}
-          <Avatar
-            as={Link}
+          <Link
             href="/profile"
             aria-label={t('nav.profile')}
-            src={user?.avatarUrl || undefined}
-            name={(!user?.avatarUrl && (user?.username || '?')[0].toUpperCase()) || undefined}
-            size="sm"
-            radius="full"
-            isBordered
-            color="secondary"
-            className="md:hidden shrink-0 cursor-pointer"
-          />
+            className="md:hidden shrink-0 rounded-full max-sm:p-1.5 max-sm:-m-1.5"
+          >
+            <Avatar
+              src={user?.avatarUrl || undefined}
+              name={(!user?.avatarUrl && (user?.username || '?')[0].toUpperCase()) || undefined}
+              size="sm"
+              radius="full"
+              isBordered
+              color="secondary"
+              className="cursor-pointer"
+            />
+          </Link>
         </header>
 
         {/* #671: a failing backup, told to administrators on every page. */}

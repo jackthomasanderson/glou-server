@@ -1,14 +1,14 @@
 'use client';
 import React, { useRef, useState } from 'react';
 import {
-  Avatar, Button, CircularProgress,
-  ModalContent, ModalHeader, ModalBody, ModalFooter,
-} from '@heroui/react';
-import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
+  Avatar, CircularProgress,
+  } from '@heroui/react';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Camera, Trash2 } from 'lucide-react';
 import { useUploadAvatar, useDeleteAvatar, PublicUser } from '@/hooks/useAuth';
 import { useTranslation } from 'react-i18next';
 import { downscaleImage } from '@/lib/image-resize';
+import { notifySuccess } from '@/lib/toast';
 
 export function AvatarUploader({ user }: { user: PublicUser }) {
   const { t } = useTranslation();
@@ -17,7 +17,6 @@ export function AvatarUploader({ user }: { user: PublicUser }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isHovered, setIsHovered] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -28,15 +27,14 @@ export function AvatarUploader({ user }: { user: PublicUser }) {
     // #494: an avatar is shown at 96 px at most.
     const file = await downscaleImage(original, 512);
     uploadAvatar.mutate(file, {
-      onSuccess: () => setFeedback({ type: 'success', msg: t('profile.avatarSuccess') }),
-      onError: () => setFeedback({ type: 'error', msg: t('profile.avatarError') }),
+      // #768: confirmed like every other save of the profile page; a failure is said by the hook (#887).
+      onSuccess: () => notifySuccess('profile.avatarSuccess'),
     });
   };
 
   const handleDelete = () => {
     deleteAvatar.mutate(undefined, {
-      onSuccess: () => setFeedback({ type: 'success', msg: t('profile.deleteAvatarSuccess') }),
-      onError: () => setFeedback({ type: 'error', msg: t('profile.deleteAvatarError') }),
+      onSuccess: () => notifySuccess('profile.deleteAvatarSuccess'),
       onSettled: () => setConfirmingDelete(false),
     });
   };
@@ -115,12 +113,6 @@ export function AvatarUploader({ user }: { user: PublicUser }) {
         {t('profile.avatarHint')}
       </p>
 
-      {feedback && (
-        <div role={feedback.type === 'success' ? 'status' : 'alert'} className={`mt-3 text-sm px-4 py-2 rounded-lg ${feedback.type === 'success' ? 'bg-success-50 text-success-700 border border-success-200' : 'bg-danger-50 text-danger border border-danger-200'}`}>
-          {feedback.msg}
-        </div>
-      )}
-
       <input
         type="file"
         ref={fileInputRef}
@@ -129,39 +121,15 @@ export function AvatarUploader({ user }: { user: PublicUser }) {
         accept="image/jpeg,image/png,image/webp,image/gif"
       />
 
-      <ResponsiveModal
+      <ConfirmDialog
         isOpen={confirmingDelete}
         onClose={() => setConfirmingDelete(false)}
-        size="sm"
-        radius="lg"
-        backdrop="opaque"
-        placement="center"
-      >
-        <ModalContent>
-          {() => (
-            <>
-              <ModalHeader>{t('profile.deleteAvatar')}</ModalHeader>
-              <ModalBody>
-                <p className="text-sm text-foreground-600">{t('profile.deleteAvatarConfirm')}</p>
-              </ModalBody>
-              <ModalFooter>
-                <Button color="default" variant="light" onPress={() => setConfirmingDelete(false)}>
-                  {t('actions.cancel')}
-                </Button>
-                <Button
-                  color="danger"
-                  variant="solid"
-                  onPress={handleDelete}
-                  isLoading={deleteAvatar.isPending}
-                  isDisabled={deleteAvatar.isPending}
-                >
-                  {t('actions.delete')}
-                </Button>
-              </ModalFooter>
-            </>
-          )}
-        </ModalContent>
-      </ResponsiveModal>
+        onConfirm={handleDelete}
+        isPending={deleteAvatar.isPending}
+        title={t('profile.deleteAvatar')}
+        message={t('profile.deleteAvatarConfirm')}
+        confirmLabel={t('actions.delete')}
+      />
     </div>
   );
 }

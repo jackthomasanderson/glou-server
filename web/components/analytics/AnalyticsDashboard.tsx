@@ -40,6 +40,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import i18n from '@/lib/i18n';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { CATEGORY_HEX } from '@/lib/analytics/categoryColors';
+import { valuationKpi } from '@/lib/analytics/valuation';
 import type { InventoryCategory } from '@/lib/inventory/types';
 import { SingleSelect } from '@/components/ui/SingleSelect';
 
@@ -324,7 +325,7 @@ export function CategoryBreakdown({
                   {/* The count under the name: the narrow column is the name's alone, broken between words. */}
                   <div className="flex-1 min-w-0">
                     <p className="text-xs break-words" data-testid="analytics-category-name">
-                      {t(`analytics.categories.${item.category}`)}
+                      {t(`categories.${item.category}`)}
                     </p>
                     <p className="text-xs font-semibold text-foreground-500 whitespace-nowrap">
                       {item.count} {unit}
@@ -605,15 +606,19 @@ export function AnalyticsDashboard() {
             <StatCard
               testId="kpi-total-valuation"
               label={t('analytics.stats.totalValuation')}
-              value={fmtCurrency(data?.totalValuation ?? 0)}
-              hint={t('analytics.stats.totalValuationHint')}
+              {...valuationKpi({
+                totalValuation: data?.totalValuation ?? 0,
+                totalActiveItems: data?.totalActiveItems ?? 0,
+                unpricedUnits: data?.unpricedUnits ?? 0,
+                unpricedCigars: data?.unpricedCigars ?? 0,
+              }, fmtCurrency, t as (k: string, opts?: Record<string, unknown>) => string)}
               icon={<Euro size={20} color="#2563EB" />}
               iconBg="rgba(37,99,235,0.1)"
             />
             <StatCard
               testId="kpi-liquid-stock"
               label={t('analytics.stats.liquidStock')}
-              value={`${data?.totalLiquidLiters ?? 0} L`}
+              value={`${fmtNum(data?.totalLiquidLiters ?? 0)} L`}
               hint={t('analytics.stats.liquidStockHint')}
               icon={<Droplets size={20} color="#0891B2" />}
               iconBg="rgba(8,145,178,0.1)"

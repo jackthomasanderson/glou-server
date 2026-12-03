@@ -3,6 +3,7 @@ import React from 'react';
 import {
   TableRow, TableCell, Chip, Tooltip, Skeleton, Button,
 } from '@heroui/react';
+import { ACCESSIBLE_POPOVER } from '@/components/ui/accessiblePopover';
 import { Pencil, Trash2, Clock } from 'lucide-react';
 import { InventoryCategory } from '@/lib/inventory/types';
 import type { Product } from '@/lib/products/types';
@@ -66,7 +67,7 @@ export function InventoryListRow({
       {/* An array, so a page of cigars leaves two cells out (HeroUI rows take cells only). */}
       {[
         <TableCell key="icon" className="w-10 pr-0">
-          <Tooltip content={categoryLabel} delay={500}>
+          <Tooltip {...ACCESSIBLE_POPOVER} content={categoryLabel} delay={500}>
             <Chip
               startContent={<CategoryIcon category={item.category} />}
               color={CATEGORY_CHIP_COLOR[item.category]}
@@ -114,11 +115,13 @@ export function InventoryListRow({
 
         // §10.2: the same short stock line as the card; a part never breaks
         // inside, the line only wraps between parts (ux-ui.md, stock line).
+        // #1042: a single bottle has no part (the card's photo badge says it); here, with no photo, the
+        // whole phrase ("1 bouteille") stands in, not a bare "1".
         <TableCell key="stock" className="min-w-28 whitespace-normal">
           <p className="text-sm text-foreground-500" data-testid="family-stock-line">
             <span className="sr-only">{stock.spoken}</span>
             <span aria-hidden="true">
-              {(stock.parts.length > 0 ? stock.parts : [stock.badge ?? '']).map((part, index) => (
+              {(stock.parts.length > 0 ? stock.parts : [stock.spoken || stock.badge || '']).map((part, index) => (
                 <React.Fragment key={index}>
                   {index > 0 && ' · '}
                   <span className="whitespace-nowrap">{keepNumbersWhole(part)}</span>
@@ -158,7 +161,7 @@ export function InventoryListRow({
           onClick={(e) => e.stopPropagation()}
         >
           {onEdit && (
-            <Tooltip content={t('actions.edit')} delay={500}>
+            <Tooltip {...ACCESSIBLE_POPOVER} content={t('actions.edit')} delay={500}>
               <Button
                 isIconOnly
                 size="sm"
@@ -172,7 +175,7 @@ export function InventoryListRow({
               </Button>
             </Tooltip>
           )}
-          <Tooltip content={t('familyList.trash.action')} delay={500}>
+          <Tooltip {...ACCESSIBLE_POPOVER} content={t('familyList.trash.action')} delay={500}>
             <Button
               isIconOnly
               size="sm"

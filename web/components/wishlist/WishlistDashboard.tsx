@@ -17,6 +17,7 @@ import { CATEGORY_VALUES } from '@/lib/inventory/types';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ParsedNumberInput } from '@/components/ui/ParsedInput';
 import { DiscardChangesDialog } from '@/components/ui/DiscardChangesDialog';
 import { isFormDirty } from '@/lib/forms/dirtyState';
@@ -32,6 +33,9 @@ import { CigarGroupFields } from '@/components/inventory/CigarGroupFields';
 import { cigarGroupInput, cigarPriceKey, draftFrom, isCigarGroupValid, type CigarGroupDraft } from '@/lib/products/cigarGroup';
 import type { Product } from '@/lib/products/types';
 import { SingleSelect } from '@/components/ui/SingleSelect';
+
+/** The card's actions are 44 px high on a phone (ux-ui.md §5.4). */
+const ACTION_PHONE = 'max-sm:h-11';
 
 /** A vintage a bottle may carry (the API's rule, #624). */
 const isVintage = (year: number) => Number.isInteger(year) && year >= VINTAGE_MIN && year <= new Date().getFullYear();
@@ -275,7 +279,7 @@ export function WishlistDashboard() {
                   </p>
                   <div className="flex items-center gap-2 mt-1 flex-wrap">
                     <Chip size="sm" variant="flat" color="default" startContent={<Tag size={12} />}>
-                      {t(`wishlist.categories.${item.category}`)}
+                      {t(`categories.${item.category}`)}
                     </Chip>
                     <Chip size="sm" variant="flat" color={STATUS_COLOR[item.status]}>
                       {t(`wishlist.status.${item.status}`)}
@@ -291,25 +295,30 @@ export function WishlistDashboard() {
                         })}
                       </span>
                     )}
+                    {/* #468: the member typed this price, so it is marked here, never sent to them. */}
+                    {item.maxPrice != null && item.lastSeenPrice != null && Number(item.lastSeenPrice) <= Number(item.maxPrice) && (
+                      <Chip size="sm" variant="flat" color="success">{t('wishlist.priceSeen.underCeiling')}</Chip>
+                    )}
                   </div>
                 </div>
+                {/* #1041: full width and wrapping on a phone; the row used to run past the card, its last buttons out of reach. */}
                 {item.status === 'active' && (
-                  <div className="flex gap-2 flex-wrap shrink-0">
-                    <Button size="sm" variant="light" color="default" onPress={() => openPriceSeen(item)}>
+                  <div className="flex gap-2 flex-wrap max-sm:w-full sm:shrink-0">
+                    <Button size="sm" className={ACTION_PHONE} variant="light" color="default" onPress={() => openPriceSeen(item)}>
                       {t('wishlist.priceSeen.title')}
                     </Button>
-                    <Button size="sm" variant="bordered" color="primary" onPress={() => openEdit(item)}>
+                    <Button size="sm" className={ACTION_PHONE} variant="bordered" color="primary" onPress={() => openEdit(item)}>
                       {t('actions.edit')}
                     </Button>
                     <Button
-                      size="sm" variant="solid" color="primary"
+                      size="sm" className={ACTION_PHONE} variant="solid" color="primary"
                       startContent={<ArrowRightCircle size={14} />}
                       onPress={() => openConvert(item)}
                       data-testid="wishlist-convert-button"
                     >
                       {t('wishlist.convert.action')}
                     </Button>
-                    <Button size="sm" variant="light" color="danger" onPress={() => setDeleting(item)}>
+                    <Button size="sm" className={ACTION_PHONE} variant="light" color="danger" onPress={() => setDeleting(item)}>
                       {t('actions.delete')}
                     </Button>
                   </div>
@@ -355,12 +364,13 @@ export function WishlistDashboard() {
                   onSelectionChange={(keys) => setForm((f) => ({ ...f, category: Array.from(keys)[0] as WishlistCategory }))}
                   variant="bordered" size="md" labelPlacement="outside"
                 >
-                  {CATEGORIES.map((c) => <SelectItem key={c}>{t(`wishlist.categories.${c}`)}</SelectItem>)}
+                  {CATEGORIES.map((c) => <SelectItem key={c}>{t(`categories.${c}`)}</SelectItem>)}
                 </SingleSelect>
                 <div className="grid grid-cols-2 gap-4">
                   <ParsedNumberInput
                     min={VINTAGE_MIN} max={new Date().getFullYear()}
                     label={t('wishlist.form.vintage')}
+                    placeholder={t('wishlist.form.vintagePlaceholder')}
                     value={form.vintage}
                     onValueChange={(v) => setForm((f) => ({ ...f, vintage: v ?? null }))}
                     variant="bordered" size="md" radius="md" labelPlacement="outside"
@@ -376,7 +386,9 @@ export function WishlistDashboard() {
                 <ParsedNumberInput
                   decimal
                   label={t('wishlist.form.maxPrice')}
+                  placeholder={t('wishlist.form.maxPricePlaceholder')}
                   description={t('wishlist.form.maxPriceHint')}
+                  min={0}
                   value={form.maxPrice}
                   onValueChange={(v) => setForm((f) => ({ ...f, maxPrice: v ?? null }))}
                   variant="bordered" size="md" radius="md" labelPlacement="outside"
@@ -473,6 +485,7 @@ export function WishlistDashboard() {
                   <ParsedNumberInput
                     decimal
                     data-testid="wishlist-convert-price"
+                    min={0}
                     // #471: the price of ONE bottle (or cigar), for the whole group bought.
                     label={t(joinsCigars ? cigarPriceKey(cigars.storage)
                       : convertTarget?.category === 'cigar' ? 'wishlist.convert.purchasePrice' : 'inventory.fields.unitPrice')}
@@ -565,28 +578,15 @@ export function WishlistDashboard() {
       </ResponsiveModal>
 
       {/* Delete confirm */}
-      <ResponsiveModal isOpen={!!deleting} onClose={() => setDeleting(null)} size="sm" radius="lg" backdrop="opaque" placement="center">
-        <ModalContent>
-          {() => (
-            <>
-              <ModalHeader>{t('wishlist.deleteTitle')}</ModalHeader>
-              <ModalBody>
-                <p className="text-sm text-foreground-600">{t('wishlist.deleteConfirm', { name: deleting?.name ?? '' })}</p>
-              </ModalBody>
-              <ModalFooter>
-                <Button color="default" variant="light" onPress={() => setDeleting(null)}>{t('actions.cancel')}</Button>
-                <Button
-                  color="danger" variant="solid"
-                  isLoading={deleteMutation.isPending}
-                  onPress={handleDelete}
-                >
-                  {t('actions.delete')}
-                </Button>
-              </ModalFooter>
-            </>
-          )}
-        </ModalContent>
-      </ResponsiveModal>
+      <ConfirmDialog
+        isOpen={!!deleting}
+        onClose={() => setDeleting(null)}
+        onConfirm={handleDelete}
+        isPending={deleteMutation.isPending}
+        title={t('wishlist.deleteTitle')}
+        message={t('wishlist.deleteConfirm', { name: deleting?.name ?? '' })}
+        confirmLabel={t('actions.delete')}
+      />
     </div>
   );
 }

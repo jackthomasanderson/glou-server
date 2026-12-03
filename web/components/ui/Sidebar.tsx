@@ -3,6 +3,7 @@ import React, { Suspense, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Button, Avatar, Badge, Tooltip, Divider } from '@heroui/react';
+import { ACCESSIBLE_POPOVER } from './accessiblePopover';
 import {
   Wine, Sparkles, GlassWater, Leaf, Warehouse, Library, Martini, BarChart3,
   ChevronLeft, ChevronRight, ShieldCheck, ClipboardCheck, Wallet, LogOut, Megaphone,
@@ -13,7 +14,7 @@ import { useSidebarCounts } from '@/hooks/useSidebarCounts';
 import { useHasMounted } from '@/hooks/useHasMounted';
 import { ThemeToggle } from './ThemeToggle';
 import { safeWriteStorage, glouKey, readStorageMigrating } from '@/lib/safe-storage';
-import { confirmLeave } from '@/lib/leaveGuard';
+import { leaveThen } from '@/lib/leaveGuard';
 import { useWhatsNew } from '@/components/whats-new/WhatsNewProvider';
 
 export const SIDEBAR_WIDTH = 220;
@@ -76,16 +77,18 @@ function SidebarContent({ expanded, onToggle }: SidebarContentProps) {
         >
           <Link
             href="/"
-            className="block font-extrabold text-lg tracking-[.15rem] text-secondary no-underline leading-tight whitespace-nowrap"
+            className="block font-extrabold text-lg tracking-[.15rem] text-secondary no-underline leading-tight break-words"
           >
             {user?.appName || 'GLOU'}
           </Link>
-          <span className="block text-xs tracking-[.08rem] uppercase text-foreground-500 mt-0.5 whitespace-nowrap">
+          {/* #1049: the slogan wraps rather than being cut off at the toggle. */}
+          <span className="block text-xs tracking-[.08rem] uppercase text-foreground-500 mt-0.5 leading-tight break-words">
             {user?.appSlogan || t('app.tagline')}
           </span>
         </div>
 
         <Tooltip
+          {...ACCESSIBLE_POPOVER}
           content={expanded ? t('nav.collapse') : t('nav.expand')}
           placement="right"
           delay={500}
@@ -165,7 +168,7 @@ function SidebarContent({ expanded, onToggle }: SidebarContentProps) {
 
           if (!expanded) {
             return (
-              <Tooltip key={link.href} content={link.label} placement="right" delay={500}>
+              <Tooltip {...ACCESSIBLE_POPOVER} key={link.href} content={link.label} placement="right" delay={500}>
                 {btn}
               </Tooltip>
             );
@@ -206,7 +209,7 @@ function SidebarContent({ expanded, onToggle }: SidebarContentProps) {
               </Button>
             );
             if (!expanded) {
-              return <Tooltip content={t('nav.admin')} placement="right" delay={500}>{btn}</Tooltip>;
+              return <Tooltip {...ACCESSIBLE_POPOVER} content={t('nav.admin')} placement="right" delay={500}>{btn}</Tooltip>;
             }
             return btn;
           })()}
@@ -215,11 +218,12 @@ function SidebarContent({ expanded, onToggle }: SidebarContentProps) {
 
       {/* FEAT-115 (#990): the installed version and the What's New? link, administrators only. */}
       {user?.isAdmin && whatsNew && (
-        <div className={`shrink-0 flex items-center pb-2 ${expanded ? 'px-3 gap-2' : 'justify-center'}`}>
+        <div className={`shrink-0 flex items-center pb-2 ${expanded ? 'flex-wrap px-3 gap-x-2' : 'justify-center'}`}>
           {expanded && whatsNew.version && (
-            <span className="text-xs text-foreground-500 font-mono truncate">{whatsNew.version}</span>
+            // #1049: the whole version, the link going to the next line when both do not fit.
+            <span className="text-xs text-foreground-500 font-mono break-all">{whatsNew.version}</span>
           )}
-          <Tooltip content={t('whatsNew.open')} placement="right" delay={500} isDisabled={expanded}>
+          <Tooltip {...ACCESSIBLE_POPOVER} content={t('whatsNew.open')} placement="right" delay={500} isDisabled={expanded}>
             <Button
               size="sm"
               variant="light"
@@ -240,12 +244,13 @@ function SidebarContent({ expanded, onToggle }: SidebarContentProps) {
       <Divider className="shrink-0" />
       <div
         className={`flex shrink-0 py-3 transition-all duration-200 ${
-          expanded ? 'px-3 items-center gap-2' : 'px-0 flex-col items-center gap-2'
+          expanded ? 'px-2 items-center gap-1.5' : 'px-0 flex-col items-center gap-2'
         }`}
       >
         <ThemeToggle />
 
         <Tooltip
+          {...ACCESSIBLE_POPOVER}
           content={`${user?.username ?? ''} · ${user?.isAdmin ? t('nav.roleAdmin') : t('nav.roleUser')}`}
           placement="right"
           delay={500}
@@ -271,7 +276,7 @@ function SidebarContent({ expanded, onToggle }: SidebarContentProps) {
               <p className="text-xs font-semibold leading-tight truncate whitespace-nowrap">
                 {user?.username}
               </p>
-              <p className="text-xs text-foreground-500 leading-tight truncate whitespace-nowrap">
+              <p className="text-xs text-foreground-500 leading-tight">
                 {user?.isAdmin ? t('nav.roleAdmin') : t('nav.roleUser')}
               </p>
             </div>
@@ -279,7 +284,7 @@ function SidebarContent({ expanded, onToggle }: SidebarContentProps) {
           </>
         )}
 
-        <Tooltip content={t('auth.logout')} placement="right" delay={500}>
+        <Tooltip {...ACCESSIBLE_POPOVER} content={t('auth.logout')} placement="right" delay={500}>
           <Button
             isIconOnly
             size="sm"
@@ -287,7 +292,7 @@ function SidebarContent({ expanded, onToggle }: SidebarContentProps) {
             radius="full"
             aria-label={t('auth.logout')}
             isLoading={logout.isPending}
-            onPress={() => { if (confirmLeave()) logout.mutate(); }}
+            onPress={() => { leaveThen(() => logout.mutate()); }}
           >
             <LogOut size={16} />
           </Button>

@@ -2,6 +2,7 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Chip, Drawer, DrawerContent, Spinner, Tooltip } from '@heroui/react';
+import { ACCESSIBLE_POPOVER } from '@/components/ui/accessiblePopover';
 import {
   X, Pencil, Flame, Thermometer, Droplets, Wine, BookMarked, Leaf, QrCode,
   TrendingUp, Bell, BellOff, Star, Grape, LayoutGrid,
@@ -19,7 +20,9 @@ import { CurveGlyph } from '@/components/ui/CurveGlyph';
 import { CollectionPickerInline } from '@/components/collections/CollectionPickerInline';
 import { TastingForm } from '@/components/tastings/TastingForm';
 import { guestSignature } from '@/lib/shares/guestSignature';
-import { isTastedElsewhere } from '@/lib/tastings/onWine';
+import { drunkCopyOf, isTastedElsewhere, type DrunkCopy } from '@/lib/tastings/onWine';
+import type { MoveDone } from '@/hooks/useStockMove';
+import { sentCopyOf } from '@/lib/offline/syncEngine';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { DEFAULT_CURVE_SHAPE, curveShapeDescriptionKey, curveShapeLabelKey } from '@/lib/maturity-references/curve';
 import { getCategoryPlaceholderGradient } from '@/lib/analytics/categoryColors';
@@ -30,6 +33,7 @@ import { familyLines, formatPurchaseDay, hasOwnLevel, tastingBottleLabel, type L
 import type { InventoryCategory } from '@/lib/inventory/types';
 import type { ProductDetailView, ProductItem } from '@/lib/products/types';
 import { QrCodeModal } from './QrCodeModal';
+import { PHONE_ICON_END, PHONE_ICON_START } from '@/components/ui/touchTarget';
 import { formatHistoryValue, historyFieldLabel } from '@/lib/inventory/history-format';
 import { FieldSourceBadge } from './FieldSourceBadge';
 import { FamilyStockLines } from './FamilyStockLines';
@@ -154,6 +158,11 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
   const queryClient = useQueryClient();
   const togglePause = useToggleAlertPause();
   const [tastingOpen, setTastingOpen] = useState(false);
+  // #1036: the last move made from this drawer, kept until undone.
+  const [lastMove, setLastMove] = useState<MoveDone | null>(null);
+  // The copy the tasting being noted is of, read when the form opens: the
+  // queue sending it meanwhile does not start the form again.
+  const [tastingDrunk, setTastingDrunk] = useState<DrunkCopy | undefined>(undefined);
   const [qrOpen, setQrOpen] = useState(false);
   // The line led to: "Finir l'entamée" (FEAT-105 c2), or the line of the cell touched (FEAT-93).
   // The nonce only grows, so leading to the same line again focuses it again.
@@ -170,6 +179,7 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
   if (opening !== prevOpening) {
     setPrevOpening(opening);
     setRemovedNotice('');
+    setLastMove(null);
     setLead((previous) => ({ id: opening && slotContext ? slotContext.itemId : null, nonce: previous.nonce + 1 }));
   }
   // The cell, while it still holds a bottle (not once taken out or drunk): of
@@ -197,7 +207,7 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
         : undefined;
       setRemovedNotice(t('cellars.grid.removedFromSlot', { context }));
     } catch (error) {
-      notifyError(error instanceof Error && error.message === 'SLOT_NOT_FOUND' ? 'cellars.grid.slotNotFound' : 'status.error');
+      notifyError(error instanceof Error && error.message === 'SLOT_NOT_FOUND' ? 'cellars.grid.slotNotFound' : 'status.error', undefined, error);
     }
   };
 
@@ -254,6 +264,9 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
   // one chosen for them, which a "Bue" answer would then detach.
   // A copy still waiting for the network (FEAT-108) has no id on the server yet.
   // Opened from a cell of the plan: the cell says which bottle (decision 77, recette n°5 7.1).
+  // #1036: right after "J'en bois une" ("J'en fume un"), the copy just taken — even the last one.
+  const drunkNow = lastMove && lastMove.move !== 'open' ? drunkCopyOf(product?.items ?? [], lastMove, { id: sentCopyOf(lastMove.copyId) }) : undefined;
+  const drunk = drunkNow && lastMove ? { ...drunkNow, taken: lastMove } : undefined;
   const tastingLines = lines.inCellar.filter((item) => !isProvisional(item));
   const tastingPreset = (cell ? tastingLines.find((item) => item.id === slotLine?.id) : undefined)
     ?? tastingLines.find((item) => !isIntactItem(item))
@@ -303,7 +316,7 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
           onLevelCommit={handleLevel}
           lineActions={(item) => (lineActions
             ? lineActions(item, p)
-            : <StockLineMenu item={item} ctx={ctx} product={p} onFinishOpened={finishOpened} />)}
+            : <StockLineMenu item={item} ctx={ctx} product={p} onFinishOpened={finishOpened} onDone={setLastMove} />)}
           reviewActions={(item) => <ReviewLineActions item={item} ctx={ctx} />}
           focus={focusLine}
           pendingIds={pendingIds}
@@ -397,10 +410,11 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
 
           {p.notes && (
             <div className="p-3 bg-default-50 rounded-xl mt-3 border border-divider">
-              <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-foreground-500 mb-1">
+              {/* A div: the source mark is a block (a <p> cannot hold it, #1042). */}
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-foreground-500 mb-1">
                 {isCigar ? t('inventory.detail.tastingNotes') : t('inventory.detail.sommelierNotes')}
                 <FieldSourceBadge source={p.fieldSources?.notes} t={t} />
-              </p>
+              </div>
               <p className="text-sm text-foreground-500 italic leading-relaxed whitespace-pre-wrap">{p.notes}</p>
             </div>
           )}
@@ -497,19 +511,19 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   {product && (
-                    <Tooltip delay={500} content={t('qr.title')} size="sm" placement="bottom">
-                      <button onClick={() => setQrOpen(true)} className="p-1 rounded-lg hover:bg-default-100 transition-colors" aria-label={t('qr.title')}>
+                    <Tooltip {...ACCESSIBLE_POPOVER} delay={500} content={t('qr.title')} size="sm" placement="bottom">
+                      <button onClick={() => setQrOpen(true)} className={`p-1 rounded-lg hover:bg-default-100 transition-colors ${PHONE_ICON_START}`} aria-label={t('qr.title')}>
                         <QrCode size={16} />
                       </button>
                     </Tooltip>
                   )}
-                  <button onClick={onClose} className="p-1 rounded-lg hover:bg-default-100 transition-colors" aria-label={t('actions.close')}>
+                  <button onClick={onClose} className={`p-1 rounded-lg hover:bg-default-100 transition-colors ${PHONE_ICON_END}`} aria-label={t('actions.close')}>
                     <X size={16} />
                   </button>
                 </div>
               </div>
               {product && (
-                <p className="flex items-center gap-1.5 flex-wrap text-xs text-foreground-500 mt-1">
+                <div className="flex items-center gap-1.5 flex-wrap text-xs text-foreground-500 mt-1">
                   {(['producer', 'vintage', 'region'] as const)
                     .filter((field) => product[field] != null && product[field] !== '')
                     .map((field, index) => (
@@ -519,7 +533,7 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
                         <FieldSourceBadge source={product.fieldSources?.[field]} t={t} />
                       </React.Fragment>
                     ))}
-                </p>
+                </div>
               )}
               <p role="status" aria-live="polite" className="sr-only" data-testid="slot-removed">{removedNotice}</p>
               {/* FEAT-93: the cell of the plan this drawer was opened from, kept in sight above the lines. */}
@@ -565,13 +579,19 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
                   viewedCellarIds={viewedCellarIds}
                   onFinishOpened={finishOpened}
                   cell={cell && slotLine ? { line: slotLine, slotId: cell.slotId } : null}
+                  onDone={setLastMove}
                 />
                 {primaryAction?.(product)}
                 <Button
                   variant="bordered"
                   color="secondary"
                   startContent={<Wine size={15} />}
-                  onPress={() => setTastingOpen(true)}
+                  onPress={() => {
+                    // #1036: its "Annuler" message would lie over the form; the move is kept.
+                    lastMove?.closeMessage();
+                    setTastingDrunk(drunk);
+                    setTastingOpen(true);
+                  }}
                   size="sm"
                 >
                   {t('tastings.logTasting')}
@@ -595,7 +615,8 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
         open={tastingOpen}
         onClose={() => setTastingOpen(false)}
         initialProductId={product?.id}
-        initialItemId={tastingPreset?.id}
+        initialItemId={tastingDrunk?.item.id ?? tastingPreset?.id}
+        drunk={tastingDrunk}
         // FEAT-93 (decision 77): opened from a cell, the cell says which bottle — no "De quelle case ?" again.
         fromCell={cell && slotLine ? { itemId: slotLine.id, slotId: cell.slotId } : undefined}
       />

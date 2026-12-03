@@ -12,6 +12,11 @@ import { hashKey, type QueryClient, type QueryKey } from '@tanstack/react-query'
  * under `inventory`.
  */
 export const qk = {
+  /** Server suggestions while typing a wine's name or producer in the bottle form. */
+  suggestions: {
+    products: (category: string, lang: string, text: string) => ['suggestions', 'products', category, lang, text],
+    producers: (category: string, lang: string, text: string) => ['suggestions', 'producers', category, lang, text],
+  },
   inventory: {
     /** Prefix of every query read from the stock rows (see the list in {@link invalidateAfterInventoryChange}). */
     all: ['inventory'],
@@ -74,6 +79,8 @@ export const qk = {
   },
   wishlist: ['wishlist'],
   collections: ['collections'],
+  /** #1038: the line of an offline conflict as the server has it now, per queued change. */
+  offlineConflictUnit: (mutationId: string) => ['offline', 'conflict-unit', mutationId],
   inventoryCount: {
     all: ['inventory-count'],
     active: ['inventory-count', 'active'],

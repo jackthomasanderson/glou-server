@@ -7,20 +7,22 @@ import { useTranslation } from 'react-i18next';
 import { useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { CONFIG_HISTORY_KEY, SYSTEM_CONFIG_KEY } from '@/hooks/useAdmin';
-import { isNetworkFailure, isServerUnavailable } from '@/lib/auth/error-message';
+import { isNetworkFailure, isRateLimited, isServerUnavailable } from '@/lib/auth/error-message';
 import { isFormDirty } from '@/lib/forms/dirtyState';
 import type { SystemConfigPublic } from '@/lib/config/client';
 
 /** The API's refusals the settings screen says in words (#615); anything else is "unexpected". */
 const CONFIG_ERRORS = new Set([
   'VALIDATION_ERROR', 'INVALID_INPUT', 'INVALID_URL',
-  'SMTP_NOT_CONFIGURED', 'GOTIFY_NOT_CONFIGURED', 'GOTIFY_INCOMPLETE', 'DELIVERY_FAILED',
+  'SMTP_NOT_CONFIGURED', 'SMTP_STARTTLS_FAILED', 'SMTP_TLS_FAILED', 'SMTP_CERTIFICATE_UNTRUSTED', 'GOTIFY_NOT_CONFIGURED', 'GOTIFY_INCOMPLETE', 'DELIVERY_FAILED',
 ]);
 
 /** The translation key for a failed settings request: never the raw code, nor "Error" (#615). */
 export function configErrorKey(err: unknown): string {
   if (isNetworkFailure(err)) return 'status.serverUnreachable';
   if (isServerUnavailable(err)) return 'status.serverUnavailable';
+  // #1039: said without the wait (a key only): "try again in a moment".
+  if (isRateLimited(err)) return 'status.rateLimited';
   const code = err instanceof Error ? err.message : '';
   return CONFIG_ERRORS.has(code) ? `adminConfig.errors.${code}` : 'adminConfig.errors.UNEXPECTED_ERROR';
 }

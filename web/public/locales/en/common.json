@@ -65,6 +65,11 @@
     "error": "An error occurred",
     "serverUnreachable": "Cannot reach the server. Check your connection and try again.",
     "serverUnavailable": "The server is temporarily unavailable. Your data is safe: try again in a moment.",
+    "rateLimited": "Too many requests in a short time. Try again in a moment.",
+    "rateLimitedSeconds_one": "Too many requests in a short time. Try again in {{count}} second.",
+    "rateLimitedSeconds_other": "Too many requests in a short time. Try again in {{count}} seconds.",
+    "rateLimitedMinutes_one": "Too many requests in a short time. Try again in {{count}} minute.",
+    "rateLimitedMinutes_other": "Too many requests in a short time. Try again in {{count}} minutes.",
     "retry": "Retry",
     "empty": "No items"
   },
@@ -72,7 +77,7 @@
     "wine": "Wine",
     "sparkling": "Sparkling",
     "spirit": "Spirit",
-    "cigar": "Cigar / Box"
+    "cigar": "Cigar"
   },
   "categoriesPlural": {
     "wine": "wines",
@@ -123,7 +128,8 @@
       "bottleCount": "Between 1 and {{max}} bottles",
       "range": "Between {{min}} and {{max}}",
       "atLeast": "At least {{min}}",
-      "atMost": "At most {{max}}"
+      "atMost": "At most {{max}}",
+      "tooLong": "At most {{max}} characters"
     },
     "noNotifications": "No notifications",
     "perPage": "{{count}} per page",
@@ -450,6 +456,9 @@
       "deleteSuccess": "Cellar deleted",
       "createError": "Could not create the cellar",
       "updateError": "Could not update the cellar",
+      "slotsOutsideGrid_one": "The new grid would hide a slot in use: {{cells}}. Empty it or move what it holds first.",
+      "slotsOutsideGrid_other": "The new grid would hide {{count}} slots in use: {{cells}}. Empty them or move what they hold first.",
+      "slotsOutsideGridMore": "The new grid would hide {{total}} slots in use: {{cells}} and {{more}} more. Empty them or move what they hold first.",
       "deleteError": "Could not delete the cellar"
     },
     "tasting": {
@@ -478,6 +487,7 @@
       "deleteSuccess": "Budget envelope deleted"
     },
     "bulkUpdateError": "Could not update the selected wines",
+    "bulkUpdateError_cigar": "Could not update the selected cigars",
     "bulkPreset": {
       "deleteError": "Could not delete the action preset"
     },
@@ -487,7 +497,14 @@
     },
     "count": {
       "scanError": "Couldn't confirm the bottle",
-      "recordError": "Couldn't record the find",
+      "scanError_cigar": "Couldn't confirm the cigar",
+      "closed_one": "Session closed: {{count}} item found of {{expected}} expected. {{corrections}}",
+      "closed_other": "Session closed: {{count}} items found of {{expected}} expected. {{corrections}}",
+      "closedNoList_one": "Session closed: {{count}} item confirmed. {{corrections}}",
+      "closedNoList_other": "Session closed: {{count}} items confirmed. {{corrections}}",
+      "applied_one": "{{count}} correction applied to the stock.",
+      "applied_other": "{{count}} corrections applied to the stock.",
+      "appliedNone": "Stock unchanged.",
       "skipped_one": "Session closed: {{count}} correction couldn't be applied (the bottle changed meanwhile).",
       "skipped_other": "Session closed: {{count}} corrections couldn't be applied (the bottles changed meanwhile)."
     },
@@ -554,6 +571,7 @@
       "CSRF_ORIGIN_REJECTED": "This address is not allowed by the server. Set APP_URL to the address you type in your browser, then restart.",
       "CSRF_CROSS_SITE_REJECTED": "The request was blocked as cross-site. Open Glou directly at its own address.",
       "USERNAME_TOO_SHORT": "Username must be at least 3 characters long.",
+      "EMAIL_INVALID": "Enter a valid email address.",
       "PASSWORD_TOO_SHORT": "Password must be at least 12 characters long.",
       "USERNAME_INVALID_CHARS": "Allowed characters: letters, numbers, - and _.",
       "PASSWORDS_DO_NOT_MATCH": "Passwords do not match.",
@@ -640,8 +658,7 @@
       "temperatureCelsius": "Temperature (°C)",
       "addReading": "Add a reading",
       "source": {
-        "manual": "Manual",
-        "sensor": "Sensor"
+        "manual": "Manual"
       }
     },
     "deleteTitle": "Delete cellar",
@@ -807,7 +824,8 @@
     "urlPlaceholder": "https://… (image URL)",
     "errors": {
       "tooLarge": "This photo is too large (5 MB at most). Choose a smaller one.",
-      "unsupportedType": "This image format is not supported. Use a JPEG, PNG, WebP, GIF or AVIF photo.",
+      "unsupportedType": "This file is not a supported image. Use a JPEG, PNG, WebP, GIF or AVIF photo.",
+      "damaged": "This photo is damaged or incomplete and cannot be read. Choose another one.",
       "invalidUrl": "Enter an image address starting with https://.",
       "fetchFailed": "This image could not be downloaded. Check the address or choose another image.",
       "failed": "The photo could not be saved. Check your connection and try again."
@@ -879,7 +897,6 @@
       "description": "Shows advanced fields (structured tasting grid, spirit cask/batch, humidor monitoring) in the forms."
     },
     "accentColor": "Accent Color",
-    "preferencesHint": "Theme and language changes apply instantly and are saved to your account.",
     "colors": {
       "indigo": "Indigo",
       "rose": "Rose",
@@ -896,6 +913,8 @@
     "saveError": "Error while updating profile",
     "avatarSuccess": "Profile picture updated",
     "avatarError": "Error uploading profile picture",
+    "avatarInvalidType": "This file is not a supported image. Use a JPEG, PNG, WebP, GIF or AVIF photo.",
+    "avatarDamaged": "This photo is damaged or incomplete and cannot be read. Choose another one.",
     "changeAvatar": "Change profile picture",
     "deleteAvatar": "Delete profile picture",
     "deleteAvatarConfirm": "Are you sure you want to delete your profile picture?",
@@ -968,8 +987,10 @@
       "title": "Active Sessions",
       "current": "Current Session",
       "lastActive": "Last active",
+      "signedInOn": "Signed in on {{date}}",
       "geoCredit": "IP Geolocation by DB-IP",
       "unknownLocation": "Unknown location",
+      "approxLocation": "Approximate location: {{location}}",
       "unknownDevice": "Unknown device",
       "unknownBrowser": "Unknown browser",
       "unknownOs": "Unknown OS",
@@ -977,6 +998,11 @@
       "revoke": "Sign out",
       "revokeConfirmTitle": "Sign out this session?",
       "revokeConfirmBody": "The device concerned will be signed out of your account immediately.",
+      "revokeOthers": "Sign out all other sessions",
+      "revokeOthersConfirmTitle": "Sign out all other sessions?",
+      "revokeOthersConfirmBody": "Every other device signed in to your account will be signed out immediately, and devices you trusted, other than this one, will ask for the two-factor code again. This device stays signed in. If a device was lost or stolen, also change your password.",
+      "revokeOthersSuccess": "Your other sessions were signed out.",
+      "revokeOthersError": "Your other sessions could not be signed out. Try again.",
       "loadError": "Could not load your active sessions.",
       "empty": "No active sessions.",
       "trustDescription": "Trust this device to skip the two-factor authentication code for 30 days. This trust is automatically revoked if a suspicious connection is detected.",
@@ -993,7 +1019,10 @@
     "emailPasswordHint": "Confirm with your account password. An alert will be sent to the previous address.",
     "usernamePasswordHint": "This name is used to sign in: afterwards, sign in with the new one. Confirm with your account password.",
     "usernameSuccess": "Username changed. Sign in with this name from now on.",
-    "usernameInvalid": "3 to 30 characters: letters, digits, - and _."
+    "usernameInvalid": "3 to 30 characters: letters, digits, - and _.",
+    "saveModeHint": "Settings are saved as soon as you change them, except text fields: their button says what it saves.",
+    "displayNameSave": "Save display name",
+    "leaveConfirm": "A name or slogan is not saved. Leave the page and lose it?"
   },
   "admin": {
     "title": "Administration",
@@ -1033,6 +1062,7 @@
       },
       "resetPasswordResultTitle": "Temporary password for {{username}}",
       "resetPasswordResultHint": "Copy this password and share it with the member through a secure channel. It is shown only once and cannot be retrieved afterwards — they will be asked to set a real password on their next login.",
+      "resetPasswordCopyFailed": "Copy is not possible here (insecure connection). Select the password and copy it manually.",
       "statusEnabled": "Enabled",
       "statusDisabled": "Disabled",
       "deleteMember": "Delete account now",
@@ -1224,7 +1254,7 @@
     },
     "backupWarning": {
       "notWritable": "Glou cannot write to the backups folder: every backup fails.",
-      "failed": "The last backup failed: check the disk space and the API logs, then run one again.",
+      "failed": "The last backup failed: open the backups to see why and what to do.",
       "overdue": "No backup has succeeded for more than two days: the data is no longer being copied.",
       "disabled": "Automatic backups are switched off: no copy of the data is taken each night.",
       "noBackup": "No backup has ever succeeded: after a disk failure or a wrong move, nothing could be restored.",
@@ -1397,6 +1427,7 @@
     "create": "New tasting",
     "edit": "Edit tasting",
     "logTasting": "Log tasting",
+    "syncingDrink": "Syncing…",
     "empty": "No tastings recorded yet",
     "emptyHint": "Start documenting your tasting experiences.",
     "deleteTitle": "Delete tasting",
@@ -1622,7 +1653,8 @@
       "times": "×{{number}}",
       "howMany": "How many did you find?",
       "howManyAria": "{{name}}: how many did you find?",
-      "saveCount": "Save"
+      "saveCount": "Save",
+      "offlineNotice": "Offline: the stock check needs the connection. You can save your answers once it is back."
     },
     "status": {
       "confirmed": "Confirmed",
@@ -1640,6 +1672,15 @@
       "close": "Close session",
       "closeWithCorrections": "Close and apply ({{count}})",
       "completedNotice": "This session is closed.",
+      "confirmClose": {
+        "title": "Close the stock check session?",
+        "found_one": "{{count}} item found of {{expected}} expected.",
+        "found_other": "{{count}} items found of {{expected}} expected.",
+        "corrections_one": "{{count}} correction will be applied to the stock.",
+        "corrections_other": "{{count}} corrections will be applied to the stock.",
+        "noCorrections": "No corrections: the stock does not change.",
+        "final": "A closed session cannot be resumed."
+      },
       "surplus": "Extra",
       "foundOf": "{{found}} / {{expected}}",
       "missingOf_one": "{{count}} missing out of {{expected}}",
@@ -1683,7 +1724,10 @@
       "VALIDATION_ERROR": "Please check the information you entered.",
       "UNEXPECTED_ERROR": "An unexpected error occurred.",
       "QUANTITY_TOO_LARGE": "A group cannot hold more than 1,000 items.",
-      "PRODUCT_IN_TRASH": "This wine is in the trash: restore it before adding items to it."
+      "PRODUCT_IN_TRASH": "This wine is in the trash: restore it before adding items to it.",
+      "offline": "No connection: the stock check needs the network, nothing was saved. Try again once it is back.",
+      "rateLimited_one": "Too many requests in a row: nothing was saved. Wait {{count}} minute, then carry on counting.",
+      "rateLimited_other": "Too many requests in a row: nothing was saved. Wait {{count}} minutes, then carry on counting."
     }
   },
   "analytics": {
@@ -1695,6 +1739,10 @@
     "stats": {
       "totalValuation": "Global Valuation",
       "totalValuationHint": "Current total estimate",
+      "totalValuationNoPrice": "No price entered",
+      "totalValuationNoPriceHint": "Enter a purchase price or an estimated value to work it out",
+      "totalValuationUnpriced": "Current total estimate, {{what}} with no price",
+      "unpricedBoth": "{{bottles}} and {{cigars}}",
       "liquidStock": "Liquid in stock",
       "liquidStockHint": "Excluding collection cigars",
       "cigarHumidor": "Cigars in humidor",
@@ -1785,10 +1833,6 @@
     "categories": {
       "title": "Category breakdown",
       "active": "In stock",
-      "wine": "Wines",
-      "sparkling": "Bubbles & Champagnes",
-      "spirit": "Fine Spirits",
-      "cigar": "Prestige Cigars",
       "unit": {
         "bottle_one": "bottle",
         "bottle_other": "bottles",
@@ -2093,7 +2137,6 @@
       "peak": "Peak maturity reached",
       "temperature": "Temperature/humidity variations",
       "security": "Account security",
-      "wishlist": "Price opportunities (wishlist)",
       "backup": "Backup failures",
       "members": "Member accounts (deletion requests and deletions)",
       "backupAutomaticOff": "Automatic backups are off: only a manual backup, or the copy taken before a restore, can still fail and alert you."
@@ -2135,6 +2178,9 @@
       "INVALID_INPUT": "A value is not valid. Check the fields of this card.",
       "INVALID_URL": "This address cannot be used: it must be a valid URL that the server is allowed to reach.",
       "SMTP_NOT_CONFIGURED": "Email is switched off or has no server: turn it on, fill in the server and save before testing.",
+      "SMTP_STARTTLS_FAILED": "The mail server did not accept STARTTLS, so nothing was sent (not even the password). Choose TLS (port 465) if the server supports it, or \"No encryption (trusted local relay)\" only for a relay on your own network.",
+      "SMTP_TLS_FAILED": "The encrypted connection to the mail server failed. Check the port (465 for TLS) and that the server's certificate is valid, or choose STARTTLS (port 587).",
+      "SMTP_CERTIFICATE_UNTRUSTED": "The mail server's certificate is not trusted (self-signed, expired, or issued for another name), so nothing was sent. Enter the server name exactly as it appears on its certificate, or give the server a certificate from a recognised authority. Do not turn encryption off to get around it.",
       "GOTIFY_NOT_CONFIGURED": "Gotify is switched off or has no URL or token: fill in the URL and the application token, turn it on and save before testing.",
       "GOTIFY_INCOMPLETE": "Gotify cannot be switched on without its URL and application token: fill in both, or switch the channel off.",
       "DELIVERY_FAILED": "The Gotify server did not accept the notification. Check the URL and the token."
@@ -2186,9 +2232,10 @@
       "from": "Sender address",
       "fromPlaceholder": "e.g. Glou <glou@example.com>",
       "secure": "Connection security",
-      "secureHint": "STARTTLS starts in clear and upgrades to encryption (port 587, most providers). TLS is encrypted from the first byte (port 465).",
-      "secureStarttls": "STARTTLS (port 587)",
+      "secureHint": "STARTTLS starts in clear and must switch to encryption before anything else is sent (port 587, most providers): if the server does not offer it, nothing is sent. TLS is encrypted from the first byte (port 465). No encryption is only for a mail relay on your own network.",
+      "secureStarttls": "STARTTLS (required, port 587)",
       "secureTls": "TLS (implicit, port 465)",
+      "secureNone": "No encryption (trusted local relay)",
       "testRecipient": "Test recipient address",
       "testRecipientPlaceholder": "e.g. you@example.com",
       "sendTest": "Send test",
@@ -2196,6 +2243,7 @@
         "tlsOn587": "Port 587 expects STARTTLS: with TLS (implicit) the connection usually fails. Choose STARTTLS, or use port 465 for TLS.",
         "starttlsOn465": "Port 465 expects TLS (implicit): with STARTTLS the connection usually fails. Choose TLS, or use port 587 for STARTTLS."
       },
+      "noneWarning": "Messages, and the SMTP username and password if set, travel in clear text. Only choose this for a relay on your own network that you trust.",
       "test": "Test connection",
       "testSuccess": "SMTP connection validated.",
       "testEmailSuccess": "Test email sent.",
@@ -2262,6 +2310,7 @@
         "smtpPassEnc": "SMTP password",
         "smtpFrom": "Sender address",
         "smtpSecure": "Secure connection (TLS)",
+        "smtpSecurity": "Connection security",
         "gotifyEnabled": "Gotify notifications",
         "gotifyUrl": "Gotify URL",
         "gotifyTokenEnc": "Gotify token",
@@ -2283,6 +2332,11 @@
         "accessMode": {
           "direct": "direct",
           "proxy": "behind a reverse proxy"
+        },
+        "smtpSecurity": {
+          "TLS": "TLS (implicit)",
+          "STARTTLS": "STARTTLS (required)",
+          "NONE": "no encryption"
         }
       }
     },
@@ -2352,6 +2406,23 @@
         "success": "Backup completed successfully.",
         "error": "Backup failed: {{error}}",
         "timeout": "The backup is taking longer than expected and is still running on the server. Wait a few minutes, then reload the page and check the backup history."
+      },
+      "failure": {
+        "title": "The last backup failed.",
+        "details": "Technical details",
+        "dismiss": "Hide this warning until the next backup problem",
+        "codes": {
+          "PG_DUMP_SPAWN_FAILED": "The pg_dump tool could not be started: it is missing from the API image or install. Use the official Glou image, or install the PostgreSQL client tools where the API runs, then back up again.",
+          "PG_DUMP_FAILED": "pg_dump started, but the database refused or interrupted the copy. Check that the database is running and that the API can reach it with the right credentials (the API logs have the details), then back up again.",
+          "PG_DUMP_TIMED_OUT": "The backup took too long and was stopped. Check that the database responds and that the disk is not saturated, then back up again.",
+          "PG_DUMP_OUTPUT_FAILED": "The copy was interrupted while it was being written. Check the free disk space and the API logs, then back up again.",
+          "DUMP_STREAM_FAILED": "The copy was interrupted while it was being written. Check the free disk space and the API logs, then back up again.",
+          "WRITE_FAILED": "The backup file could not be written. Check the free disk space and that the API can write to the backups folder, then back up again.",
+          "GZIP_FAILED": "The backup could not be compressed. Check the free disk space and the API logs, then back up again.",
+          "FILTER_FAILED": "The backup could not be prepared. Check the API logs, then back up again.",
+          "DATABASE_URL_NOT_SET": "The API does not know where the database is (DATABASE_URL is not set). Fix the API's configuration and restart it."
+        },
+        "unknown": "The backup failed for a reason Glou does not recognise. Check the free disk space and the API logs, then back up again."
       },
       "history": {
         "title": "Backup history",
@@ -2486,17 +2557,34 @@
     },
     "csv": {
       "title": "CSV Import",
-      "subtitle": "Import a .csv file with the columns name, producer, category (wine, sparkling, spirit, cigar) and optionally vintage, price (of one bottle or one box), region, quantity (number of bottles, boxes or single cigars), ABV, cellar (created if it does not exist), purchase date (day first: 15/03/2024, or 2024-03-15), bottle size and, for cigars, vitola and box size (cigars per box, or \"single\"; without this column, the quantity is the number of cigars in one box). Identical rows are added up; 500 rows at most. French headers and category names (nom, producteur, catégorie, millésime, prix, quantité, degré, cave, date d'achat, contenance, vitole, format de boîte; vin, bulles, spiritueux, cigare) work too.",
+      "subtitle": "Import a .csv file with the columns name, producer, category (wine, sparkling, spirit, cigar) and optionally vintage, price (of one bottle or one box), region, quantity (number of bottles, boxes or single cigars), ABV, cellar (created if it does not exist), purchase date (day first: 15/03/2024, or 2024-03-15), bottle size and, for cigars, vitola and box size (cigars per box, or \"single\"; without this column, the quantity is the number of cigars in one box). Identical rows are added up; 500 rows at most. French headers and category names (nom, producteur, catégorie, millésime, prix, quantité, degré, cave, date d'achat, contenance, vitole, format de boîte; vin, bulles, spiritueux, cigare) work too, as do CellarTracker and Vivino exports.",
       "csvOnlyHint": "Only the CSV format is supported (Excel/.xlsx is not).",
       "chooseFile": "Choose a CSV file",
       "chooseAnother": "Choose another file",
       "parsing": "Analyzing the file…",
-      "validRows_one": "{{count}} valid row",
-      "validRows_other": "{{count}} valid rows",
-      "errorRows_one": "{{count}} skipped row",
-      "errorRows_other": "{{count}} skipped rows",
+      "rowsToImport_one": "{{count}} row to import",
+      "rowsToImport_other": "{{count}} rows to import",
+      "skippedRows_one": "{{count}} row already in the cellar, skipped",
+      "skippedRows_other": "{{count}} rows already in the cellar, skipped",
+      "errorRows_one": "{{count}} row with errors",
+      "errorRows_other": "{{count}} rows with errors",
       "errorReason": "Row {{row}}: {{reason}}",
+      "errorReasonNamed": "Row {{row}} ({{name}}): {{reason}}",
+      "errorReasonColumn": "Row {{row}}, column \"{{column}}\": {{reason}}",
+      "errorReasonNamedColumn": "Row {{row}} ({{name}}), column \"{{column}}\": {{reason}}",
+      "unrecognizedColumns_one": "Unrecognised column, left out: {{columns}}",
+      "unrecognizedColumns_other": "Unrecognised columns, left out: {{columns}}",
+      "unrecognizedColumnsMore_one": "Unrecognised columns, left out: {{columns}} and {{count}} more",
+      "unrecognizedColumnsMore_other": "Unrecognised columns, left out: {{columns}} and {{count}} more",
+      "outOfStockRows_one": "{{count}} wine with no bottle left in this file, left out",
+      "outOfStockRows_other": "{{count}} wines with no bottle left in this file, left out",
+      "requiredColumns": {
+        "name": "name (or Wine, Wine name)",
+        "producer": "producer (or Winery)",
+        "category": "category (or Type, Wine type)"
+      },
       "noValidRows": "No valid row to import.",
+      "nothingToAdd": "All these wines are already in the cellar: choose \"Add\" on a line to import it anyway.",
       "confirmButton": "Confirm import",
       "confirmError": "The import failed: try again. Bottles already in stock will not be imported a second time.",
       "uploadErrors": {
@@ -2541,6 +2629,8 @@
         "INVALID_QUANTITY": "Invalid quantity (whole number from 1)",
         "INVALID_ABV": "Invalid alcohol by volume (0 to 100)",
         "REGION_TOO_LONG": "Region exceeds 200 characters",
+        "MISSING_COLUMNS_one": "Required column missing: {{columns}}. No row was read.",
+        "MISSING_COLUMNS_other": "Required columns missing: {{columns}}. No row was read.",
         "INVALID_ROW": "Invalid row",
         "UNRECOGNIZED_COLUMNS": "Unrecognised header: none of the expected columns (name, producer, category, vintage…) were found",
         "INVALID_ENCODING": "This file isn't saved as UTF-8: accented characters were lost. In Excel, use \"File → Save As\" and pick \"CSV UTF-8 (Comma delimited)\", then try again.",
@@ -2548,16 +2638,27 @@
         "INVALID_PURCHASE_DATE": "Invalid purchase date (day first: 15/03/2024, or 2024-03-15; between 1900 and 2100)",
         "BOTTLE_SIZE_TOO_LONG": "Bottle size exceeds 50 characters",
         "FORMAT_TOO_LONG": "Vitola exceeds 100 characters",
-        "INVALID_BOX_SIZE": "Invalid box size (cigars per box, or \"single\")"
+        "INVALID_BOX_SIZE": "Invalid box size (cigars per box, or \"single\")",
+        "INVALID_OPENED": "Invalid \"opened\" value (yes or no)",
+        "INVALID_FILL_LEVEL": "Invalid fill level (1 to 100 %)",
+        "INVALID_CIGARS_LEFT": "Invalid number of cigars left (whole number from 1)",
+        "CIGARS_LEFT_ABOVE_BOX": "More cigars left than the box holds",
+        "INVALID_OPENED_DATE": "Invalid opening date (day first: 15/03/2024, or 2024-03-15; between 1900 and 2100)",
+        "PURCHASE_PLACE_TOO_LONG": "Place of purchase exceeds 200 characters",
+        "LOCATION_TOO_LONG": "Location exceeds 200 characters",
+        "INVALID_ESTIMATED_VALUE": "Invalid estimated value",
+        "INVALID_NEEDS_REVIEW": "Invalid \"to check\" value (yes or no)"
       }
     },
     "summary": {
       "title": "All set!",
       "subtitle": "Here's a recap of your initial setup.",
       "cellarCreated": "Cellar created: {{name}}",
+      "yourCellar": "Your cellar: {{name}}",
       "noCellar": "No cellar created yet",
       "itemsAdded_one": "{{count}} bottle or cigar added to your inventory",
       "itemsAdded_other": "{{count}} bottles or cigars added to your inventory",
+      "inInventory": "In your inventory: {{what}}",
       "noItems": "No bottle or cigar added yet",
       "imported": "Imported: {{what}}",
       "nothingImported": "No bottle imported",
@@ -2608,14 +2709,16 @@
     },
     "form": {
       "name": "Name",
-      "namePlaceholder": "E.g.: Château Margaux",
+      "namePlaceholder": "E.g.: Cuvée du Marquis",
       "producer": "Producer",
-      "producerPlaceholder": "E.g.: Château Margaux",
+      "producerPlaceholder": "E.g.: Domaine Montirius",
       "category": "Category",
       "vintage": "Vintage",
+      "vintagePlaceholder": "E.g.: 2019",
       "targetQuantity": "Target quantity",
       "maxPrice": "Ceiling price",
-      "maxPriceHint": "You'll be notified if an observed price is at or below this ceiling.",
+      "maxPricePlaceholder": "E.g.: 25",
+      "maxPriceHint": "An observed price at or below this ceiling is marked in the list.",
       "notes": "Notes"
     },
     "status": {
@@ -2623,18 +2726,13 @@
       "acquired": "Acquired",
       "cancelled": "Cancelled"
     },
-    "categories": {
-      "wine": "Wine",
-      "sparkling": "Sparkling",
-      "spirit": "Spirit",
-      "cigar": "Cigar"
-    },
     "priceSeen": {
       "title": "Record an observed price",
       "description": "Enter the price observed for \"{{name}}\". No external price source is connected: this entry is manual.",
       "price": "Observed price",
       "submit": "Save price",
-      "lastSeen": "Last price seen: {{price}} on {{date}}"
+      "lastSeen": "Last price seen: {{price}} on {{date}}",
+      "underCeiling": "At or below your ceiling"
     },
     "convert": {
       "action": "Move to inventory",
@@ -2688,11 +2786,26 @@
       "yourAction": "Your action:",
       "line": "This line:",
       "lineThenNow": "×{{then}} when you acted, ×{{now}} now",
+      "lineThenNoneLeft": "×{{then}} when you acted, no longer in stock now",
+      "lineGone": "This line no longer exists: it was deleted or merged from another device.",
+      "keptLocal": {
+        "sent": "Your version was kept and saved: {{what}}.",
+        "pending": "Your version was kept: {{what}}. It will be sent when the connection is back.",
+        "soon": "Your version was kept: {{what}}. It will be sent in a moment.",
+        "changedAgain": "The line changed again meanwhile: {{what}}. Check the new value, then choose.",
+        "failed": "Your version could not be saved: {{what}}. See the details in the pending changes."
+      },
+      "keptServer": {
+        "kept": "The server version was kept: {{what}}. Your action was dropped.",
+        "gone": "This line no longer exists: your action was dropped."
+      },
       "actionHint": "“Keep my version” applies your action to the line as it is now; “Keep server version” drops it.",
       "maybeRecorded": "The connection may have dropped while it was being sent: your action may already be recorded. If so, keep the server version."
     },
     "blocked": "Available when the connection is back",
     "undoTooLate": "Already being sent: it can no longer be undone from here.",
+    "synced_one": "{{count}} change made offline has been sent.",
+    "synced_other": "{{count}} changes made offline have been sent.",
     "actions": {
       "correct": "Number corrected: {{from}} → {{to}}"
     },
@@ -2726,6 +2839,7 @@
       "rateLimited": "Too many scans in a short time. Try again in a few minutes.",
       "busy": "Too many labels are already being analyzed on this server. Try again in a few minutes.",
       "photoRejected": "This photo could not be sent: it is too large (10 MB max) or its format is not supported (JPEG, PNG, WebP or GIF).",
+      "photoDamaged": "This photo is damaged or incomplete and cannot be read. Take the photo again.",
       "heic": "HEIC photos are not supported. On an iPhone, choose the photo from the Photo Library (not from Files): it is then sent as a JPEG. You can also take the photo with the camera button.",
       "timeout": "The analysis took too long: this server probably lacks the power for label recognition.",
       "interrupted": "The analysis was interrupted by a server restart. Take the photo again.",
@@ -2739,6 +2853,8 @@
       "title": "Review the detected information",
       "confirm": "Confirm and add",
       "moreDetails": "More details",
+      "usePhoto": "Use this photo for the record",
+      "photoNotSaved": "The label photo could not be saved: the record was added without a photo.",
       "setDefaultLocation": "Always store scanned {{category}} here",
       "setDefaultLocation_sparkling": "Always store scanned {{category}} here"
     },
@@ -2851,6 +2967,7 @@
       "question_cigar_one": "Move this cigar ({{line}}) to the trash?",
       "question_cigar_other": "Move these {{count}} cigars ({{line}}) to the trash?",
       "restorable": "You can restore this line from the trash.",
+      "part": "To remove only some of them, use \"{{action}}\" in the line's menu.",
       "confirm": "Move to trash",
       "done_bottle_one": "{{count}} bottle moved to the trash",
       "done_bottle_other": "{{count}} bottles moved to the trash",
@@ -2989,10 +3106,6 @@
       "bottles": "Bottles and cigars",
       "bottles_bottle": "Bottles",
       "bottles_cigar": "Boxes and cigars",
-      "withBottles_one": "with {{count}} bottle",
-      "withBottles_other": "with {{count}} bottles",
-      "withCigars_one": "with {{count}} cigar",
-      "withCigars_other": "with {{count}} cigars",
       "lineCount_bottle_one": "{{count}} bottle",
       "lineCount_bottle_other": "{{count}} bottles",
       "lineCount_box_one": "{{count}} box",
@@ -3297,18 +3410,18 @@
     }
   },
   "review": {
-    "title": "To check after the update",
-    "intro": "What Glou could not settle on its own during the update. A point settled by one member disappears for everyone.",
+    "title": "To check",
+    "intro": "What Glou could not settle on its own: wines of the same name to merge, numbers guessed during an update. A point settled by one member disappears for everyone.",
     "loading": "Loading the points to check",
     "empty": "Nothing to check",
-    "emptyHint": "The update left nothing to settle.",
-    "banner_one": "{{count}} point to check after the update",
-    "banner_other": "{{count}} points to check after the update",
+    "emptyHint": "Nothing is left to settle.",
+    "banner_one": "{{count}} point to check",
+    "banner_other": "{{count}} points to check",
     "bannerView": "View",
     "bannerLater": "Later",
     "merges": {
       "title": "Merge?",
-      "hint": "Wines of the same name kept apart because their descriptions contradicted each other. For each field, tick the value to keep: the most recent wine is ticked in advance.",
+      "hint": "Wines of the same name saved separately. If their descriptions differ, tick the value to keep for each field: the most recent wine is ticked in advance.",
       "addedOn": "added on {{date}}",
       "noDisagreement": "No field in disagreement: nothing to choose before merging.",
       "disagreement": "In disagreement",

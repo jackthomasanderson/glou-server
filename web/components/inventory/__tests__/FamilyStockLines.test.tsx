@@ -23,7 +23,7 @@ beforeAll(async () => {
 const draw = (items: ProductItem[], props: Partial<React.ComponentProps<typeof FamilyStockLines>> = {}) =>
   render(<FamilyStockLines lines={familyLines(items, ctx.cellarName)} ctx={ctx} {...props} />);
 
-const lineTexts = () => screen.getAllByTestId('family-line').map((line) => line.querySelector('p')?.textContent);
+const lineTexts = () => screen.getAllByTestId('family-line').map((line) => line.querySelector('[data-testid="line-text"]')?.textContent);
 
 describe('FamilyStockLines', () => {
   it('lists the groups by cellar then purchase day, then the opened bottle', () => {
@@ -154,6 +154,14 @@ describe('FamilyStockLines', () => {
     draw([openedBottle(100, { id: 'sub' })], { onLevelCommit });
     fireEvent.click(screen.getByRole('button', { name: 'Pleine' }));
     expect(onLevelCommit).toHaveBeenCalledWith(expect.objectContaining({ id: 'sub' }), 100);
+  });
+
+  // #845: "Pleine" is the way back with the others, not a level the bottle is
+  // already at: never shown selected, even on a bottle just opened.
+  it('a bottle just opened (100 %) shows "Pleine" as an action to take, not as selected', () => {
+    draw([openedBottle(100, { id: 'sub' })], { onLevelCommit: vi.fn(async () => {}) });
+    const full = screen.getByRole('button', { name: 'Pleine' });
+    expect(full).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('the shortcuts Pleine / Moitié / Vide set the level of the opened bottle', () => {

@@ -1,6 +1,7 @@
 'use client';
 import React, { useEffect, useRef, useState } from 'react';
 import { Button, Chip, Slider, Tooltip } from '@heroui/react';
+import { ACCESSIBLE_POPOVER } from '@/components/ui/accessiblePopover';
 import { FILL_LEVELS } from '@/lib/products/fillLevels';
 import { ChevronDown, ChevronUp, Clock } from 'lucide-react';
 import { isProvisional } from '@/lib/offline/optimistic';
@@ -40,7 +41,7 @@ interface FamilyStockLinesProps {
 function PendingMark({ t }: { t: LineContext['t'] }) {
   const label = t('offline.pendingSyncTooltip');
   return (
-    <Tooltip content={label} delay={300}>
+    <Tooltip {...ACCESSIBLE_POPOVER} content={label} delay={300}>
       <span role="img" className="inline-flex items-center ml-1.5 align-middle text-warning-600" data-testid="line-pending" tabIndex={0} aria-label={label}>
         <Clock size={12} aria-hidden />
       </span>
@@ -132,20 +133,25 @@ export function OpenedLevel({ item, t, onCommit, canPutBack = true }: {
         <span className="text-sm font-bold tabular-nums w-12 text-right">{t('familyList.stock.level', { level: shown })}</span>
       </div>
       <div className="flex gap-2 mt-1">
-        {FILL_LEVELS.filter(({ value }) => canPutBack || value < FULL).map(({ value, key }) => (
-          <Button
-            key={value}
-            size="sm"
-            variant={shown === value ? 'solid' : 'bordered'}
-            color={shown === value ? 'warning' : 'default'}
-            // min-w-0: in a narrow card (the guest's) the shortcuts share the width instead of overflowing it.
-            className="flex-1 min-w-0 h-7"
-            onPress={() => commit(value)}
-            aria-pressed={shown === value}
-          >
-            {t(key)}
-          </Button>
-        ))}
+        {FILL_LEVELS.filter(({ value }) => canPutBack || value < FULL).map(({ value, key }) => {
+          // "Pleine" puts the bottle back with the others: an action, never
+          // shown as the state of a bottle just opened at 100 % (#845).
+          const selected = value < FULL && shown === value;
+          return (
+            <Button
+              key={value}
+              size="sm"
+              variant={selected ? 'solid' : 'bordered'}
+              color={selected ? 'warning' : 'default'}
+              // min-w-0: in a narrow card (the guest's) the shortcuts share the width instead of overflowing it.
+              className="flex-1 min-w-0 h-7"
+              onPress={() => commit(value)}
+              aria-pressed={selected}
+            >
+              {t(key)}
+            </Button>
+          );
+        })}
       </div>
     </div>
   );
@@ -209,7 +215,7 @@ export function FamilyStockLines({ lines, ctx, onLevelCommit, lineActions, revie
                   className={`px-3 py-2 rounded-xl border outline-none data-[ringed=true]:ring-2 ring-primary ${opened ? 'border-warning-300 bg-warning-50/40' : 'border-divider'}`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-sm font-medium leading-snug">
+                    <div className="text-sm font-medium leading-snug" data-testid="line-text">
                       {join(lineParts(item, ctx))}
                       {item.purchasePrice != null && (
                         <span className="ml-1.5 inline-flex align-middle">
@@ -217,7 +223,7 @@ export function FamilyStockLines({ lines, ctx, onLevelCommit, lineActions, revie
                         </span>
                       )}
                       {isPending(item) && <PendingMark t={t} />}
-                    </p>
+                    </div>
                     {!provisional && lineActions?.(item)}
                   </div>
                   {/* FEAT-93: where its copies are on the plan — in a cellar without a plan, nothing. */}

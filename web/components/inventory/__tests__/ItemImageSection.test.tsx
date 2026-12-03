@@ -42,7 +42,7 @@ function deferFetch() {
 }
 
 async function expectRefusedWith(messageKey: string) {
-  await waitFor(() => expect(notifyError).toHaveBeenCalledWith(messageKey));
+  await waitFor(() => expect(notifyError).toHaveBeenCalledWith(messageKey, undefined, expect.anything()));
   await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
   expect(onPhotoChange).not.toHaveBeenCalled();
   expect(document.querySelector('img')?.getAttribute('src')).toBe(PREVIOUS_PHOTO);
@@ -85,6 +85,17 @@ describe('ItemImageSection photo upload failures (#645)', () => {
     choosePhoto(container);
 
     await expectRefusedWith('itemImage.errors.unsupportedType');
+  });
+
+  it('says the photo is damaged when the API cannot read it to its end (#886)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ error: 'IMAGE_DAMAGED' }), { status: 422, headers: { 'Content-Type': 'application/json' } }),
+    ));
+    const { container } = renderSection();
+
+    choosePhoto(container);
+
+    await expectRefusedWith('itemImage.errors.damaged');
   });
 
   it('stops the overlay and reports a failure when the network drops', async () => {

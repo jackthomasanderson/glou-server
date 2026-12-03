@@ -19,7 +19,11 @@ export interface CsvFamilyFields {
   /** `|`-separated in the file. */
   tags?: string[];
   notes?: string;
-  collection?: string;
+  /**
+   * #468: names of the collections the family goes in, `|`-separated in the
+   * file. Not a column of the family: the import links the collections.
+   */
+  collection?: string[];
   serviceTemp?: string;
   lotNumber?: string;
   peakMaturityFrom?: number;
@@ -92,9 +96,9 @@ export interface CsvImportRow extends CsvFamilyFields {
   needsReview?: boolean;
 }
 
-/** The description columns of a family, in the export's order. */
+/** The description columns of a family (its own columns), in the export's order. */
 export const CSV_FAMILY_COLUMNS = [
-  'color', 'appellation', 'classification', 'grapeVarieties', 'tags', 'notes', 'collection', 'serviceTemp', 'lotNumber',
+  'color', 'appellation', 'classification', 'grapeVarieties', 'tags', 'notes', 'serviceTemp', 'lotNumber',
   'peakMaturityFrom', 'peakMaturityTo', 'needsAeration', 'sparklingType', 'sugarLevel', 'baseYear', 'batchDate',
   'disgorgingDate', 'spiritType', 'edition', 'declaredAge', 'caskType', 'additions', 'aromaticProfile', 'isSingleCask',
   'caskNumber', 'caskProof', 'manufactureYear', 'leafOrigin', 'factoryCode', 'recommendedHumidity', 'humidificationSystem',
@@ -110,6 +114,7 @@ export const CSV_EXPORT_COLUMNS = [
   'cellar', 'purchasedAt', 'bottleSize', 'format', 'cigarsPerBox', 'opened', 'fillLevel', 'cigarsLeft',
   'openedAt', 'purchasePlace', 'location', 'estimatedValue', 'needsReview',
   ...CSV_FAMILY_COLUMNS,
+  'collection',
 ] as const;
 
 export type CsvExportColumn = (typeof CSV_EXPORT_COLUMNS)[number];
@@ -149,6 +154,12 @@ export const CSV_EXPORT_HEADERS: Record<CsvExportLang, Record<CsvExportColumn, s
   },
 };
 
+/** The "category" cell of an export line, per language (the import reads these words and the raw values alike). */
+export const CSV_CATEGORY_LABELS: Record<CsvExportLang, Record<InventoryCategory, string>> = {
+  en: { wine: 'Wine', sparkling: 'Sparkling', spirit: 'Spirit', cigar: 'Cigar' },
+  fr: { wine: 'Vin', sparkling: 'Bulles', spirit: 'Spiritueux', cigar: 'Cigare' },
+};
+
 /** Separator of a list cell (grapes, tags). */
 export const CSV_LIST_SEPARATOR = '|';
 
@@ -158,9 +169,34 @@ export const CSV_OPENED_VALUE: Record<CsvExportLang, string> = { en: 'yes', fr: 
 export interface CsvImportError {
   /** 1-based row number as a spreadsheet shows it (header = row 1). */
   row: number;
-  /** Error code, e.g. INVALID_CATEGORY. */
-  reason: string;
+  /** Error code, one of {@link CSV_IMPORT_ERROR_CODES}. */
+  reason: CsvImportErrorCode;
+  /** #1035: the file's own header of the column at fault, when the error is about one cell. */
+  column?: string;
+  /** #1035: the wine's name on that row, when it has one. */
+  name?: string;
 }
+
+/**
+ * #1035: every reason the preview may give, each translated by the web app
+ * (`onboarding.csv.errorCodes`); a refusal the importer does not name is
+ * INVALID_ROW, never a validator's own text.
+ */
+export const CSV_IMPORT_ERROR_CODES = [
+  // The file as a whole (row 1, the header line).
+  'INVALID_ENCODING', 'UNRECOGNIZED_COLUMNS', 'MISSING_COLUMNS',
+  // One row.
+  'NAME_REQUIRED', 'NAME_TOO_LONG', 'PRODUCER_REQUIRED', 'PRODUCER_TOO_LONG', 'INVALID_CATEGORY', 'INVALID_VINTAGE',
+  'INVALID_PRICE', 'INVALID_QUANTITY', 'INVALID_ABV', 'REGION_TOO_LONG', 'CELLAR_TOO_LONG', 'INVALID_PURCHASE_DATE',
+  'BOTTLE_SIZE_TOO_LONG', 'FORMAT_TOO_LONG', 'INVALID_BOX_SIZE', 'INVALID_OPENED', 'INVALID_FILL_LEVEL',
+  'INVALID_CIGARS_LEFT', 'CIGARS_LEFT_ABOVE_BOX', 'INVALID_OPENED_DATE', 'PURCHASE_PLACE_TOO_LONG', 'LOCATION_TOO_LONG',
+  'INVALID_ESTIMATED_VALUE', 'INVALID_NEEDS_REVIEW', 'INVALID_ROW',
+] as const;
+
+export type CsvImportErrorCode = (typeof CSV_IMPORT_ERROR_CODES)[number];
+
+/** #1035: the columns without which no row can be read. */
+export const CSV_REQUIRED_COLUMNS = ['name', 'producer', 'category'] as const satisfies readonly CsvExportColumn[];
 
 /**
  * #471 (FEAT-99): one group the import would create or complete — the
@@ -196,6 +232,14 @@ export interface CsvImportPreview {
   lines: CsvImportLine[];
   /** Cellars named by the file that do not exist yet, as first written. */
   newCellars: string[];
+  /** #1035: required columns ({@link CSV_REQUIRED_COLUMNS}) the file lacks; no row is then read. */
+  missingColumns: string[];
+  /** #1035: the file's headers the import does not read, as written (the first 30): their cells are left out. */
+  unrecognizedColumns: string[];
+  /** #1035: how many headers the import does not read, all of them. */
+  unrecognizedCount: number;
+  /** #1035: rows another software lists with no bottle left (a cellar count of 0): left out quietly. */
+  outOfStockRows: number;
 }
 
 /**

@@ -6,7 +6,9 @@ import {
   Table, TableHeader, TableColumn, TableBody, TableRow, TableCell,
   Skeleton, Tooltip, ButtonGroup, SelectItem,
 } from '@heroui/react';
+import { ACCESSIBLE_POPOVER } from '@/components/ui/accessiblePopover';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Plus, Pencil, Trash2, Clock, CalendarDays, ArrowUp, ArrowDown, Info } from 'lucide-react';
 import { FilterChip } from '@/components/ui/FilterControls';
 import { CATEGORY_VALUES } from '@/lib/inventory/types';
@@ -348,7 +350,7 @@ function FormDialog({ open, editing, onClose }: FormDialogProps) {
 export function MaturityReferencesSection() {
   const { t } = useTranslation();
   const { data: refs, isLoading } = useMaturityReferences();
-  const { mutate: deleteRef } = useDeleteMaturityReference();
+  const { mutate: deleteRef, isPending: isDeleting } = useDeleteMaturityReference();
   const { mutate: reorderRefs, isPending: isReordering } = useReorderMaturityReferences();
   // #698: on a phone the rules are cards, not an 8-column table scrolled sideways.
   const isMobile = useIsMobile();
@@ -408,7 +410,7 @@ export function MaturityReferencesSection() {
   );
 
   const curveButton = (ref: MaturityReference) => (
-    <Tooltip content={t(curveShapeDescriptionKey(ref.curveShape))} delay={500}>
+    <Tooltip {...ACCESSIBLE_POPOVER} content={t(curveShapeDescriptionKey(ref.curveShape))} delay={500}>
       <button
         type="button"
         className="flex items-center gap-1.5 text-xs text-foreground-500 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus"
@@ -422,12 +424,12 @@ export function MaturityReferencesSection() {
 
   const rowActions = (ref: MaturityReference) => (
     <div className="flex justify-end gap-1">
-      <Tooltip content={t('actions.edit')} delay={500}>
+      <Tooltip {...ACCESSIBLE_POPOVER} content={t('actions.edit')} delay={500}>
         <Button isIconOnly size="sm" variant="light" onPress={() => openEdit(ref)} aria-label={t('actions.edit')}>
           <Pencil size={14} />
         </Button>
       </Tooltip>
-      <Tooltip content={t('actions.delete')} delay={500}>
+      <Tooltip {...ACCESSIBLE_POPOVER} content={t('actions.delete')} delay={500}>
         <Button isIconOnly size="sm" variant="light" color="danger" onPress={() => setDeleteTarget(ref)} aria-label={t('actions.delete')}>
           <Trash2 size={14} />
         </Button>
@@ -544,22 +546,15 @@ export function MaturityReferencesSection() {
         onClose={() => setDialogOpen(false)}
       />
 
-      <ResponsiveModal isOpen={!!deleteTarget} onClose={() => setDeleteTarget(null)} size="sm" radius="lg" backdrop="opaque" placement="center">
-        <ModalContent>
-          {(onClose) => (
-            <>
-              <ModalHeader>{t('admin.maturityRefs.deleteConfirmTitle')}</ModalHeader>
-              <ModalBody>
-                <p className="text-sm">{t('admin.maturityRefs.deleteConfirmBody', { name: deleteTarget?.name })}</p>
-              </ModalBody>
-              <ModalFooter>
-                <Button color="danger" variant="light" onPress={onClose}>{t('actions.cancel')}</Button>
-                <Button color="danger" variant="solid" onPress={confirmDelete}>{t('actions.delete')}</Button>
-              </ModalFooter>
-            </>
-          )}
-        </ModalContent>
-      </ResponsiveModal>
+      <ConfirmDialog
+        isOpen={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+        isPending={isDeleting}
+        title={t('admin.maturityRefs.deleteConfirmTitle')}
+        message={t('admin.maturityRefs.deleteConfirmBody', { name: deleteTarget?.name })}
+        confirmLabel={t('actions.delete')}
+      />
     </>
   );
 }

@@ -11,8 +11,6 @@ export interface ProductDescription {
   category: InventoryCategory;
   name: string;
   producer: string;
-  /** Legacy free-text label, distinct from the collections. */
-  collection: string | null;
   tags: string[];
   photoUrl: string | null;
   /** Photos of merged records that were not kept as `photoUrl`. */
@@ -70,7 +68,7 @@ export interface ProductDescription {
  * and the web; an API test checks it against the description patch schema.
  */
 export const RESTORABLE_DESCRIPTION_FIELDS = [
-  'category', 'name', 'producer', 'collection', 'tags', 'photoUrl', 'notes',
+  'category', 'name', 'producer', 'tags', 'photoUrl', 'notes',
   'vintage', 'color', 'region', 'grapeVarieties', 'alcoholDegree', 'needsAeration', 'serviceTemp',
   'lotNumber', 'batchDate', 'appellation', 'classification',
   'sparklingType', 'sugarLevel', 'disgorgingDate', 'baseYear',
@@ -134,6 +132,16 @@ export const SLOTS_TO_FREE_REQUIRED = 'SLOTS_TO_FREE_REQUIRED';
 export interface SlotsToFreeDetails {
   needed: number;
   slots: ItemSlotView[];
+}
+
+/**
+ * #852: 409 of a cellar edit that makes its grid smaller (or removes it)
+ * while copies are placed in the cells it takes away: those cells, with the
+ * wine (or cigar) in each, to empty or move first.
+ */
+export const SLOTS_OUTSIDE_GRID = 'SLOTS_OUTSIDE_GRID';
+export interface SlotsOutsideGridDetails {
+  slots: Array<SlotCell & { name: string }>;
 }
 
 /**
@@ -364,6 +372,9 @@ export interface UnitWriteResult<TData = ItemView, TUnit = ItemView> {
  * lost detaches them as a write-off (out of stock, still in the spending).
  */
 export const CORRECTION_REASONS = ['input_error', 'written_off'] as const;
+
+/** Longest name or producer the API takes (the form tells before sending, #1042). */
+export const NAME_MAX_LENGTH = 200;
 
 /** Copies one write may add, or one group may count (and one count answer may say). */
 export const MAX_COPIES = 1000;

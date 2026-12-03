@@ -42,6 +42,12 @@ describe('recordHumidorReadingSchema', () => {
   it('requires a non-empty cellarId', () => {
     expect(recordHumidorReadingSchema.safeParse({ cellarId: '', humidityPercent: 68 }).success).toBe(false);
   });
+
+  // #468: no sensor bridge exists (climate sensors dropped in #747), so a
+  // reading can only be a manual one.
+  it("refuses the 'sensor' source nothing ingests", () => {
+    expect(recordHumidorReadingSchema.safeParse({ cellarId: 'c1', humidityPercent: 68, source: 'sensor' }).success).toBe(false);
+  });
 });
 
 describe('networkConfigSchema', () => {
@@ -82,5 +88,16 @@ describe('cellar schemas', () => {
   it('updateCellarSchema is partial but still enforces the zone invariant', () => {
     expect(updateCellarSchema.safeParse({}).success).toBe(true);
     expect(updateCellarSchema.safeParse({ rows: 2, hotZoneRows: 5 }).success).toBe(false);
+  });
+
+  // #869: a name typed with outer spaces is stored trimmed; one made only of
+  // spaces is refused, on creation and on edit.
+  it('trims the cellar name and rejects a blank one', () => {
+    const created = createCellarSchema.safeParse({ name: '  Cave du bas \n' });
+    expect(created.success && created.data.name).toBe('Cave du bas');
+    const updated = updateCellarSchema.safeParse({ name: 'Cave ' });
+    expect(updated.success && updated.data.name).toBe('Cave');
+    expect(createCellarSchema.safeParse({ name: '   ' }).success).toBe(false);
+    expect(updateCellarSchema.safeParse({ name: ' \t ' }).success).toBe(false);
   });
 });
