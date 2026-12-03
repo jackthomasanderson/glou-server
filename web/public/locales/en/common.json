@@ -467,7 +467,12 @@
       "deleteSuccess": "Tasting deleted",
       "createError": "Could not save the tasting",
       "updateError": "Could not update the tasting",
-      "deleteError": "Could not delete the tasting"
+      "deleteError": "Could not delete the tasting",
+      "bulkDeleteSuccess_one": "{{count}} tasting deleted",
+      "bulkDeleteSuccess_other": "{{count}} tastings deleted",
+      "bulkDeletePartial_one": "Tastings deleted: {{deleted}}. One other no longer existed (deleted meanwhile).",
+      "bulkDeletePartial_other": "Tastings deleted: {{deleted}}. {{count}} others no longer existed (deleted meanwhile).",
+      "bulkDeleteError": "Could not delete the tastings"
     },
     "wishlist": {
       "createSuccess": "Wish added",
@@ -1562,6 +1567,19 @@
       "load": "Failed to load tastings.",
       "saveFailed": "Failed to save the tasting. Please try again.",
       "required": "This field is required"
+    },
+    "selection": {
+      "region": "Selected tastings",
+      "selected_one": "{{count}} selected",
+      "selected_other": "{{count}} selected",
+      "select": "Select the tasting of {{name}} on {{date}}",
+      "delete": "Delete"
+    },
+    "bulkDelete": {
+      "title_one": "Delete {{count}} tasting?",
+      "title_other": "Delete {{count}} tastings?",
+      "confirm_one": "This tasting will be permanently deleted: it cannot be restored. The stock does not change.",
+      "confirm_other": "These {{count}} tastings will be permanently deleted: they cannot be restored. The stock does not change."
     }
   },
   "consumptionPlan": {
