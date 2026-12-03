@@ -177,7 +177,8 @@ describe('TastingsDashboard — selection mode (FEAT-113)', () => {
     tick('Cuvée A');
     tick('Cuvée B');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    // Review of #1076 (M2): the floating bar has its own way out, still on screen when the toolbar has scrolled away.
+    fireEvent.click(within(selectionBar()).getByRole('button', { name: 'Annuler' }));
 
     expect(screen.queryByRole('region', { name: 'Dégustations sélectionnées' })).toBeNull();
     expect(screen.queryByRole('checkbox')).toBeNull();
@@ -232,5 +233,18 @@ describe('TastingsDashboard — selection mode (FEAT-113)', () => {
       fireEvent.click(within(screen.getByRole('dialog', { name: 'confirm' })).getByRole('button', { name: 'Supprimer' }));
     });
     expect([...bulkDelete.mutateAsync.mock.calls[0][0]].sort()).toEqual(['b', 'c']);
+  });
+
+  it("FEAT-113-AC5: the toolbar's Annuler leaves the selection mode too, emptying the selection", () => {
+    render(<TastingsDashboard />);
+    enterSelection();
+    tick('Cuvée A');
+
+    // The toolbar's toggle comes first in the page, the bar's button after it.
+    fireEvent.click(screen.getAllByRole('button', { name: 'Annuler' })[0]);
+
+    expect(screen.queryByRole('region', { name: 'Dégustations sélectionnées' })).toBeNull();
+    enterSelection();
+    expect(selectionBar()).toHaveTextContent('0 sélectionnée');
   });
 });

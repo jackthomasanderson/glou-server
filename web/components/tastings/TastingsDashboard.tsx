@@ -214,7 +214,7 @@ export function TastingsDashboard() {
       )}
 
       {bulkMode && (
-        <TastingsSelectionBar count={selectedIds.size} onDelete={() => setConfirmingBulkDelete(true)} />
+        <TastingsSelectionBar count={selectedIds.size} onDelete={() => setConfirmingBulkDelete(true)} onCancel={toggleBulkMode} />
       )}
 
       {/* Detail drawer */}

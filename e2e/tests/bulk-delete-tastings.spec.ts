@@ -168,7 +168,7 @@ test('FEAT-113-AC5: leaving the selection mode empties the selection, and a clic
     await boxOf(page, 2).check();
     await expect(selectionBar(page)).toContainText('2 sélectionnées');
 
-    await page.getByRole('button', { name: 'Annuler', exact: true }).click();
+    await selectionBar(page).getByRole('button', { name: 'Annuler', exact: true }).click();
     await expect(selectionBar(page)).toBeHidden();
     await expect(page.getByRole('checkbox')).toHaveCount(0);
 
@@ -201,6 +201,9 @@ test.describe('on a phone', () => {
       await boxOf(page, 2).check();
       await expect(selectionBar(page)).toContainText('1 sélectionnée');
 
+      // The way out stays on screen with the counter (review of #1076, M2).
+      await expect(selectionBar(page).getByRole('button', { name: 'Annuler', exact: true })).toBeVisible();
+      await expect(selectionBar(page).getByRole('button', { name: 'Supprimer' })).toBeVisible();
       const bar = await selectionBar(page).boundingBox();
       expect(bar).not.toBeNull();
       expect(bar!.x).toBeGreaterThanOrEqual(0);
