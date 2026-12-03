@@ -10,6 +10,9 @@ Entries start with the pull request that introduced them where there is one.
 
 ## Unreleased
 
+### Added
+- **Import a file** from where you look for your bottles: an empty Bottles page (and each of Wines, Sparkling and Spirits), an empty Cigars page and an empty Cellars page offer **Import a file** next to their add button, with a line on what to bring (a CellarTracker, Vivino or spreadsheet export; on the Cellars page, the cellars your file names are created). Once a page has bottles or cigars, its header keeps the entry next to **Stock count**; on a phone both are behind a **More actions** button. It is the same window as Profile → Data, and the page shows what was imported as soon as the window closes. A guest never sees it; without network the entry stays visible but unavailable, saying the import needs the network. The preview now lists the columns of your file, each with an example value and what it fills in Glou (name, producer, category, vintage, quantity, price, cellar…) or **Ignored**: recognized columns are filled in, you can change any of them, an information comes from one column at a time (choosing a second column for it sets the first one back to **Ignored**, and says so), and the counters follow each change. While the name, producer or category has no column, the preview says which one is missing and **Import** stays unavailable, with the reason written next to it; the button now says what it imports (**Import 12 bottles**). The import writes exactly the columns chosen in the preview (#1044).
+
 ## v2026.12.0 - 2026-12-03
 
 > **Before you update:**

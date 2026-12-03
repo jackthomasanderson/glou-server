@@ -8,6 +8,9 @@ One plain-text line per note, no Markdown. Releasing moves the upcoming notes un
 
 ## Upcoming
 
+### New
+- Import a file from the Bottles, Cigars and Cellars pages (when empty, or from the header once they have bottles): the preview shows each column of the file with what it fills, and you can choose what each one holds, for example a "Cuvée perso" column for the name.
+
 ## v2026.12.0
 
 ### Points of attention

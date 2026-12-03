@@ -9,6 +9,9 @@ d'une version range les notes à venir sous le nouveau titre `## vYYYY.MM[.PATCH
 
 ## À venir
 
+### Nouveautés
+- Importer un fichier depuis les pages Bouteilles, Cigares et Caves (vides, ou depuis l'en-tête quand elles ont déjà des bouteilles) : l'aperçu montre chaque colonne du fichier avec ce qu'elle remplit, et vous pouvez choisir ce que contient chacune, par exemple une colonne « Cuvée perso » pour le nom.
+
 ## v2026.12.0
 
 ### Points d'attention
