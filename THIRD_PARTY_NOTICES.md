@@ -240,7 +240,7 @@ own platform (`linuxmusl-x64` or `linuxmusl-arm64` on Alpine).
 | mysql2 | 3.24.6 | MIT | https://github.com/sidorares/node-mysql2 |
 | named-placeholders | 1.1.6 | MIT | https://github.com/mysqljs/named-placeholders |
 | negotiator | 1.1.0 | MIT | jshttp/negotiator |
-| node-cron | 3.0.3 | ISC | https://github.com/merencia/node-cron |
+| node-cron | 4.6.0 | ISC | https://github.com/node-cron/node-cron |
 | nodemailer | 10.3.1 | MIT-0 | https://github.com/nodemailer/nodemailer |
 | object-assign | 4.1.1 | MIT | sindresorhus/object-assign |
 | object-inspect | 1.13.4 | MIT | https://github.com/inspect-js/object-inspect |
