@@ -49,7 +49,7 @@ export function TastingsDashboard() {
   const bulkDeleteMutation = useBulkDeleteTastings();
   // FEAT-113: the selection lives here, above the page and the search, so it
   // survives both. One card at a time: no range (Shift+click) is taken.
-  const { bulkMode, setBulkMode, selectedIds, toggleBulkMode, handleSelectToggle, clearSelection } =
+  const { bulkMode, setBulkMode, selectedIds, setSelectedIds, toggleBulkMode, handleSelectToggle, clearSelection } =
     useBulkSelection<TastingNote>(data?.notes ?? []);
 
   // A deletion can leave the page looked at past the last one: go to the last
@@ -64,6 +64,15 @@ export function TastingsDashboard() {
     if (!deleting) return;
     try {
       await deleteMutation.mutateAsync(deleting.id);
+      // Deleted from its own card in selection mode: it leaves the selection too,
+      // or the bar and the bulk confirmation would still count it.
+      const deletedId = deleting.id;
+      setSelectedIds((ids) => {
+        if (!ids.has(deletedId)) return ids;
+        const next = new Set(ids);
+        next.delete(deletedId);
+        return next;
+      });
       setDeleting(null);
     } catch {
       /* toast raised by useDeleteTasting */

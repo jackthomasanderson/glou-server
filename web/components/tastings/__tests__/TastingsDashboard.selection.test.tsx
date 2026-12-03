@@ -29,9 +29,10 @@ const useTastings = vi.fn((page: number, limit: number, _itemId?: string, search
   isLoading: false, isError: false, error: null, refetch: vi.fn(), isRefetching: false,
 }));
 const bulkDelete = vi.hoisted(() => ({ mutateAsync: vi.fn(), isPending: false }));
+const singleDelete = vi.hoisted(() => ({ mutateAsync: vi.fn(), isPending: false }));
 vi.mock('@/hooks/useTastings', () => ({
   useTastings: (...args: Parameters<typeof useTastings>) => useTastings(...args),
-  useDeleteTasting: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useDeleteTasting: () => singleDelete,
   useBulkDeleteTastings: () => bulkDelete,
 }));
 vi.mock('@/hooks/usePageSize', () => ({ usePageSize: () => [3, vi.fn()] }));
@@ -66,6 +67,7 @@ const enterSelection = () => fireEvent.click(screen.getByRole('button', { name: 
 beforeEach(() => {
   vi.useRealTimers();
   bulkDelete.mutateAsync.mockReset();
+  singleDelete.mutateAsync.mockReset();
   useTastings.mockClear();
   journal.total = 4;
 });
@@ -204,5 +206,31 @@ describe('TastingsDashboard — selection mode (FEAT-113)', () => {
     expect(screen.getAllByTestId('tasting-card-title').map((title) => title.textContent)).toEqual([
       'Cuvée A — Domaine', 'Cuvée B — Domaine', 'Cuvée C — Domaine',
     ]);
+  });
+
+  // Review of #1076 (I1): a tasting deleted alone from its card leaves the selection.
+  it('FEAT-113: a tasting deleted from its own card in selection mode leaves the selection', async () => {
+    singleDelete.mutateAsync.mockResolvedValue(undefined);
+    bulkDelete.mutateAsync.mockResolvedValue({ deleted: 2, notFound: 0 });
+    render(<TastingsDashboard />);
+    enterSelection();
+    tick('Cuvée A');
+    tick('Cuvée B');
+    tick('Cuvée C');
+
+    const cardA = screen.getAllByTestId('tasting-card-title')[0].closest('[data-selected]') as HTMLElement;
+    fireEvent.click(within(cardA).getByRole('button', { name: 'Supprimer' }));
+    await act(async () => {
+      fireEvent.click(within(screen.getByRole('dialog', { name: 'confirm' })).getByRole('button', { name: 'Supprimer' }));
+    });
+
+    expect(singleDelete.mutateAsync).toHaveBeenCalledWith('a');
+    expect(selectionBar()).toHaveTextContent('2 sélectionnées');
+    fireEvent.click(deleteSelected());
+    expect(screen.getByRole('dialog', { name: 'confirm' })).toHaveTextContent('Supprimer 2 dégustations ?');
+    await act(async () => {
+      fireEvent.click(within(screen.getByRole('dialog', { name: 'confirm' })).getByRole('button', { name: 'Supprimer' }));
+    });
+    expect([...bulkDelete.mutateAsync.mock.calls[0][0]].sort()).toEqual(['b', 'c']);
   });
 });
