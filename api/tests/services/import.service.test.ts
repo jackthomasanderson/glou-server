@@ -91,7 +91,7 @@ vi.mock('../../src/lib/prisma', () => ({
 }));
 
 import { importService } from '../../src/services/import.service';
-import { CSV_IMPORT_ERROR_CODES, csvLineKey, type CsvImportRow } from '../../../shared/import';
+import { CSV_IMPORT_ERROR_CODES, CSV_IMPORT_MAX_COLUMNS, csvLineKey, type CsvImportRow } from '../../../shared/import';
 
 const csv = (text: string) => Buffer.from(text, 'utf-8');
 
@@ -200,7 +200,7 @@ describe('ImportService.previewCsv', () => {
   });
 
   it('returns an empty preview for an empty file', async () => {
-    const file = { missingColumns: [], unrecognizedColumns: [], unrecognizedCount: 0, outOfStockRows: 0 };
+    const file = { missingColumns: [], unrecognizedColumns: [], unrecognizedCount: 0, outOfStockRows: 0, columns: [] };
     expect(importService.previewCsv(csv(''))).toEqual({ valid: [], errors: [], ...file });
     expect(await importService.preview(csv(''))).toEqual({ valid: [], errors: [], lines: [], newCellars: [], ...file });
   });
@@ -984,5 +984,135 @@ describe('exports of other cellar software (#1035)', () => {
   it('gives only reasons the web app translates', () => {
     const { errors } = importService.previewCsv(fixture('glou-fr.csv'));
     for (const error of errors) expect(CSV_IMPORT_ERROR_CODES).toContain(error.reason);
+  });
+});
+
+// FEAT-116 (#1044): the member says what each column of the file holds. The
+// choices are applied by the server to the preview; /confirm writes the rows
+// of that preview, so what is imported is what the preview showed.
+describe('FEAT-116 column choices', () => {
+  const columnsOf = (text: string, choices: Parameters<typeof importService.previewCsv>[1] = []) =>
+    importService.previewCsv(csv(text), choices).columns.map(({ header, field, state }) => [header, field, state]);
+
+  it('FEAT-116-AC4: lists each column with an example value and what it fills, an unknown one ignored', () => {
+    const { columns, missingColumns, valid } = importService.previewCsv(csv('Cuvée perso;Producteur;Catégorie;Prix payé\n;Domaine A;Vin;\nChâteau X;Domaine A;Vin;\n'));
+    expect(columns).toEqual([
+      { index: 0, header: 'Cuvée perso', sample: 'Château X', field: null, state: 'ignored' },
+      { index: 1, header: 'Producteur', sample: 'Domaine A', field: 'producer', state: 'recognized' },
+      { index: 2, header: 'Catégorie', sample: 'Vin', field: 'category', state: 'recognized' },
+      { index: 3, header: 'Prix payé', sample: null, field: null, state: 'ignored' },
+    ]);
+    expect(missingColumns).toEqual(['name']);
+    expect(valid).toEqual([]);
+  });
+
+  it('FEAT-116-AC4: a column chosen for the name fills it, and the rows read', () => {
+    const { columns, missingColumns, errors, valid } = importService.previewCsv(
+      csv('Cuvée perso;Producteur;Catégorie\nChâteau X;Domaine A;Vin\nChâteau Y;Domaine B;Bulles\n'),
+      [{ column: 0, field: 'name' }],
+    );
+    expect(columns[0]).toMatchObject({ header: 'Cuvée perso', field: 'name', state: 'chosen' });
+    expect(missingColumns).toEqual([]);
+    expect(errors).toEqual([]);
+    expect(valid).toEqual([
+      { name: 'Château X', producer: 'Domaine A', category: 'wine' },
+      { name: 'Château Y', producer: 'Domaine B', category: 'sparkling' },
+    ]);
+  });
+
+  it('FEAT-116-AC5: an information chosen for a second column leaves the first one ignored, and is read there', () => {
+    const text = "Nom;Producteur;Catégorie;Prix d'achat;Prix payé\nA;P;Vin;10;12\n";
+    expect(columnsOf(text, [{ column: 4, field: 'purchasePrice' }]).slice(3)).toEqual([
+      ["Prix d'achat", null, 'ignored'],
+      ['Prix payé', 'purchasePrice', 'chosen'],
+    ]);
+    expect(importService.previewCsv(csv(text), [{ column: 4, field: 'purchasePrice' }]).valid).toEqual([
+      { name: 'A', producer: 'P', category: 'wine', purchasePrice: 12 },
+    ]);
+  });
+
+  it('FEAT-116-AC5: the import confirmed writes the price of the column chosen last', async () => {
+    const { valid } = importService.previewCsv(csv("Nom;Producteur;Catégorie;Prix d'achat;Prix payé\nA;P;Vin;10;12\n"), [{ column: 4, field: 'purchasePrice' }]);
+    await importService.confirmImport('u1', valid, 'cellar-1');
+    expect(db.units.map((unit) => unit.purchasePrice)).toEqual([12]);
+  });
+
+  it('FEAT-116-AC4: the import confirmed names its wines from the column chosen for the name', async () => {
+    const { valid } = importService.previewCsv(csv('Cuvée perso;Producteur;Catégorie\nChâteau X;Domaine A;Vin\n'), [{ column: 0, field: 'name' }]);
+    await importService.confirmImport('u1', valid, null);
+    expect(db.products.map((family) => family.name)).toEqual(['Château X']);
+  });
+
+  it('FEAT-116: a recognized column set to "Ignorée" is no longer read', () => {
+    const text = "Nom;Producteur;Catégorie;Prix d'achat\nA;P;Vin;10\n";
+    const { valid, columns } = importService.previewCsv(csv(text), [{ column: 3, field: null }]);
+    expect(valid).toEqual([{ name: 'A', producer: 'P', category: 'wine' }]);
+    expect(columns[3]).toMatchObject({ field: null, state: 'ignored' });
+  });
+
+  it('FEAT-116: a required information left without a column says which one, and reads no row', () => {
+    const { valid, errors, missingColumns } = importService.previewCsv(csv('Nom;Producteur;Catégorie\nA;P;Vin\n'), [{ column: 1, field: 'notes' }]);
+    expect(missingColumns).toEqual(['producer']);
+    expect(errors).toEqual([{ row: 1, reason: 'MISSING_COLUMNS' }]);
+    expect(valid).toEqual([]);
+  });
+
+  it('FEAT-116: an information taken from a column another software\'s name fed drops the fallbacks too', () => {
+    // CellarTracker: "Type" feeds the category when "Category" says nothing.
+    const text = 'iWine,Wine,Producer,Category,Type,Genre\n1,A,P,,Red,Vin\n';
+    expect(columnsOf(text)).toEqual([
+      ['iWine', null, 'ignored'], ['Wine', 'name', 'recognized'], ['Producer', 'producer', 'recognized'],
+      ['Category', 'category', 'recognized'], ['Type', 'category', 'recognized'], ['Genre', null, 'ignored'],
+    ]);
+    const chosen = importService.previewCsv(csv(text), [{ column: 5, field: 'category' }]);
+    expect(chosen.columns.map(({ field }) => field)).toEqual([null, 'name', 'producer', null, null, 'category']);
+    expect(chosen.valid).toEqual([{ name: 'A', producer: 'P', category: 'wine' }]);
+    expect(chosen.unrecognizedColumns).toEqual(['iWine', 'Category', 'Type']);
+  });
+
+  it('FEAT-116: two columns of the same name are told apart by their position', () => {
+    const { valid } = importService.previewCsv(csv('Nom;Producteur;Catégorie;Prix;Prix\nA;P;Vin;10;12\n'), [{ column: 4, field: 'purchasePrice' }]);
+    expect(valid).toEqual([{ name: 'A', producer: 'P', category: 'wine', purchasePrice: 12 }]);
+  });
+
+  it('FEAT-116: a column set back to "Ignorée" gives the column it displaced its information again', () => {
+    const text = "Nom;Producteur;Catégorie;Prix d'achat;Prix payé\nA;P;Vin;10;12\n";
+    const back = importService.previewCsv(csv(text), [{ column: 4, field: null }]);
+    expect(back.columns.slice(3).map(({ field, state }) => [field, state])).toEqual([['purchasePrice', 'recognized'], [null, 'ignored']]);
+    expect(back.valid).toEqual([{ name: 'A', producer: 'P', category: 'wine', purchasePrice: 10 }]);
+  });
+
+  it('FEAT-116: refuses a header of more columns than any real export, without describing them', () => {
+    const wide = (count: number) => `Nom;Producteur;Catégorie${';x'.repeat(count - 3)}\nA;P;Vin\n`;
+    expect(importService.previewCsv(csv(wide(CSV_IMPORT_MAX_COLUMNS))).columns).toHaveLength(CSV_IMPORT_MAX_COLUMNS);
+    expect(importService.previewCsv(csv(wide(CSV_IMPORT_MAX_COLUMNS + 1)))).toEqual({
+      valid: [], errors: [{ row: 1, reason: 'TOO_MANY_COLUMNS' }], missingColumns: [], unrecognizedColumns: [], unrecognizedCount: 0,
+      outOfStockRows: 0, columns: [],
+    });
+    // 16 000 empty columns in 32 KB: the answer stays small.
+    const refused = importService.previewCsv(csv('x,'.repeat(16_000)));
+    expect(JSON.stringify(refused).length).toBeLessThan(500);
+  });
+
+  it('FEAT-116: refuses a column the file does not have', () => {
+    expect(() => importService.previewCsv(csv('Nom;Producteur;Catégorie\nA;P;Vin\n'), [{ column: 3, field: 'notes' }]))
+      .toThrow(expect.objectContaining({ status: 400, code: 'UNKNOWN_COLUMN' }));
+  });
+
+  it('FEAT-116: without choices, the preview reads the file exactly as before', () => {
+    const fixture = readFileSync(join(__dirname, '../fixtures/import/cellartracker.csv'));
+    const { columns: _columns, ...withoutChoices } = importService.previewCsv(fixture);
+    const { columns: __columns, ...withNoChoice } = importService.previewCsv(fixture, []);
+    expect(withNoChoice).toEqual(withoutChoices);
+    expect(withoutChoices.errors).toEqual([]);
+    expect(withoutChoices.valid).toHaveLength(4);
+  });
+
+  it('FEAT-116: echoes a long header or example cut to 100 characters, and lists the columns of an empty file', () => {
+    const long = 'x'.repeat(150);
+    const [column] = importService.previewCsv(csv(`${long}\n${long}\n`)).columns;
+    expect(column.header).toHaveLength(100);
+    expect(column.sample).toHaveLength(100);
+    expect(importService.previewCsv(csv('Nom;Producteur;Catégorie\n')).columns.map(({ field }) => field)).toEqual(['name', 'producer', 'category']);
   });
 });

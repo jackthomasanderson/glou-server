@@ -2589,7 +2589,12 @@
       "confirmError": "The import failed: try again. Bottles already in stock will not be imported a second time.",
       "uploadErrors": {
         "FILE_TOO_LARGE": "This file is too large to upload (2 MB at most). Split it into several smaller files.",
-        "INVALID_FILE_TYPE": "This file is not a CSV. Save it as \"CSV UTF-8\" and try again."
+        "INVALID_FILE_TYPE": "This file is not a CSV. Save it as \"CSV UTF-8\" and try again.",
+        "INVALID_COLUMN_CHOICES": "The column choices could not be read. Choose the file again, then try again.",
+        "UNKNOWN_FIELD": "This information cannot be imported. Pick another one from the list.",
+        "DUPLICATE_FIELD": "This information is already read from another column. An information comes from one column at a time.",
+        "UNKNOWN_COLUMN": "This column is no longer in the file. Choose the file again, then try again.",
+        "DUPLICATE_COLUMN": "This column was given two choices at once. Choose the file again, then try again."
       },
       "rowQuantity_one": "{{count}} bottle",
       "rowQuantity_other": "{{count}} bottles",
@@ -2631,6 +2636,7 @@
         "REGION_TOO_LONG": "Region exceeds 200 characters",
         "MISSING_COLUMNS_one": "Required column missing: {{columns}}. No row was read.",
         "MISSING_COLUMNS_other": "Required columns missing: {{columns}}. No row was read.",
+        "TOO_MANY_COLUMNS": "This file has more than {{max}} columns: it is not a cellar export the import knows. Remove the columns you don't need in your spreadsheet, then try again.",
         "INVALID_ROW": "Invalid row",
         "UNRECOGNIZED_COLUMNS": "Unrecognised header: none of the expected columns (name, producer, category, vintage…) were found",
         "INVALID_ENCODING": "This file isn't saved as UTF-8: accented characters were lost. In Excel, use \"File → Save As\" and pick \"CSV UTF-8 (Comma delimited)\", then try again.",
@@ -2648,7 +2654,42 @@
         "LOCATION_TOO_LONG": "Location exceeds 200 characters",
         "INVALID_ESTIMATED_VALUE": "Invalid estimated value",
         "INVALID_NEEDS_REVIEW": "Invalid \"to check\" value (yes or no)"
-      }
+      },
+      "columns": {
+        "title": "Columns of the file",
+        "noneRecognized": "Glou did not recognise any column. Choose what each one holds.",
+        "allRequired": "Name, producer and category are filled in",
+        "requiredFrom": "{{field}}: “{{header}}”",
+        "missing": {
+          "name": "No column gives the name.",
+          "producer": "No column gives the producer.",
+          "category": "No column gives the category."
+        },
+        "confirmMissing": {
+          "name": "Match a column to the name to continue.",
+          "producer": "Match a column to the producer to continue.",
+          "category": "Match a column to the category to continue."
+        },
+        "confirmUpdating": "Working out the preview.",
+        "updating": "Updating…",
+        "example": "Example: {{value}}",
+        "empty": "(empty)",
+        "nth": "{{header}} (column {{position}})",
+        "ignored": "Ignored",
+        "states": {
+          "recognized": "Recognised",
+          "chosen": "Chosen",
+          "ignored": "Ignored"
+        },
+        "takenBy": "from “{{header}}”",
+        "selectLabel": "Information in the column “{{header}}”, example “{{sample}}”, {{state}}",
+        "selectLabelEmpty": "Information in the column “{{header}}”, no example, {{state}}",
+        "moved_one": "{{field}} now comes from “{{header}}”; {{displaced}} is ignored.",
+        "moved_other": "{{field}} now comes from “{{header}}”; {{displaced}} are ignored.",
+        "quoted": "“{{header}}”"
+      },
+      "confirmUnits": "Import {{what}}",
+      "confirmBoth": "Import {{bottles}} and {{cigars}}"
     },
     "summary": {
       "title": "All set!",
@@ -3540,5 +3581,13 @@
       "removed": "Removed"
     },
     "onlyAttention": "Only points of attention, shown above."
+  },
+  "importFile": {
+    "button": "Import a file",
+    "offline": "Importing needs the network",
+    "moreActions": "More actions",
+    "emptyHint": "Coming from another app? Import your CellarTracker, Vivino or spreadsheet export.",
+    "emptyHintCigars": "Import your file, for example from a spreadsheet.",
+    "emptyHintCellars": "Your file can name your cellars: Glou creates them when importing."
   }
 }

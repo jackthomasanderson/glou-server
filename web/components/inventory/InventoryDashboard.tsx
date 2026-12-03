@@ -45,6 +45,7 @@ import { InventoryBanners } from './InventoryBanners';
 import { TrashWineDialog } from './TrashWineDialog';
 import { ViewToggle } from '@/components/ui/ViewToggle';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { EmptyStateImportActions } from '@/components/import/ImportFileEntries';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { useViewMode } from '@/hooks/useViewMode';
 import { usePageSize } from '@/hooks/usePageSize';
@@ -65,6 +66,13 @@ type UIMode = 'idle' | 'creating' | 'editing';
 interface InventoryDashboardProps {
   t: (key: string, options?: Record<string, unknown>) => string;
   lockedCategories?: string[];
+  /** FEAT-116: opens the file import (the empty page's « Importer un fichier »). */
+  onImport?: () => void;
+  /**
+   * FEAT-116 (ux-ui.md §3.0): whether the page shows its empty state, whose
+   * buttons are then the page's only ones — the header carries none.
+   */
+  onEmptyChange?: (empty: boolean) => void;
 }
 
 // Detect mobile via useSyncExternalStore (React's own replacement for the
@@ -82,7 +90,7 @@ function getIsMobileServerSnapshot() {
   return false;
 }
 
-export function InventoryDashboard({ t, lockedCategories }: InventoryDashboardProps) {
+export function InventoryDashboard({ t, lockedCategories, onImport, onEmptyChange }: InventoryDashboardProps) {
   const { i18n } = useTranslation();
   // #471: the list shows wines (families); the flat bottles still back the
   // drawer, the edit form, QR codes, duplicates and bulk actions until their lots.
@@ -367,6 +375,14 @@ export function InventoryDashboard({ t, lockedCategories }: InventoryDashboardPr
   // for these filters", whose "Reset filters" would drop the collection. Not
   // said when the list is cut: the collection's wines may be the ones missing.
   const collectionState = productsTruncated ? null : collectionStateOfList;
+  // #503: an empty category page, or an empty bottles or cigars page (no filter on): its own empty state.
+  const emptyCategory = Boolean(products && navCategory && CATEGORY_TITLES[navCategory] && filteredItems.length === 0 && !hasActiveFilters && !collectionState);
+  const emptyInventory = Boolean(products && baseItems.length === 0 && !hasActiveFilters);
+  const emptyPage = products ? emptyCategory || emptyInventory : null;
+  useEffect(() => {
+    if (emptyPage !== null) onEmptyChange?.(emptyPage);
+  }, [emptyPage, onEmptyChange]);
+  const importHint = t(isCigarPage ? 'importFile.emptyHintCigars' : 'importFile.emptyHint');
 
   // Shared prop bag for the desktop sidebar + mobile collapsible renderings
   // of the filter panel — both are the same InventoryFilterBar with a
@@ -577,31 +593,37 @@ export function InventoryDashboard({ t, lockedCategories }: InventoryDashboardPr
                   a blank zone. */}
               {/* #503: `?category=` is the page, not a filter: an empty category
                   page gets its own empty state (Add, and a way to all bottles). */}
-              {products && navCategory && CATEGORY_TITLES[navCategory] && filteredItems.length === 0 && !hasActiveFilters && !collectionState ? (
+              {emptyCategory && navCategory ? (
                 <EmptyState
                   bordered
                   title={t(`inventory.noCategory_${navCategory}`)}
                   description={t(`inventory.noCategory_${navCategory}Desc`)}
                   action={
-                    <div className="flex flex-wrap justify-center gap-2">
-                      <Button color="primary" startContent={<Plus size={16} />} onPress={() => setMode('creating')}>
-                        {t('inventory.add')}
-                      </Button>
+                    // FEAT-116 (ux-ui.md §9.3): « Importer un fichier » next to « Ajouter ».
+                    <EmptyStateImportActions
+                      createLabel={t('inventory.add')}
+                      onCreate={() => setMode('creating')}
+                      onImport={() => onImport?.()}
+                      hint={importHint}
+                    >
                       <Button variant="light" color="primary" data-testid="see-all-bottles" onPress={() => router.push('/bottles')}>
                         {t('inventory.seeAllBottles')}
                       </Button>
-                    </div>
+                    </EmptyStateImportActions>
                   }
                 />
-              ) : products && baseItems.length === 0 && !hasActiveFilters ? (
+              ) : emptyInventory ? (
                 <EmptyState
                   bordered
                   title={t('inventory.noBottles', emptyCtx)}
                   description={t('inventory.noBottlesDesc', emptyCtx)}
                   action={
-                    <Button color="primary" startContent={<Plus size={16} />} onPress={() => setMode('creating')}>
-                      {t('inventory.add')}
-                    </Button>
+                    <EmptyStateImportActions
+                      createLabel={t('inventory.add')}
+                      onCreate={() => setMode('creating')}
+                      onImport={() => onImport?.()}
+                      hint={importHint}
+                    />
                   }
                 />
               ) : collectionState ? (

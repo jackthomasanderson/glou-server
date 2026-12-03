@@ -2591,7 +2591,12 @@
       "confirmError": "L'import a échoué : réessayez. Les bouteilles déjà en stock ne seront pas importées une seconde fois.",
       "uploadErrors": {
         "FILE_TOO_LARGE": "Ce fichier est trop volumineux pour être envoyé (2 Mo au maximum). Scindez-le en plusieurs fichiers plus petits.",
-        "INVALID_FILE_TYPE": "Ce fichier n'est pas un CSV. Enregistrez-le au format « CSV UTF-8 » puis réessayez."
+        "INVALID_FILE_TYPE": "Ce fichier n'est pas un CSV. Enregistrez-le au format « CSV UTF-8 » puis réessayez.",
+        "INVALID_COLUMN_CHOICES": "Le choix des colonnes n'a pas pu être lu. Choisissez de nouveau le fichier, puis réessayez.",
+        "UNKNOWN_FIELD": "Cette information ne peut pas être importée. Choisissez-en une autre dans la liste.",
+        "DUPLICATE_FIELD": "Cette information est déjà lue dans une autre colonne. Une information ne vient que d'une colonne à la fois.",
+        "UNKNOWN_COLUMN": "Cette colonne n'existe plus dans le fichier. Choisissez de nouveau le fichier, puis réessayez.",
+        "DUPLICATE_COLUMN": "Cette colonne a reçu deux choix à la fois. Choisissez de nouveau le fichier, puis réessayez."
       },
       "rowQuantity_one": "{{count}} bouteille",
       "rowQuantity_other": "{{count}} bouteilles",
@@ -2633,6 +2638,7 @@
         "REGION_TOO_LONG": "La région dépasse 200 caractères",
         "MISSING_COLUMNS_one": "Colonne obligatoire absente : {{columns}}. Aucune ligne n'a été lue.",
         "MISSING_COLUMNS_other": "Colonnes obligatoires absentes : {{columns}}. Aucune ligne n'a été lue.",
+        "TOO_MANY_COLUMNS": "Ce fichier a plus de {{max}} colonnes : ce n'est pas un export de cave reconnu. Supprimez les colonnes inutiles dans votre tableur, puis réessayez.",
         "INVALID_ROW": "Ligne invalide",
         "UNRECOGNIZED_COLUMNS": "En-tête non reconnu : aucune colonne attendue (nom, producteur, catégorie, millésime…) n'a été trouvée",
         "INVALID_ENCODING": "Ce fichier n'est pas enregistré en UTF-8 : les caractères accentués ont été perdus. Dans Excel, utilisez « Fichier → Enregistrer sous » et choisissez « CSV UTF-8 (délimité par des virgules) », puis réessayez.",
@@ -2650,7 +2656,42 @@
         "LOCATION_TOO_LONG": "L'emplacement dépasse 200 caractères",
         "INVALID_ESTIMATED_VALUE": "Valeur estimée invalide",
         "INVALID_NEEDS_REVIEW": "Valeur « à vérifier » invalide (oui ou non)"
-      }
+      },
+      "columns": {
+        "title": "Colonnes du fichier",
+        "noneRecognized": "Glou n'a reconnu aucune colonne. Choisissez ce que contient chacune.",
+        "allRequired": "Nom, producteur et catégorie sont renseignés",
+        "requiredFrom": "{{field}} : « {{header}} »",
+        "missing": {
+          "name": "Il manque une colonne pour le nom.",
+          "producer": "Il manque une colonne pour le producteur.",
+          "category": "Il manque une colonne pour la catégorie."
+        },
+        "confirmMissing": {
+          "name": "Associez une colonne au nom pour continuer.",
+          "producer": "Associez une colonne au producteur pour continuer.",
+          "category": "Associez une colonne à la catégorie pour continuer."
+        },
+        "confirmUpdating": "Calcul de l'aperçu en cours.",
+        "updating": "Mise à jour…",
+        "example": "Exemple : {{value}}",
+        "empty": "(vide)",
+        "nth": "{{header}} (colonne {{position}})",
+        "ignored": "Ignorée",
+        "states": {
+          "recognized": "Reconnue",
+          "chosen": "Choisie",
+          "ignored": "Ignorée"
+        },
+        "takenBy": "vient de « {{header}} »",
+        "selectLabel": "Information de la colonne « {{header}} », exemple « {{sample}} », {{state}}",
+        "selectLabelEmpty": "Information de la colonne « {{header}} », sans exemple, {{state}}",
+        "moved_one": "{{field}} vient maintenant de « {{header}} » ; {{displaced}} est ignorée.",
+        "moved_other": "{{field}} vient maintenant de « {{header}} » ; {{displaced}} sont ignorées.",
+        "quoted": "« {{header}} »"
+      },
+      "confirmUnits": "Importer {{what}}",
+      "confirmBoth": "Importer {{bottles}} et {{cigars}}"
     },
     "summary": {
       "title": "Tout est prêt !",
@@ -3542,5 +3583,13 @@
       "removed": "Retiré"
     },
     "onlyAttention": "Seulement des points d'attention, affichés plus haut."
+  },
+  "importFile": {
+    "button": "Importer un fichier",
+    "offline": "L'import a besoin du réseau",
+    "moreActions": "Plus d'actions",
+    "emptyHint": "Vous venez d'une autre application ? Importez l'export de CellarTracker, de Vivino ou d'un tableur.",
+    "emptyHintCigars": "Importez votre fichier, par exemple depuis un tableur.",
+    "emptyHintCellars": "Votre fichier peut nommer vos caves : Glou les crée à l'import."
   }
 }

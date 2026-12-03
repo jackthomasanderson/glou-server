@@ -14,7 +14,7 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-const FILE = { missingColumns: [], unrecognizedColumns: [], unrecognizedCount: 0, outOfStockRows: 0 };
+const FILE = { missingColumns: [], unrecognizedColumns: [], unrecognizedCount: 0, outOfStockRows: 0, columns: [] };
 let previewResult: CsvImportPreview = { valid: [], errors: [], lines: [], newCellars: [], ...FILE };
 let previewError: Error | null = null;
 const confirmMutate = vi.fn();
@@ -29,6 +29,10 @@ vi.mock('@/hooks/useImport', () => ({
   }),
   useCsvConfirm: () => ({ mutate: confirmMutate, isPending: false }),
 }));
+
+// FEAT-116 (ux-ui.md §10.12.2): offline, the preview stays and "Import" is unavailable.
+const network = vi.hoisted(() => ({ offline: false }));
+vi.mock('@/components/offline/OfflineBlockedButton', () => ({ useOfflineBlocked: () => network.offline }));
 
 import { CsvImportStep } from '../steps/CsvImportStep';
 import { groupCsvRows } from '@shared/import';
@@ -53,11 +57,14 @@ function pickFile(rows: CsvImportRow[], options: { inStock?: Record<string, numb
   return { lines, onImported };
 }
 
-const confirmButton = () => screen.getByRole('button', { name: 'onboarding.csv.confirmButton' });
+const confirmButton = () => screen.getByTestId('csv-import-confirm');
+/** FEAT-116: an unavailable "Import" stays reachable with the keyboard, said unavailable rather than disabled. */
+const isUnavailable = (button: HTMLElement) => button.getAttribute('aria-disabled') === 'true';
 
 beforeEach(() => {
   vi.clearAllMocks();
   previewError = null;
+  network.offline = false;
 });
 
 describe('CsvImportStep preview (FEAT-99)', () => {
@@ -69,7 +76,7 @@ describe('CsvImportStep preview (FEAT-99)', () => {
     expect(screen.getByText('onboarding.csv.rowQuantity|6')).toBeInTheDocument();
     expect(screen.getByText('onboarding.csv.mergedRows|2')).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(11);
-    expect(confirmButton()).not.toBeDisabled();
+    expect(isUnavailable(confirmButton())).toBe(false);
   });
 
   it('counts cigars apart: 3 boxes of 25', () => {
@@ -84,14 +91,14 @@ describe('CsvImportStep preview (FEAT-99)', () => {
     pickFile(Array.from({ length: 500 }, (_, i) => wine(`Wine ${i}`, { quantity: 12 })));
 
     expect(screen.queryByText(/onboarding\.csv\.tooManyRows/)).toBeNull();
-    expect(confirmButton()).not.toBeDisabled();
+    expect(isUnavailable(confirmButton())).toBe(false);
   });
 
   it('refuses 501 rows and says so, instead of importing part of the file', () => {
     pickFile(Array.from({ length: 501 }, (_, i) => wine(`Wine ${i}`)));
 
     expect(screen.getByText('onboarding.csv.tooManyRows|501|500')).toBeInTheDocument();
-    expect(confirmButton()).toBeDisabled();
+    expect(isUnavailable(confirmButton())).toBe(true);
     fireEvent.click(confirmButton());
     expect(confirmMutate).not.toHaveBeenCalled();
   });
@@ -116,7 +123,7 @@ describe('CsvImportStep preview (FEAT-99)', () => {
     pickFile([wine('Talbot', { quantity: 600 }), wine('Talbot', { quantity: 600 })]);
 
     expect(screen.getByText('onboarding.csv.lineTooLarge|1200|1000')).toBeInTheDocument();
-    expect(confirmButton()).toBeDisabled();
+    expect(isUnavailable(confirmButton())).toBe(true);
   });
 });
 
@@ -172,11 +179,11 @@ describe('CsvImportStep counters (#1035)', () => {
     expect(screen.queryByText('onboarding.csv.rowQuantity|7')).toBeNull();
     expect(screen.getByText('onboarding.csv.skippedRows|2')).toBeInTheDocument();
     expect(screen.getByText('onboarding.csv.nothingToAdd')).toBeInTheDocument();
-    expect(confirmButton()).toBeDisabled();
+    expect(isUnavailable(confirmButton())).toBe(true);
 
     fireEvent.click(screen.getByRole('radio', { name: 'onboarding.csv.addBottles|1' }));
     expect(screen.queryByText('onboarding.csv.nothingToAdd')).toBeNull();
-    expect(confirmButton()).not.toBeDisabled();
+    expect(isUnavailable(confirmButton())).toBe(false);
   });
 });
 
@@ -210,7 +217,7 @@ describe('CsvImportStep refused rows and columns (#1035)', () => {
     expect(screen.queryByText(/onboarding\.csv\.errorReason/)).toBeNull();
     // The header line is not a row: no "1 row with errors".
     expect(screen.queryByText(/onboarding\.csv\.errorRows/)).toBeNull();
-    expect(confirmButton()).toBeDisabled();
+    expect(isUnavailable(confirmButton())).toBe(true);
   });
 
   it('says once that the header was not understood, as a message about the file, not a row', () => {

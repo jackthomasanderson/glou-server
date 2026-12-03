@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import { ZodError } from 'zod';
 import { authMiddleware, getClientIp } from '../middleware/auth.middleware';
 import { csvUpload } from '../middleware/upload.middleware';
-import { confirmCsvImportSchema } from '../schemas/import.schema';
+import { confirmCsvImportSchema, parseColumnChoices } from '../schemas/import.schema';
 import { importService } from '../services/import.service';
 import { auditLog } from '../services/audit.service';
 import { prisma } from '../lib/prisma';
@@ -16,19 +16,22 @@ router.use(authMiddleware);
 // ─── POST /api/import/csv/preview ────────────────────────────────────────────
 // Parses + validates the uploaded CSV, returns valid/invalid rows and the
 // lines they make, read against the cellar (#471, FEAT-99). Never writes.
+// FEAT-116: an optional `choices` field (JSON) says what columns the member
+// changed; /confirm then receives the rows of this very preview.
 
 router.post('/csv/preview', csvUpload.single('file'), async (req: Request, res: Response): Promise<void> => {
   if (!req.file) {
     res.status(400).json({ error: 'NO_FILE_UPLOADED' });
     return;
   }
-  const result = await importService.preview(req.file.buffer);
+  const choices = parseColumnChoices((req.body as Record<string, unknown> | undefined)?.choices);
+  const result = await importService.preview(req.file.buffer, choices);
   void auditLog({
     userId: req.userId,
     ip: getClientIp(req),
     action: 'IMPORT_CSV',
     status: 'success',
-    details: { stage: 'preview', validCount: result.valid.length, errorCount: result.errors.length, lineCount: result.lines.length },
+    details: { stage: 'preview', validCount: result.valid.length, errorCount: result.errors.length, lineCount: result.lines.length, chosenColumns: choices.length },
   });
   res.json({ data: result });
 });

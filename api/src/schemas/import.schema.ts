@@ -2,7 +2,11 @@ import { z } from 'zod';
 import { CATEGORY_VALUES, categorySchema, normalizeToken, toCategory } from '../lib/category';
 import { manufactureYearSchema, vintageSchema } from '../lib/years';
 import { MAX_COPIES } from './stock.schema';
-import { CSV_IMPORT_MAX_ROWS, CSV_LIST_SEPARATOR, CSV_SINGLE_CIGARS, groupCsvRows } from '../../../shared/import';
+import {
+  CSV_IMPORT_FIELDS, CSV_IMPORT_MAX_COLUMNS, CSV_IMPORT_MAX_ROWS, CSV_LIST_SEPARATOR, CSV_SINGLE_CIGARS, groupCsvRows,
+  type CsvColumnChoice, type CsvColumnChoiceErrorCode, type CsvImportField,
+} from '../../../shared/import';
+import { AppError } from '../lib/errors';
 import { SPARKLING_TYPES, SUGAR_LEVELS, WINE_COLORS } from '../../../shared/inventory';
 
 // ─── FEAT-56: CSV Import (Onboarding Setup Wizard) ───────────────────────────
@@ -356,3 +360,40 @@ export const confirmCsvImportSchema = z.object({
 });
 
 export type ConfirmCsvImportInput = z.infer<typeof confirmCsvImportSchema>;
+
+/** FEAT-116: one choice at most per column a file may have. */
+const MAX_COLUMN_CHOICES = CSV_IMPORT_MAX_COLUMNS;
+
+const columnChoicesSchema = z
+  .array(z.object({ column: z.number().int().min(0), field: z.string().nullable() }).strict(), { error: 'INVALID_COLUMN_CHOICES' })
+  .max(MAX_COLUMN_CHOICES, 'INVALID_COLUMN_CHOICES');
+
+/**
+ * FEAT-116: the column choices sent with the file to /preview (a JSON text
+ * field of the upload; absent = none). Refused with the code of what is
+ * wrong: not a list of choices, an information the import does not read,
+ * an information chosen for two columns, a column chosen twice. Whether
+ * the file has the column is the importer's to say, once it read the header.
+ */
+export function parseColumnChoices(raw: unknown): CsvColumnChoice[] {
+  if (raw === undefined || raw === '') return [];
+  const fail = (code: CsvColumnChoiceErrorCode): never => { throw new AppError(400, code); };
+  let json: unknown;
+  try {
+    json = typeof raw === 'string' ? JSON.parse(raw) : fail('INVALID_COLUMN_CHOICES');
+  } catch {
+    return fail('INVALID_COLUMN_CHOICES');
+  }
+  const parsed = columnChoicesSchema.safeParse(json);
+  if (!parsed.success) return fail('INVALID_COLUMN_CHOICES');
+  const fields = new Set<string>();
+  const columns = new Set<number>();
+  return parsed.data.map(({ column, field }) => {
+    if (field !== null && !(CSV_IMPORT_FIELDS as readonly string[]).includes(field)) fail('UNKNOWN_FIELD');
+    if (field !== null && fields.has(field)) fail('DUPLICATE_FIELD');
+    if (columns.has(column)) fail('DUPLICATE_COLUMN');
+    if (field !== null) fields.add(field);
+    columns.add(column);
+    return { column, field: field as CsvImportField | null };
+  });
+}

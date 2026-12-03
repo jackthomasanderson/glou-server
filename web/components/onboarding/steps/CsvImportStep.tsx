@@ -1,17 +1,20 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Button, Chip, Radio, RadioGroup } from '@heroui/react';
 import { CheckCircle2, Cigarette, Package, SkipForward, Upload, Warehouse, XCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { CSV_IMPORT_MAX_COPIES, CSV_IMPORT_MAX_ROWS } from '@shared/import';
+import { CSV_COLUMN_CHOICE_ERROR_CODES, CSV_IMPORT_MAX_COLUMNS, CSV_IMPORT_MAX_COPIES, CSV_IMPORT_MAX_ROWS } from '@shared/import';
 import { useCsvConfirm, useCsvPreview } from '@/hooks/useImport';
-import { CsvImportError, CsvImportLine, CsvImportResult, CsvImportRow } from '@/lib/import/types';
+import { CsvColumnChoice, CsvImportColumn, CsvImportError, CsvImportField, CsvImportLine, CsvImportPreview, CsvImportResult, CsvImportRow } from '@/lib/import/types';
+import { chooseColumn, displacedHeaders, requiredSources } from '@/lib/import/columns';
+import { CsvColumnMapping, type ColumnMove } from '@/components/import/CsvColumnMapping';
+import { useOfflineBlocked } from '@/components/offline/OfflineBlockedButton';
 
 /** #1035: reasons about the whole file (row 1, the header line), not about one row. */
-const FILE_ERRORS = new Set(['INVALID_ENCODING', 'UNRECOGNIZED_COLUMNS', 'MISSING_COLUMNS']);
+const FILE_ERRORS = new Set(['INVALID_ENCODING', 'UNRECOGNIZED_COLUMNS', 'MISSING_COLUMNS', 'TOO_MANY_COLUMNS']);
 
-/** Refusals of the uploaded file that get their own explanation (FEAT-91, #641). */
-const EXPLAINED_UPLOAD_ERRORS = new Set(['FILE_TOO_LARGE', 'INVALID_FILE_TYPE']);
+/** Refusals of the uploaded file that get their own explanation (FEAT-91, #641), and of the column choices sent with it (FEAT-116). */
+const EXPLAINED_UPLOAD_ERRORS = new Set<string>(['FILE_TOO_LARGE', 'INVALID_FILE_TYPE', ...CSV_COLUMN_CHOICE_ERROR_CODES]);
 
 interface CsvImportStepProps {
   cellarId: string | null;
@@ -41,6 +44,15 @@ export function CsvImportStep({ cellarId, onImported, onBack, backLabel }: CsvIm
   const preview = useCsvPreview();
   const confirm = useCsvConfirm();
   const [fileName, setFileName] = useState<string | null>(null);
+  // FEAT-116: the file stays at hand, to be read again with each change of column.
+  const [file, setFile] = useState<File | null>(null);
+  const [choices, setChoices] = useState<CsvColumnChoice[]>([]);
+  const [columns, setColumns] = useState<CsvImportColumn[]>([]);
+  const [move, setMove] = useState<ColumnMove | null>(null);
+  /** Only the answer to the last request is shown: an older one arriving late is dropped. */
+  const latest = useRef(0);
+  const offline = useOfflineBlocked();
+  const reasonId = useId();
   const [rows, setRows] = useState<CsvImportRow[]>([]);
   const [lines, setLines] = useState<CsvImportLine[]>([]);
   const [errors, setErrors] = useState<CsvImportError[]>([]);
@@ -70,7 +82,12 @@ export function CsvImportStep({ cellarId, onImported, onBack, backLabel }: CsvIm
   ).values()];
 
   const reset = () => {
+    latest.current += 1;
     setFileName(null);
+    setFile(null);
+    setChoices([]);
+    setColumns([]);
+    setMove(null);
     setRows([]);
     setLines([]);
     setErrors([]);
@@ -82,11 +99,16 @@ export function CsvImportStep({ cellarId, onImported, onBack, backLabel }: CsvIm
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const handleFile = (file: File) => {
-    setFileName(file.name);
-    setAdded(new Set());
-    preview.mutate(file, {
+  /**
+   * Reads `picked` with the column choices `next`; `then` runs on the answer,
+   * if it is still the last one asked. On a refusal, `failed` keeps what was
+   * shown (a change of column); without it, the preview is emptied (a new file).
+   */
+  const read = (picked: File, next: CsvColumnChoice[], then?: (data: CsvImportPreview) => void, failed?: () => void) => {
+    const request = ++latest.current;
+    preview.mutate({ file: picked, choices: next }, {
       onSuccess: (data) => {
+        if (request !== latest.current) return;
         setRows(data.valid);
         setLines(data.lines);
         setErrors(data.errors);
@@ -94,10 +116,46 @@ export function CsvImportStep({ cellarId, onImported, onBack, backLabel }: CsvIm
         setUnrecognizedColumns(data.unrecognizedColumns ?? []);
         setUnrecognizedCount(data.unrecognizedCount ?? data.unrecognizedColumns?.length ?? 0);
         setOutOfStockRows(data.outOfStockRows ?? 0);
+        setColumns(data.columns ?? []);
+        then?.(data);
       },
       onError: () => {
+        if (request !== latest.current) return;
+        if (failed) {
+          failed();
+          return;
+        }
         setRows([]); setLines([]); setErrors([]); setMissingColumns([]); setUnrecognizedColumns([]); setUnrecognizedCount(0); setOutOfStockRows(0);
+        setColumns([]);
       },
+    });
+  };
+
+  const handleFile = (picked: File) => {
+    setFileName(picked.name);
+    setFile(picked);
+    setChoices([]);
+    setMove(null);
+    setAdded(new Set());
+    read(picked, []);
+  };
+
+  /** FEAT-116: the member says what a column holds; the server reads the file again with it. */
+  const handleChoose = (column: number, field: CsvImportField | null) => {
+    if (!file) return;
+    const next = chooseColumn(choices, column, field);
+    const before = columns;
+    const previous = choices;
+    const previousAdded = added;
+    setChoices(next);
+    setMove(null);
+    setAdded(new Set());
+    read(file, next, (data) => {
+      if (field) setMove({ field, column, displaced: displacedHeaders(before, data.columns ?? [], field, column) });
+    }, () => {
+      // The preview shown is still that of the choices before: they are restored with it.
+      setChoices(previous);
+      setAdded(previousAdded);
     });
   };
 
@@ -116,7 +174,7 @@ export function CsvImportStep({ cellarId, onImported, onBack, backLabel }: CsvIm
       count: missingColumns.length,
       columns: missingColumns.map((column) => t(`onboarding.csv.requiredColumns.${column}`)).join(', '),
     })
-    : t(`onboarding.csv.errorCodes.${reason}`, { defaultValue: t('onboarding.csv.errorCodes.INVALID_ROW') }));
+    : t(`onboarding.csv.errorCodes.${reason}`, { max: CSV_IMPORT_MAX_COLUMNS, defaultValue: t('onboarding.csv.errorCodes.INVALID_ROW') }));
   const errorText = ({ row, reason, name, column }: CsvImportError) => {
     const text = reasonText(reason);
     if (name && column) return t('onboarding.csv.errorReasonNamedColumn', { row, name, column, reason: text });
@@ -126,11 +184,30 @@ export function CsvImportStep({ cellarId, onImported, onBack, backLabel }: CsvIm
   };
   // What is wrong with the file itself (its encoding, its header line) is said
   // once, above the list — not as a row, nor counted as one.
-  const fileErrors = errors.filter((e) => FILE_ERRORS.has(e.reason));
+  // FEAT-116: with the column list, the summary above it says what the header line lacks.
+  const fileErrors = errors.filter((e) => FILE_ERRORS.has(e.reason) && (columns.length === 0 || e.reason === 'INVALID_ENCODING'));
+  const missingField = columns.length > 0 ? requiredSources(columns).find(({ column }) => !column)?.field : undefined;
+  const updating = preview.isPending && fileName !== null && columns.length > 0;
+  // Why "Import" cannot be pressed, said next to it (ux-ui.md §10.12.1): the most useful to fix first.
+  const blockedReason = offline
+    ? t('importFile.offline')
+    : missingField
+      ? t(`onboarding.csv.columns.confirmMissing.${missingField}`)
+      : updating
+        ? t('onboarding.csv.columns.confirmUpdating')
+        : fileName && !preview.isPending && rows.length === 0 && columns.length > 0
+          ? t('onboarding.csv.noValidRows')
+          : null;
+  const unavailable = rowsToImport === 0 || overLimit || tooLarge || preview.isPending || offline || missingField !== undefined;
+  const confirmLabel = bottles > 0 && cigars > 0
+    ? t('onboarding.csv.confirmBoth', { bottles: t('onboarding.csv.rowQuantity', { count: bottles }), cigars: t('onboarding.csv.rowCigars', { count: cigars }) })
+    : bottles > 0 || cigars > 0
+      ? t('onboarding.csv.confirmUnits', { what: t(bottles > 0 ? 'onboarding.csv.rowQuantity' : 'onboarding.csv.rowCigars', { count: bottles || cigars }) })
+      : t('onboarding.csv.confirmButton');
   const rowErrors = errors.filter((e) => !FILE_ERRORS.has(e.reason));
 
   const handleConfirm = () => {
-    if (sending.current) return;
+    if (sending.current || offline) return;
     sending.current = true;
     const choices = lines
       .filter((line) => line.inStock > 0)
@@ -183,7 +260,7 @@ export function CsvImportStep({ cellarId, onImported, onBack, backLabel }: CsvIm
             </Button>
           </div>
 
-          {preview.isPending && (
+          {preview.isPending && !updating && (
             <p className="text-sm text-foreground-500 text-center">{t('onboarding.csv.parsing')}</p>
           )}
 
@@ -195,9 +272,15 @@ export function CsvImportStep({ cellarId, onImported, onBack, backLabel }: CsvIm
             </p>
           )}
 
-          {!preview.isPending && (rows.length > 0 || errors.length > 0 || unrecognizedColumns.length > 0 || outOfStockRows > 0) && (
+          {(!preview.isPending || updating) && (rows.length > 0 || errors.length > 0 || unrecognizedColumns.length > 0 || outOfStockRows > 0 || columns.length > 0) && (
             <div className="flex flex-col gap-3">
-              <div className="flex gap-2 justify-center flex-wrap">
+              {columns.length > 0 && (
+                <CsvColumnMapping columns={columns} move={move} onChoose={handleChoose} isDisabled={confirm.isPending} />
+              )}
+
+              {/* The counters stay while they are worked out again, said politely once updated. */}
+              <div className="flex gap-2 justify-center items-center flex-wrap" aria-live="polite" data-testid="csv-counters">
+                {updating && <span className="text-xs text-foreground-500">{t('onboarding.csv.columns.updating')}</span>}
                 <Chip color={overLimit ? 'danger' : 'success'} variant="flat" size="sm" startContent={<CheckCircle2 size={14} />}>
                   {t('onboarding.csv.rowsToImport', { count: rowsToImport })}
                 </Chip>
@@ -227,7 +310,7 @@ export function CsvImportStep({ cellarId, onImported, onBack, backLabel }: CsvIm
                 <p key={e.reason} role="alert" className="text-sm text-danger text-center">{reasonText(e.reason)}</p>
               ))}
 
-              {unrecognizedColumns.length > 0 && (
+              {unrecognizedColumns.length > 0 && columns.length === 0 && (
                 <p className="text-xs text-foreground-500 text-center break-words">
                   {unrecognizedCount > unrecognizedColumns.length
                     ? t('onboarding.csv.unrecognizedColumnsMore', {
@@ -320,17 +403,27 @@ export function CsvImportStep({ cellarId, onImported, onBack, backLabel }: CsvIm
         </>
       )}
 
-      <div className="flex items-center justify-between mt-2">
-        <Button variant="light" onPress={onBack} isDisabled={confirm.isPending}>{backLabel ?? t('onboarding.back')}</Button>
-        <Button
-          color="primary"
-          variant="solid"
-          isDisabled={rowsToImport === 0 || overLimit || tooLarge || preview.isPending}
-          isLoading={confirm.isPending}
-          onPress={handleConfirm}
-        >
-          {t('onboarding.csv.confirmButton')}
-        </Button>
+      {/* On a phone the foot stays in view while a long list of columns scrolls (ux-ui.md §10.12.1). */}
+      <div className="sticky bottom-0 z-10 -mx-6 mt-2 flex flex-col gap-2 bg-content1 px-6 py-3">
+        {blockedReason && fileName && (
+          <p id={reasonId} className="text-xs text-foreground-600 sm:text-right" data-testid="csv-confirm-reason">{blockedReason}</p>
+        )}
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <Button variant="light" onPress={onBack} isDisabled={confirm.isPending}>{backLabel ?? t('onboarding.back')}</Button>
+          <Button
+            color="primary"
+            variant="solid"
+            data-testid="csv-import-confirm"
+            // Kept reachable with the keyboard while unavailable, its reason read with it (ux-ui.md §10.12.1).
+            className={`max-sm:w-full ${unavailable ? 'opacity-disabled cursor-not-allowed' : ''}`}
+            aria-disabled={unavailable || undefined}
+            aria-describedby={blockedReason && fileName ? reasonId : undefined}
+            isLoading={confirm.isPending}
+            onPress={() => { if (!unavailable) handleConfirm(); }}
+          >
+            {confirmLabel}
+          </Button>
+        </div>
       </div>
     </div>
   );

@@ -230,7 +230,8 @@ test('first-run wizard on a phone: every step can be scrolled to its buttons, up
     ).toBe(true);
     await expectReachable(close, 'the close button (file preview)');
     await expectReachable(back, 'Back (file preview)');
-    const confirm = wizard.getByRole('button', { name: 'Confirmer l\'import' });
+    // FEAT-116 (ux-ui.md §10.12.1): the button says what it imports.
+    const confirm = wizard.getByRole('button', { name: 'Importer 6 bouteilles' });
     await expectReachable(confirm, 'Confirm import');
     const imported = page.waitForResponse(
       (r) => r.url().includes('/api/import/csv/confirm') && r.request().method() === 'POST',
