@@ -25,7 +25,6 @@ import {
 } from '@heroui/react';
 import { ACCESSIBLE_POPOVER } from '@/components/ui/accessiblePopover';
 import {
-  Plus,
   Pencil,
   Trash2,
   Warehouse,
@@ -52,6 +51,8 @@ import { DiscardChangesDialog } from '@/components/ui/DiscardChangesDialog';
 import { isFormDirty } from '@/lib/forms/dirtyState';
 import { SingleSelect } from '@/components/ui/SingleSelect';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { ImportFileDialog } from '@/components/import/ImportFileDialog';
+import { EmptyStateImportActions } from '@/components/import/ImportFileEntries';
 
 interface GridFormData {
   columns: string;
@@ -116,6 +117,8 @@ export const CellarDashboard: React.FC = () => {
 
   const [viewMode, setViewMode] = useViewMode('cellars');
   const [openForm, setOpenForm] = useState(false);
+  // FEAT-116: the file import, from the empty page.
+  const [importOpen, setImportOpen] = useState(false);
   const [showGridConfig, setShowGridConfig] = useState(false);
   const [editingCellar, setEditingCellar] = useState<Cellar | null>(null);
 
@@ -377,16 +380,16 @@ export const CellarDashboard: React.FC = () => {
 
       {/* Empty state */}
       {cellars?.length === 0 ? (
-        <div className="text-center py-16 border-2 border-dashed border-default-300 rounded-xl bg-default-50 mt-4">
+        <div className="text-center py-16 px-4 border-2 border-dashed border-default-300 rounded-xl bg-default-50 mt-4">
           <h2 className="text-lg font-semibold text-foreground-500 mb-1">{t('cellars.noCellars')}</h2>
           <p className="text-sm text-foreground-500 mb-6">{t('cellars.noCellarsDesc')}</p>
-          <Button
-            color="primary"
-            startContent={<Plus size={16} />}
-            onPress={() => handleOpenForm()}
-          >
-            {t('cellars.addCellar')}
-          </Button>
+          {/* FEAT-116 (ux-ui.md §9.3): the file's cellars are created by the import. */}
+          <EmptyStateImportActions
+            createLabel={t('cellars.addCellar')}
+            onCreate={() => handleOpenForm()}
+            onImport={() => setImportOpen(true)}
+            hint={t('importFile.emptyHintCellars')}
+          />
         </div>
       ) : filteredCellars.length === 0 && hasActiveFilters ? (
         <div className="text-center py-16 border-2 border-dashed border-default-300 rounded-xl bg-default-50">
@@ -761,6 +764,9 @@ export const CellarDashboard: React.FC = () => {
         message={cellarDeleteConfirmText(deletingShown, t)}
         confirmLabel={t('actions.delete')}
       />
+
+      {/* FEAT-116: kept out of the empty state, which the import's cellars replace while it reports. */}
+      <ImportFileDialog isOpen={importOpen} onClose={() => setImportOpen(false)} />
     </div>
   );
 };

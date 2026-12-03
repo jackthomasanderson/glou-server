@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, Suspense } from 'react';
+import { useCallback, useEffect, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button, Tab } from '@heroui/react';
@@ -10,6 +10,8 @@ import { MainLayout } from '@/components/ui/MainLayout';
 import { PageHeader, PageTabs } from '@/components/ui/PageHeader';
 import { InventoryDashboard } from './InventoryDashboard';
 import { InventoryTrash } from './InventoryTrash';
+import { ImportFileDialog } from '@/components/import/ImportFileDialog';
+import { ImportFileHeaderButton, PageMoreActionsMenu } from '@/components/import/ImportFileEntries';
 
 type TabKey = 'items' | 'trash';
 
@@ -41,6 +43,11 @@ function InventoryPageContent({ lockedCategories }: { lockedCategories: string[]
     if (wrongPage) router.replace('/cigars');
   }, [wrongPage, router]);
   const bottlesTitle = t((category && CATEGORY_TITLES[category]) || 'nav.bottles');
+  // FEAT-116: the file import, opened from the header or the empty page.
+  const [importOpen, setImportOpen] = useState(false);
+  const openImport = useCallback(() => setImportOpen(true), []);
+  // ux-ui.md §3.0: while the page shows its empty state (unknown until the list is read), the header has no action.
+  const [pageEmpty, setPageEmpty] = useState<boolean | null>(null);
 
   return (
     <MainLayout crumb={tab === 'trash' ? t('inventory.tabs.trash') : undefined}>
@@ -49,19 +56,23 @@ function InventoryPageContent({ lockedCategories }: { lockedCategories: string[]
           icon={isCigarPage ? Leaf : Wine}
           title={isCigarPage ? t('nav.cigars') : bottlesTitle}
           className="mb-0"
-          actions={
-            <Button
-              as={Link}
-              href="/inventory-count"
-              variant="bordered"
-              color="primary"
-              size="sm"
-              startContent={<ClipboardCheck size={14} />}
-              className="hidden sm:flex"
-            >
-              {t('inventoryCount.accessButton')}
-            </Button>
-          }
+          actions={pageEmpty === false ? (
+            <>
+              <Button
+                as={Link}
+                href="/inventory-count"
+                variant="bordered"
+                color="primary"
+                size="sm"
+                startContent={<ClipboardCheck size={14} />}
+                className="hidden sm:flex"
+              >
+                {t('inventoryCount.accessButton')}
+              </Button>
+              <ImportFileHeaderButton onPress={openImport} />
+              <PageMoreActionsMenu onImport={openImport} />
+            </>
+          ) : undefined}
         >
           <PageTabs
             selectedKey={tab}
@@ -76,13 +87,14 @@ function InventoryPageContent({ lockedCategories }: { lockedCategories: string[]
 
       {tab === 'items' ? (
         <Suspense fallback={null}>
-          <InventoryDashboard t={t} lockedCategories={lockedCategories} />
+          <InventoryDashboard t={t} lockedCategories={lockedCategories} onImport={openImport} onEmptyChange={setPageEmpty} />
         </Suspense>
       ) : (
         <div className="p-4 pb-24 sm:p-6">
           <InventoryTrash t={t} lockedCategories={lockedCategories} />
         </div>
       )}
+      <ImportFileDialog isOpen={importOpen} onClose={() => setImportOpen(false)} />
     </MainLayout>
   );
 }

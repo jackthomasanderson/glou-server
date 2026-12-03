@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useEffect } from 'react';
 import { frenchT } from '@/lib/products/__tests__/i18n';
 
 let t: Awaited<ReturnType<typeof frenchT>>;
@@ -9,7 +10,7 @@ beforeAll(async () => {
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
 });
 
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string, o?: Record<string, unknown>) => t(key, o) }) }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string, o?: Record<string, unknown>) => t(key, o), i18n: { language: 'fr' } }) }));
 vi.mock('@/components/ui/MainLayout', () => ({
   MainLayout: ({ children, crumb }: { children: React.ReactNode; crumb?: string }) => (
     <div data-testid="layout" data-crumb={crumb ?? ''}>{children}</div>
@@ -18,10 +19,22 @@ vi.mock('@/components/ui/MainLayout', () => ({
 let mockCategory: string | null = null;
 const replace = vi.fn();
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace }),
+  useRouter: () => ({ replace, push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(mockCategory ? `category=${mockCategory}` : ''),
 }));
-vi.mock('../InventoryDashboard', () => ({ InventoryDashboard: () => <div data-testid="dashboard" /> }));
+// FEAT-116: the dashboard says whether the page shows its empty state.
+const page = vi.hoisted(() => ({ empty: false }));
+vi.mock('../InventoryDashboard', () => ({
+  InventoryDashboard: ({ onEmptyChange, onImport }: { onEmptyChange?: (empty: boolean) => void; onImport?: () => void }) => {
+    useEffect(() => { onEmptyChange?.(page.empty); }, [onEmptyChange]);
+    return <div data-testid="dashboard"><button type="button" onClick={onImport}>empty-state import</button></div>;
+  },
+}));
+vi.mock('@/components/import/ImportFileDialog', () => ({
+  ImportFileDialog: ({ isOpen }: { isOpen: boolean }) => (isOpen ? <div data-testid="import-dialog" /> : null),
+}));
+const network = vi.hoisted(() => ({ reachable: true }));
+vi.mock('@/hooks/useConnectivity', () => ({ useConnectivity: () => network.reachable }));
 vi.mock('../InventoryTrash', () => ({ InventoryTrash: () => <div data-testid="trash" /> }));
 
 import { InventoryPage } from '../InventoryPage';
@@ -72,5 +85,48 @@ describe('InventoryPage (#701)', () => {
     render(<InventoryPage lockedCategories={['cigar']} />);
     mockCategory = null;
     expect(replace).not.toHaveBeenCalled();
+  });
+});
+
+// FEAT-116 (#1044, ux-ui.md §3.0): « Importer un fichier » in the header of a
+// page that has bottles or cigars; none while the page shows its empty state.
+describe('InventoryPage header — « Importer un fichier » (FEAT-116)', () => {
+  it.each([[['wine', 'sparkling', 'spirit']], [['cigar']]])('FEAT-116-AC2: a page with wines (%s) opens the import from its header', async (locked) => {
+    page.empty = false;
+    render(<InventoryPage lockedCategories={locked} />);
+    fireEvent.click(await screen.findByTestId('import-file-header'));
+    expect(screen.getByTestId('import-dialog')).toBeInTheDocument();
+  });
+
+  it('FEAT-116-AC2: on a phone, « Plus d\'actions » holds « Inventaire physique » and « Importer un fichier »', async () => {
+    page.empty = false;
+    render(<InventoryPage lockedCategories={['wine', 'sparkling', 'spirit']} />);
+    fireEvent.click(await screen.findByRole('button', { name: t('importFile.moreActions') }));
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: t('importFile.button') })).toBeInTheDocument());
+    expect(screen.getByRole('menuitem', { name: t('inventoryCount.accessButton') })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('menuitem', { name: t('importFile.button') }));
+    expect(screen.getByTestId('import-dialog')).toBeInTheDocument();
+  });
+
+  it('FEAT-116: an empty page leaves the header without action, its empty state opening the import', () => {
+    page.empty = true;
+    render(<InventoryPage lockedCategories={['wine', 'sparkling', 'spirit']} />);
+    expect(screen.queryByTestId('import-file-header')).toBeNull();
+    expect(screen.queryByText(t('inventoryCount.accessButton'))).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'empty-state import' }));
+    expect(screen.getByTestId('import-dialog')).toBeInTheDocument();
+    page.empty = false;
+  });
+
+  it('FEAT-116-AC6: offline, the header\'s import stays in view, unavailable, with the reason', async () => {
+    page.empty = false;
+    network.reachable = false;
+    render(<InventoryPage lockedCategories={['wine', 'sparkling', 'spirit']} />);
+    const button = await screen.findByTestId('import-file-header');
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByText(t('importFile.offline'))).toBeInTheDocument();
+    fireEvent.click(button);
+    expect(screen.queryByTestId('import-dialog')).toBeNull();
+    network.reachable = true;
   });
 });

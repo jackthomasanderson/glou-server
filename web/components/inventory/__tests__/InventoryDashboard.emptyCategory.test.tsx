@@ -27,7 +27,10 @@ vi.mock('next/dynamic', () => ({
     return props.open ? <div data-testid="form" data-category={props.defaultCategory ?? ''} /> : null;
   },
 }));
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ i18n: { language: 'fr' } }) }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string, o?: Record<string, unknown>) => t(key, o), i18n: { language: 'fr' } }) }));
+// FEAT-116: the empty page's « Importer un fichier » needs the network.
+const network = vi.hoisted(() => ({ reachable: true }));
+vi.mock('@/hooks/useConnectivity', () => ({ useConnectivity: () => network.reachable }));
 vi.mock('@/hooks/useHasMounted', () => ({ useHasMounted: () => true }));
 vi.mock('@/hooks/useInventory', () => ({
   useInventory: () => ({ data: [] }),
@@ -64,8 +67,9 @@ vi.mock('../TrashWineDialog', () => ({ TrashWineDialog: () => null }));
 vi.mock('../InventoryCard', () => ({ InventoryCardSkeleton: () => null }));
 vi.mock('../InventoryListRow', () => ({ InventoryListRowSkeleton: () => null }));
 vi.mock('@heroui/react', () => ({
-  Button: ({ children, onPress, ...rest }: { children?: ReactNode; onPress?: () => void }) => (
-    <button type="button" onClick={onPress} data-testid={(rest as Record<string, string>)['data-testid']}>{children}</button>
+  Button: ({ children, onPress, ...rest }: { children?: ReactNode; onPress?: () => void; 'aria-disabled'?: boolean; 'aria-describedby'?: string }) => (
+    <button type="button" onClick={onPress} data-testid={(rest as Record<string, string>)['data-testid']}
+      aria-disabled={rest['aria-disabled']} aria-describedby={rest['aria-describedby']}>{children}</button>
   ),
   Chip: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
 }));
@@ -117,5 +121,61 @@ describe('lazy dialogs (#637)', () => {
     expect(lazyRenders.count).toBe(0);
     fireEvent.click(screen.getAllByRole('button', { name: t('inventory.add') }).at(-1)!);
     expect(screen.getByTestId('form')).toBeInTheDocument();
+  });
+});
+
+// FEAT-116 (#1044, ux-ui.md §9.3): an empty page offers to import a file next to « Ajouter ».
+describe('« Importer un fichier » on an empty page (FEAT-116)', () => {
+  it('FEAT-116-AC1: an empty bottles page offers it after « Ajouter », with what file to bring', () => {
+    params = new URLSearchParams('');
+    products = [];
+    const onImport = vi.fn();
+    const onEmptyChange = vi.fn();
+    wrap(<InventoryDashboard t={t as never} lockedCategories={['wine', 'sparkling', 'spirit']} onImport={onImport} onEmptyChange={onEmptyChange} />);
+    expect(screen.getByTestId('import-file-empty-hint')).toHaveTextContent(t('importFile.emptyHint'));
+    fireEvent.click(screen.getByTestId('import-file-empty'));
+    expect(onImport).toHaveBeenCalledTimes(1);
+    // The header then has no action of its own (ux-ui.md §3.0).
+    expect(onEmptyChange).toHaveBeenLastCalledWith(true);
+  });
+
+  it('FEAT-116-AC1: an empty category page offers it too', () => {
+    params = new URLSearchParams('category=sparkling');
+    products = [product({ category: 'wine', color: 'red' })];
+    const onImport = vi.fn();
+    wrap(<InventoryDashboard t={t as never} lockedCategories={['wine', 'sparkling', 'spirit']} onImport={onImport} />);
+    fireEvent.click(screen.getByTestId('import-file-empty'));
+    expect(onImport).toHaveBeenCalledTimes(1);
+  });
+
+  it('FEAT-116: the cigars page speaks of a spreadsheet, not of CellarTracker or Vivino', () => {
+    params = new URLSearchParams('');
+    products = [];
+    wrap(<InventoryDashboard t={t as never} lockedCategories={['cigar']} onImport={vi.fn()} />);
+    expect(screen.getByTestId('import-file-empty-hint')).toHaveTextContent(t('importFile.emptyHintCigars'));
+  });
+
+  it('FEAT-116-AC2: a page with wines has no empty state, its header carries the import', () => {
+    params = new URLSearchParams('');
+    products = [product({ category: 'wine' })];
+    const onEmptyChange = vi.fn();
+    wrap(<InventoryDashboard t={t as never} lockedCategories={['wine', 'sparkling', 'spirit']} onImport={vi.fn()} onEmptyChange={onEmptyChange} />);
+    expect(screen.queryByTestId('import-file-empty')).toBeNull();
+    expect(onEmptyChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it('FEAT-116-AC6: offline, it stays in view, unavailable, saying the import needs the network', () => {
+    network.reachable = false;
+    params = new URLSearchParams('');
+    products = [];
+    const onImport = vi.fn();
+    wrap(<InventoryDashboard t={t as never} lockedCategories={['wine', 'sparkling', 'spirit']} onImport={onImport} />);
+    network.reachable = true;
+    const button = screen.getByTestId('import-file-empty');
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByTestId('import-file-empty-hint')).toHaveTextContent(t('importFile.offline'));
+    expect(button).toHaveAttribute('aria-describedby', screen.getByTestId('import-file-empty-hint').id);
+    fireEvent.click(button);
+    expect(onImport).not.toHaveBeenCalled();
   });
 });
