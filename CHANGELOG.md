@@ -10,7 +10,7 @@ Entries start with the pull request that introduced them where there is one.
 
 ## Unreleased
 
-## v2026.12.0 - 2026-12-01
+## v2026.12.0 - 2026-12-03
 
 > **Before you update:**
 > - **E-mail (SMTP):** with the **STARTTLS** security, Glou now refuses to send when the mail server does not switch to encryption, instead of sending in clear text. If your mail relay has no STARTTLS (a relay on your own network, for example), choose **No encryption (trusted local relay)** in Administration → System Configuration → Email after the update, then use **Test connection** (#924).
