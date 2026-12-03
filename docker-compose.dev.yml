@@ -26,7 +26,7 @@ services:
         max-file: "3"
 
   api:
-    image: ghcr.io/jackthomasanderson/glou-server-api:beta
+    image: ghcr.io/jackthomasanderson/glou-server-api:beta@sha256:179424162e0962f535936bf44901b00cffd414b00312cb1dfd004ae77a5093f2
     restart: unless-stopped
     depends_on:
       db:
@@ -58,7 +58,7 @@ services:
     logging: *logging
 
   web:
-    image: ghcr.io/jackthomasanderson/glou-server-web:beta
+    image: ghcr.io/jackthomasanderson/glou-server-web:beta@sha256:e09f1b5c3f67f439c64b6d2c05063c10addd87627a3d935fd03c12e55a083e23
     restart: unless-stopped
     depends_on:
       - api
