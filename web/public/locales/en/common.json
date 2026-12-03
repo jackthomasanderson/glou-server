@@ -1573,7 +1573,8 @@
       "selected_one": "{{count}} selected",
       "selected_other": "{{count}} selected",
       "select": "Select the tasting of {{name}} on {{date}}",
-      "delete": "Delete"
+      "delete": "Delete",
+      "tooMany": "At most {{max}} tastings at once: untick {{over}}."
     },
     "bulkDelete": {
       "title_one": "Delete {{count}} tasting?",

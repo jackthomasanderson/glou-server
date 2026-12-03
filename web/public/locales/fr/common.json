@@ -1575,7 +1575,8 @@
       "selected_one": "{{count}} sélectionnée",
       "selected_other": "{{count}} sélectionnées",
       "select": "Sélectionner la dégustation de {{name}} du {{date}}",
-      "delete": "Supprimer"
+      "delete": "Supprimer",
+      "tooMany": "Au plus {{max}} dégustations à la fois : décochez-en {{over}}."
     },
     "bulkDelete": {
       "title_one": "Supprimer {{count}} dégustation ?",

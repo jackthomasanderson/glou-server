@@ -1,8 +1,9 @@
 'use client';
-import React from 'react';
+import React, { useId } from 'react';
 import { Button } from '@heroui/react';
 import { Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { MAX_BULK_TASTINGS } from '@shared/tastings';
 
 interface TastingsSelectionBarProps {
   /** Tastings ticked, on every page and search of the journal. */
@@ -15,12 +16,16 @@ interface TastingsSelectionBarProps {
 /**
  * FEAT-113: the journal's selection bar, shown for as long as the selection
  * mode is on — the number of tastings ticked and "Supprimer", inactive while
- * none is — and "Annuler", which leaves the mode: the toolbar's own toggle
+ * none is, or while more are ticked than one request takes (with the
+ * reason) — and "Annuler", which leaves the mode: the toolbar's own toggle
  * scrolls out of sight on a phone. Floats at the bottom like the wines' bulk
  * bar (InventoryBulkBar); its buttons go under the count when they do not fit.
  */
 export function TastingsSelectionBar({ count, onDelete, onCancel }: TastingsSelectionBarProps) {
   const { t } = useTranslation();
+  const reasonId = useId();
+  // One request deletes at most MAX_BULK_TASTINGS: beyond, say how many to untick.
+  const over = count - MAX_BULK_TASTINGS;
   return (
     <div
       role="region"
@@ -39,12 +44,18 @@ export function TastingsSelectionBar({ count, onDelete, onCancel }: TastingsSele
           variant="solid"
           size="md"
           startContent={<Trash2 size={16} />}
-          isDisabled={count === 0}
+          isDisabled={count === 0 || over > 0}
+          aria-describedby={over > 0 ? reasonId : undefined}
           onPress={onDelete}
         >
           {t('tastings.selection.delete')}
         </Button>
       </div>
+      {over > 0 && (
+        <p id={reasonId} className="basis-full text-sm text-danger">
+          {t('tastings.selection.tooMany', { max: MAX_BULK_TASTINGS, over })}
+        </p>
+      )}
     </div>
   );
 }
