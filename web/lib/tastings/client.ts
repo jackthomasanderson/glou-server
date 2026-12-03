@@ -1,4 +1,5 @@
 import { client } from '../api';
+import type { BulkDeleteTastingsResult } from '@shared/tastings';
 import { TastingNote, TastingListResult, TastingFormValues, TastingAnalytics } from './types';
 
 export const tastingsClient = {
@@ -23,6 +24,12 @@ export const tastingsClient = {
 
   async delete(id: string): Promise<void> {
     await client.delete<void>(`/tastings/${id}`);
+  },
+
+  /** FEAT-113: the tastings selected in the journal, deleted for good in one request. */
+  async bulkDelete(ids: string[]): Promise<BulkDeleteTastingsResult> {
+    const { data } = await client.post<BulkDeleteTastingsResult>('/tastings/bulk-delete', { ids });
+    return data;
   },
 
   async analytics(): Promise<TastingAnalytics> {

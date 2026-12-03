@@ -467,7 +467,12 @@
       "deleteSuccess": "Dégustation supprimée",
       "createError": "Impossible d'enregistrer la dégustation",
       "updateError": "Impossible de mettre à jour la dégustation",
-      "deleteError": "Impossible de supprimer la dégustation"
+      "deleteError": "Impossible de supprimer la dégustation",
+      "bulkDeleteSuccess_one": "{{count}} dégustation supprimée",
+      "bulkDeleteSuccess_other": "{{count}} dégustations supprimées",
+      "bulkDeletePartial_one": "Dégustations supprimées : {{deleted}}. Une autre n'existait plus (supprimée entre-temps).",
+      "bulkDeletePartial_other": "Dégustations supprimées : {{deleted}}. {{count}} autres n'existaient plus (supprimées entre-temps).",
+      "bulkDeleteError": "Impossible de supprimer les dégustations"
     },
     "wishlist": {
       "createSuccess": "Souhait ajouté",
@@ -1564,6 +1569,20 @@
       "load": "Impossible de charger les dégustations.",
       "saveFailed": "Impossible d'enregistrer la dégustation. Veuillez réessayer.",
       "required": "Ce champ est obligatoire"
+    },
+    "selection": {
+      "region": "Dégustations sélectionnées",
+      "selected_one": "{{count}} sélectionnée",
+      "selected_other": "{{count}} sélectionnées",
+      "select": "Sélectionner la dégustation de {{name}} du {{date}}",
+      "delete": "Supprimer",
+      "tooMany": "Au plus {{max}} dégustations à la fois : décochez-en {{over}}."
+    },
+    "bulkDelete": {
+      "title_one": "Supprimer {{count}} dégustation ?",
+      "title_other": "Supprimer {{count}} dégustations ?",
+      "confirm_one": "Cette dégustation sera supprimée définitivement : elle ne pourra pas être restaurée. Le stock ne change pas.",
+      "confirm_other": "Ces {{count}} dégustations seront supprimées définitivement : elles ne pourront pas être restaurées. Le stock ne change pas."
     }
   },
   "consumptionPlan": {

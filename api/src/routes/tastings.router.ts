@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { tastingsService } from '../services/tastings.service';
-import { tastingCreateSchema, tastingPatchSchema } from '../schemas/tastings.schema';
+import { bulkDeleteTastingsSchema, tastingCreateSchema, tastingPatchSchema } from '../schemas/tastings.schema';
 import { paginationQuerySchema } from '../schemas/pagination.schema';
 import { authMiddleware } from '../middleware/auth.middleware';
 import { firstStr, routeParam } from '../lib/http';
@@ -55,6 +55,18 @@ router.delete('/:id', async (req: Request, res: Response) => {
   const deleted = await tastingsService.delete(id);
   if (!deleted) return res.status(404).json({ error: 'TASTING_NOT_FOUND' });
   res.status(204).send();
+});
+
+// FEAT-113: POST rather than DELETE with a body (which proxies may drop),
+// like /api/products/bulk-trash. Same rights as deleting one tasting: any
+// member (a guest has no session, refused by authMiddleware), and, like it,
+// nothing written to the audit log.
+router.post('/bulk-delete', async (req: Request, res: Response) => {
+  const validation = bulkDeleteTastingsSchema.safeParse(req.body);
+  if (!validation.success) {
+    return res.status(400).json({ error: 'VALIDATION_ERROR', details: validation.error.format() });
+  }
+  res.json({ data: await tastingsService.bulkDelete(validation.data.ids) });
 });
 
 router.get('/stats/:itemId', async (req: Request, res: Response) => {
