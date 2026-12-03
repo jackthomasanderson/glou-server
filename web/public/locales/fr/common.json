@@ -2650,7 +2650,42 @@
         "LOCATION_TOO_LONG": "L'emplacement dépasse 200 caractères",
         "INVALID_ESTIMATED_VALUE": "Valeur estimée invalide",
         "INVALID_NEEDS_REVIEW": "Valeur « à vérifier » invalide (oui ou non)"
-      }
+      },
+      "columns": {
+        "title": "Colonnes du fichier",
+        "noneRecognized": "Glou n'a reconnu aucune colonne. Choisissez ce que contient chacune.",
+        "allRequired": "Nom, producteur et catégorie sont renseignés",
+        "requiredFrom": "{{field}} : « {{header}} »",
+        "missing": {
+          "name": "Il manque une colonne pour le nom.",
+          "producer": "Il manque une colonne pour le producteur.",
+          "category": "Il manque une colonne pour la catégorie."
+        },
+        "confirmMissing": {
+          "name": "Associez une colonne au nom pour continuer.",
+          "producer": "Associez une colonne au producteur pour continuer.",
+          "category": "Associez une colonne à la catégorie pour continuer."
+        },
+        "confirmUpdating": "Calcul de l'aperçu en cours.",
+        "updating": "Mise à jour…",
+        "example": "Exemple : {{value}}",
+        "empty": "(vide)",
+        "nth": "{{header}} (colonne {{position}})",
+        "ignored": "Ignorée",
+        "states": {
+          "recognized": "Reconnue",
+          "chosen": "Choisie",
+          "ignored": "Ignorée"
+        },
+        "takenBy": "vient de « {{header}} »",
+        "selectLabel": "Information de la colonne « {{header}} », exemple « {{sample}} », {{state}}",
+        "selectLabelEmpty": "Information de la colonne « {{header}} », sans exemple, {{state}}",
+        "moved_one": "{{field}} vient maintenant de « {{header}} » ; {{displaced}} est ignorée.",
+        "moved_other": "{{field}} vient maintenant de « {{header}} » ; {{displaced}} sont ignorées.",
+        "quoted": "« {{header}} »"
+      },
+      "confirmUnits": "Importer {{what}}",
+      "confirmBoth": "Importer {{bottles}} et {{cigars}}"
     },
     "summary": {
       "title": "Tout est prêt !",
@@ -3542,5 +3577,13 @@
       "removed": "Retiré"
     },
     "onlyAttention": "Seulement des points d'attention, affichés plus haut."
+  },
+  "importFile": {
+    "button": "Importer un fichier",
+    "offline": "L'import a besoin du réseau",
+    "moreActions": "Plus d'actions",
+    "emptyHint": "Vous venez d'une autre application ? Importez l'export de CellarTracker, de Vivino ou d'un tableur.",
+    "emptyHintCigars": "Importez votre fichier, par exemple depuis un tableur.",
+    "emptyHintCellars": "Votre fichier peut nommer vos caves : Glou les crée à l'import."
   }
 }

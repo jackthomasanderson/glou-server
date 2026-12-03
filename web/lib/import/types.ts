@@ -2,5 +2,6 @@
 // #466: the contracts are declared once, in shared/import.ts. CSV-only in this
 // feature — Excel/.xlsx is an explicitly assumed limitation, not an oversight.
 export type {
-  CsvImportChoice, CsvImportError, CsvImportLine, CsvImportPreview, CsvImportResult, CsvImportRow,
+  CsvColumnChoice, CsvImportChoice, CsvImportColumn, CsvImportError, CsvImportField, CsvImportLine, CsvImportPreview,
+  CsvImportResult, CsvImportRow,
 } from '@shared/import';

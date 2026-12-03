@@ -2648,7 +2648,42 @@
         "LOCATION_TOO_LONG": "Location exceeds 200 characters",
         "INVALID_ESTIMATED_VALUE": "Invalid estimated value",
         "INVALID_NEEDS_REVIEW": "Invalid \"to check\" value (yes or no)"
-      }
+      },
+      "columns": {
+        "title": "Columns of the file",
+        "noneRecognized": "Glou did not recognise any column. Choose what each one holds.",
+        "allRequired": "Name, producer and category are filled in",
+        "requiredFrom": "{{field}}: “{{header}}”",
+        "missing": {
+          "name": "No column gives the name.",
+          "producer": "No column gives the producer.",
+          "category": "No column gives the category."
+        },
+        "confirmMissing": {
+          "name": "Match a column to the name to continue.",
+          "producer": "Match a column to the producer to continue.",
+          "category": "Match a column to the category to continue."
+        },
+        "confirmUpdating": "Working out the preview.",
+        "updating": "Updating…",
+        "example": "Example: {{value}}",
+        "empty": "(empty)",
+        "nth": "{{header}} (column {{position}})",
+        "ignored": "Ignored",
+        "states": {
+          "recognized": "Recognised",
+          "chosen": "Chosen",
+          "ignored": "Ignored"
+        },
+        "takenBy": "from “{{header}}”",
+        "selectLabel": "Information in the column “{{header}}”, example “{{sample}}”, {{state}}",
+        "selectLabelEmpty": "Information in the column “{{header}}”, no example, {{state}}",
+        "moved_one": "{{field}} now comes from “{{header}}”; {{displaced}} is ignored.",
+        "moved_other": "{{field}} now comes from “{{header}}”; {{displaced}} are ignored.",
+        "quoted": "“{{header}}”"
+      },
+      "confirmUnits": "Import {{what}}",
+      "confirmBoth": "Import {{bottles}} and {{cigars}}"
     },
     "summary": {
       "title": "All set!",
@@ -3540,5 +3575,13 @@
       "removed": "Removed"
     },
     "onlyAttention": "Only points of attention, shown above."
+  },
+  "importFile": {
+    "button": "Import a file",
+    "offline": "Importing needs the network",
+    "moreActions": "More actions",
+    "emptyHint": "Coming from another app? Import your CellarTracker, Vivino or spreadsheet export.",
+    "emptyHintCigars": "Import your file, for example from a spreadsheet.",
+    "emptyHintCellars": "Your file can name your cellars: Glou creates them when importing."
   }
 }
