@@ -23,10 +23,11 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(mockCategory ? `category=${mockCategory}` : ''),
 }));
 // FEAT-116: the dashboard says whether the page shows its empty state.
-const page = vi.hoisted(() => ({ empty: false }));
+// null: the list was not read (loading, in error), so the dashboard says nothing.
+const page = vi.hoisted(() => ({ empty: false as boolean | null }));
 vi.mock('../InventoryDashboard', () => ({
   InventoryDashboard: ({ onEmptyChange, onImport }: { onEmptyChange?: (empty: boolean) => void; onImport?: () => void }) => {
-    useEffect(() => { onEmptyChange?.(page.empty); }, [onEmptyChange]);
+    useEffect(() => { if (page.empty !== null) onEmptyChange?.(page.empty); }, [onEmptyChange]);
     return <div data-testid="dashboard"><button type="button" onClick={onImport}>empty-state import</button></div>;
   },
 }));
@@ -115,6 +116,14 @@ describe('InventoryPage header — « Importer un fichier » (FEAT-116)', () => 
     expect(screen.queryByText(t('inventoryCount.accessButton'))).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'empty-state import' }));
     expect(screen.getByTestId('import-dialog')).toBeInTheDocument();
+    page.empty = false;
+  });
+
+  it('FEAT-116: a list not read (loading, in error) keeps the header\'s actions, « Comptage » included', async () => {
+    page.empty = null;
+    render(<InventoryPage lockedCategories={['wine', 'sparkling', 'spirit']} />);
+    expect(await screen.findByTestId('import-file-header')).toBeInTheDocument();
+    expect(screen.getByText(t('inventoryCount.accessButton'))).toBeInTheDocument();
     page.empty = false;
   });
 

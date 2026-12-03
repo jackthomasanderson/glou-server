@@ -46,7 +46,9 @@ function InventoryPageContent({ lockedCategories }: { lockedCategories: string[]
   // FEAT-116: the file import, opened from the header or the empty page.
   const [importOpen, setImportOpen] = useState(false);
   const openImport = useCallback(() => setImportOpen(true), []);
-  // ux-ui.md §3.0: while the page shows its empty state (unknown until the list is read), the header has no action.
+  // ux-ui.md §3.0: while the page shows its empty state, the header has no
+  // action. Only then: a list not read (still loading, in error) or the trash
+  // keeps them, so "Comptage" never goes missing from a page that has bottles.
   const [pageEmpty, setPageEmpty] = useState<boolean | null>(null);
 
   return (
@@ -56,7 +58,7 @@ function InventoryPageContent({ lockedCategories }: { lockedCategories: string[]
           icon={isCigarPage ? Leaf : Wine}
           title={isCigarPage ? t('nav.cigars') : bottlesTitle}
           className="mb-0"
-          actions={pageEmpty === false ? (
+          actions={pageEmpty !== true ? (
             <>
               <Button
                 as={Link}
