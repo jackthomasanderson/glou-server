@@ -32,6 +32,10 @@ export function CollectionsDashboard() {
   const [deleting, setDeleting] = useState<Collection | null>(null);
 
   const totalPages = Math.ceil((collections?.length ?? 0) / pageSize);
+  // #1077: deleting the last collection of the last page lands on the new
+  // last page instead of a blank one (adjusted during render, as #1076 does).
+  const lastPage = Math.max(1, totalPages);
+  if (currentPage > lastPage) setCurrentPage(lastPage);
   const paginatedCollections = useMemo(
     () => (collections ?? []).slice((currentPage - 1) * pageSize, currentPage * pageSize),
     [collections, currentPage, pageSize]

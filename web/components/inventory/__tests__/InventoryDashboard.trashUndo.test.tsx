@@ -62,8 +62,15 @@ vi.mock('../InventoryBulkBar', () => ({ InventoryBulkBar: () => null, InventoryB
 vi.mock('../BulkWinesDialog', () => ({ BulkWinesDialog: () => null }));
 // One "trash" button per wine, as the cards have.
 vi.mock('../InventoryGridView', () => ({
-  InventoryGridView: ({ items: list, onDelete }: { items: { id: string; name: string }[]; onDelete: (p: unknown) => void }) => (
-    <>{list.map((p) => <button key={p.id} type="button" onClick={() => onDelete(p)}>{`trash ${p.name}`}</button>)}</>
+  InventoryGridView: ({ items: list, onDelete, page, totalPages, setCurrentPage }: {
+    items: { id: string; name: string }[]; onDelete: (p: unknown) => void;
+    page: number; totalPages: number; setCurrentPage: (n: number) => void;
+  }) => (
+    <>
+      {list.map((p) => <button key={p.id} type="button" onClick={() => onDelete(p)}>{`trash ${p.name}`}</button>)}
+      <span data-testid="pager">{`${page}/${totalPages}`}</span>
+      <button type="button" onClick={() => setCurrentPage(page + 1)}>next page</button>
+    </>
   ),
 }));
 vi.mock('../InventoryListView', () => ({ InventoryListView: () => null }));
@@ -120,5 +127,29 @@ describe('undoing a wine put in the trash (#836, #651)', () => {
     (toast.notifyUndoable.mock.calls[0][2] as () => void)();
     (toast.notifyUndoable.mock.calls[1][2] as () => void)();
     expect(restore.mock.calls.map((call) => call[0])).toEqual(['a', 'b']);
+  });
+});
+
+// #1077: the wines of the last page all gone, the grid shows the new last
+// page, not a blank page numbered past the end.
+describe('removing the last wines of the last page (#1077)', () => {
+  const many = Array.from({ length: 25 }, (_, i) =>
+    product({ id: `w${i}`, name: `Vin ${i}`, vintage: 2020, category: 'wine', items: [unit({ quantity: 1 })] }));
+
+  beforeEach(() => {
+    params = new URLSearchParams('category=wine');
+    products = many;
+  });
+
+  it('lands on the new last page with its wines', () => {
+    const { rerender } = render(<InventoryDashboard t={t as never} lockedCategories={['wine', 'sparkling', 'spirit']} />);
+    fireEvent.click(screen.getByRole('button', { name: 'next page' }));
+    expect(screen.getByTestId('pager')).toHaveTextContent('2/2');
+    expect(screen.getAllByRole('button', { name: /^trash / })).toHaveLength(1);
+
+    products = many.slice(0, 24);
+    rerender(<InventoryDashboard t={t as never} lockedCategories={['wine', 'sparkling', 'spirit']} />);
+    expect(screen.getByTestId('pager')).toHaveTextContent('1/1');
+    expect(screen.getAllByRole('button', { name: /^trash / })).toHaveLength(24);
   });
 });

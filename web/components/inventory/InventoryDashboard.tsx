@@ -255,6 +255,11 @@ export function InventoryDashboard({ t, lockedCategories, onImport, onEmptyChang
     setCurrentPage(1);
   }
 
+  // #1077: removing the last wines of the last page (trash, gone, move to
+  // another category) lands on the new last page instead of a blank one.
+  const lastPage = Math.max(1, totalPages);
+  if (currentPage > lastPage) setCurrentPage(lastPage);
+
   // #471 (FEAT-97): a wine of the same name is proposed while typing ("Vous
   // avez déjà ce vin"); a submitted entry is a new wine, saved as the scan,
   // the first-run wizard and the cellar page save it (#690). A failure is
