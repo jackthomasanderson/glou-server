@@ -12,6 +12,7 @@ d'une version range les notes à venir sous le nouveau titre `## vYYYY.MM[.PATCH
 ### Nouveautés
 - Importer un fichier depuis les pages Bouteilles, Cigares et Caves quand elles sont vides, et depuis l'en-tête des pages Bouteilles et Cigares quand elles ont déjà des bouteilles ou des cigares : l'aperçu montre chaque colonne du fichier avec ce qu'elle remplit, et vous pouvez choisir ce que contient chacune, par exemple une colonne « Cuvée perso » pour le nom.
 - Dégustations : sélectionnez plusieurs dégustations du journal, sur plusieurs pages et recherches, et supprimez-les d'un coup après une seule confirmation. Le stock ne change pas.
+- Le formulaire d'ajout retient la dernière cave choisie sur cet appareil, une pour les bouteilles et une pour les cigares, et la propose au prochain ajout ; la cave de la page d'où vous ajoutez reste prioritaire.
 
 ### Corrections
 - Bouteilles, Cigares et Collections : retirer les derniers éléments de la dernière page affiche désormais la nouvelle dernière page, au lieu d'une page vide.

@@ -46,6 +46,7 @@ import { DESCRIPTION_LIMITS } from '@shared/review';
 import { CigarGroupFields } from './CigarGroupFields';
 import { KnownWineBanner } from './KnownWineBanner';
 import { AddUnitsForm } from './AddUnitsDialog';
+import { cellarMemoryKind, rememberedCellar } from '@/lib/inventory/lastCellar';
 import { useKnownWine } from '@/hooks/useKnownWine';
 import type { UnitWrite } from '@/lib/products/client';
 import type { Product } from '@/lib/products/types';
@@ -90,6 +91,13 @@ interface InventoryFormProps {
   defaultCategory?: InventoryCategory;
   /** Cellar preselected when creating (the setup wizard's cellar, FEAT-90 / #685). */
   defaultCellarId?: string | null;
+  /**
+   * FEAT-118 (#1045, ux-ui.md §10.4.1): a new entry whose cellar nothing else
+   * gives (no `defaultCellarId`, none in `initialValues`) starts from the
+   * cellar last chosen on this device for its kind (bottles or cigars). The
+   * caller remembers the cellar once the entry is saved (`useCreateFromForm`).
+   */
+  remembersCellar?: boolean;
   /**
    * #471 (FEAT-92 c4): edit a wine's description, shared by all its bottles
    * (`units` of them in stock), instead of one bottle: the fields of a
@@ -139,7 +147,7 @@ const CATEGORY_COLORS = CATEGORY_CHIP_COLOR;
 
 export function InventoryForm({
   open, initialValues, onSubmit, onClose, isSubmitting = false, t, onScanRequested, defaultCategory, defaultCellarId, descriptionOf,
-  onJoined,
+  onJoined, remembersCellar = false,
 }: InventoryFormProps) {
   const { data: cellars } = useCellars();
   const { data: allCollections } = useCollections();
@@ -187,6 +195,11 @@ export function InventoryForm({
   // shown, and the wines answered "C'est un autre vin".
   const [joining, setJoining] = useState<Product | null>(null);
   const [distinctFrom, setDistinctFrom] = useState<string[]>([]);
+  // FEAT-118: the cellar offered while the field is untouched (`undefined`
+  // in the values), for the kind of the category shown — `undefined` when
+  // nothing is remembered on this device (the field starts empty, as before).
+  const lastCellarId = open && remembersCellar && !isEditing && showsBottle
+    ? rememberedCellar(cellarMemoryKind(values.category), cellars) : undefined;
 
   const setField = (field: string, value: unknown) =>
     setValues((prev) => ({ ...prev, [field]: value }));
@@ -366,6 +379,7 @@ export function InventoryForm({
         ? { isOpened: true, cigarsLeft: values.cigarsLeft }
         : { isOpened: false, cigarsLeft: null, openedAt: null });
     }
+    if (sent.cellarId === undefined && lastCellarId !== undefined) sent.cellarId = lastCellarId;
     const patch = 'cellarId' in sent
       ? { ...sent, cellarId: sent.cellarId === ('none' as string) || sent.cellarId === '' ? null : sent.cellarId }
       : sent;
@@ -408,6 +422,7 @@ export function InventoryForm({
               purchasedAt: values.purchasedAt ?? undefined,
             }}
             cancelLabel={t('knownWine.backToEntry')}
+            remembersCellar={remembersCellar}
             onCancel={() => setJoining(null)}
             onAdded={(write) => onJoined?.(write, joining)}
             onDone={finishJoin}
@@ -563,7 +578,7 @@ export function InventoryForm({
                         // #701: alone on its row, it takes the row instead of leaving the right half empty.
                         className="sm:col-span-2"
                         items={[{ id: 'none', name: t('inventory.noCellar') }, ...(cellars ?? [])]}
-                        selectedKeys={[values.cellarId === null ? 'none' : (values.cellarId ?? 'none')]}
+                        selectedKeys={[(values.cellarId === undefined ? lastCellarId : values.cellarId) ?? 'none']}
                         onSelectionChange={(keys) => setField('cellarId', Array.from(keys)[0] === 'none' ? null : Array.from(keys)[0])}
                       >
                         {(item) => (

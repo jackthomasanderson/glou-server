@@ -264,7 +264,9 @@ export function InventoryDashboard({ t, lockedCategories, onImport, onEmptyChang
   // avez déjà ce vin"); a submitted entry is a new wine, saved as the scan,
   // the first-run wizard and the cellar page save it (#690). A failure is
   // told by the mutation's toast and leaves the form open with the entry.
-  const { create: createFromForm, isPending: isCreating } = useCreateFromForm();
+  // FEAT-118 (#1045): the form starts from the cellar last chosen on this
+  // device, and the cellar of a saved entry is remembered.
+  const { create: createFromForm, isPending: isCreating } = useCreateFromForm({ remembersCellar: true });
   const handleCreate = useCallback(
     async (values: InventoryEntry, collectionIds: string[]) => {
       if (await createFromForm(values, collectionIds)) setMode('idle');
@@ -561,6 +563,7 @@ export function InventoryDashboard({ t, lockedCategories, onImport, onEmptyChang
                   ? (selectedCategories[0] as InventoryCategory)
                   : undefined
               }
+              remembersCellar
               onSubmit={handleCreate}
               onClose={handleCancel}
               isSubmitting={isCreating}
