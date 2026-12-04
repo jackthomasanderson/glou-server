@@ -14,6 +14,9 @@ One plain-text line per note, no Markdown. Releasing moves the upcoming notes un
 - The add form remembers the last cellar chosen on this device, one for bottles and one for cigars, and offers it for the next add; the cellar of the page you add from still comes first.
 - Audit log: deleting a tasting is now noted there, with the member, the wine and the day tasted, and a bulk delete takes a single entry with the number of tastings deleted.
 
+### Improved
+- Bottles, Cigars and each category: "Add" moves to the page header, last at the right after "Stock count" and "Import a file"; on a phone the buttons, tabs, menus, switches and check boxes of the main pages offer at least 44 px under the finger, and Profile no longer scrolls sideways.
+
 ### Fixed
 - Bottles, Cigars and Collections: removing the last items of the last page now shows the new last page instead of a blank one.
 
