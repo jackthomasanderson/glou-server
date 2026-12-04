@@ -304,7 +304,7 @@ export function InventoryCard({
           </p>
         )}
 
-        {/* Vintage + drinking window */}
+        {/* Vintage + drinking window; the window's button is 44 px high on a phone (#1084). */}
         <div className="flex items-center gap-1 overflow-hidden flex-nowrap">
           {item.vintage && (
             <span className="text-xs text-foreground-500 font-medium shrink-0">
@@ -315,7 +315,7 @@ export function InventoryCard({
             <TapTooltip
               content={windowDescription}
               aria-label={windowDescription}
-              className="relative z-10 flex items-center gap-0.5 overflow-hidden min-w-0 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus"
+              className="relative z-10 flex items-center gap-0.5 overflow-hidden min-w-0 rounded max-sm:min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus"
             >
               <WindowIcon size={12} aria-hidden="true" className={`shrink-0 ${windowIconColor}${item.alertsPaused ? ' opacity-60' : ''}`} />
               <span className={`text-xs truncate ${windowStatus ? 'font-semibold text-foreground' : 'text-foreground-500'}`} aria-hidden="true">
