@@ -4,7 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
  * The stack under test is expected to be ALREADY RUNNING (docker-compose:
  * web on :3000, api on :3001) — there is no `webServer` block on purpose.
  *
- *   Local:  docker compose -f docker-compose.dev.yml up -d   (pulls :beta)
+ *   Local:  docker compose -f docker-compose.dev.yml --profile images up -d   (pulls :beta)
  *   CI:     docker compose -f docker-compose.e2e.yml up -d --build
  *
  * BASE_URL overrides the target (default http://localhost:3000).

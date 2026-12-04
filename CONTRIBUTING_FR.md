@@ -23,21 +23,32 @@ Ce document explique comment proposer des changements à Glou.
 
 ## Mise en route
 
-Prérequis : Docker, et Node.js 24 si vous voulez lancer les apps hors conteneurs.
+Prérequis : Docker (pour la base de données) et Node.js 24.
+
+L'API et l'app web tournent depuis vos sources locales ; Docker ne lance que la base PostgreSQL, publiée sur cette machine (`127.0.0.1:5432`). Depuis la racine du dépôt, dans trois terminaux :
 
 ```bash
-cp .env.example .env          # définir un JWT_SECRET robuste
+# 1. La base de données
+cp .env.example .env
 docker compose -f docker-compose.dev.yml up -d
+
+# 2. L'API, sur http://localhost:3001 (vérifiez http://localhost:3001/health)
+cd api
+cp .env.example .env          # réglages de développement : NODE_ENV=development, la base ci-dessus
+npm ci
+npm run db:generate           # client Prisma
+npm run db:migrate            # crée ou met à jour le schéma
+npm run dev
+
+# 3. L'app web, sur http://localhost:3000 (elle transmet /api à l'API du port 3001)
+cd web
+npm ci
+npm run dev
 ```
 
-La pile de développement n'écoute que sur cette machine (http://localhost:3000, API sur le port 3001) : elle tourne en mode développement, où les secrets d'exemple sont acceptés.
+`api/.env` n'est lu que depuis `api/`. Il accepte les secrets d'exemple publics parce que `NODE_ENV=development` : gardez-le sur votre machine. Si vous changez `DB_USER`, `DB_PASSWORD` ou `DB_NAME` dans le `.env` racine, ou si le port 5432 est déjà pris (changez le port de gauche dans `docker-compose.dev.yml`), mettez `DATABASE_URL` d'`api/.env` en accord. Relancez `npm run db:migrate` après avoir récupéré un changement qui ajoute une migration.
 
-Pour travailler directement sur un package :
-
-```bash
-cd api && npm ci && npm run db:generate && npm run dev
-cd web && npm ci && npm run dev
-```
+Pour essayer les images publiées de la branche `dev` au lieu de votre code (les images `:beta`, sur les mêmes ports : arrêtez d'abord `npm run dev`) : `docker compose -f docker-compose.dev.yml --profile images up -d`. Elles tournent aussi en mode développement, où les secrets d'exemple sont acceptés, et n'écoutent que sur cette machine.
 
 **Contrats partagés.** `shared/` contient les contrats TypeScript que lisent les deux packages : formes de réponse, listes de valeurs, constantes de règles. Importez-les au lieu de les redéclarer — par chemin relatif dans `api/` (`../../../shared/auth`), sous la forme `@shared/auth` dans `web/`. Les fichiers de ce dossier n'importent rien d'autre qu'eux-mêmes : ni package npm, ni Prisma, ni zod. Pour construire une image à la main, passez le dossier comme contexte nommé : `docker build --build-context shared=./shared ./api`.
 
@@ -82,10 +93,9 @@ npm run typecheck      # les specs Playwright sont aussi vérifiées
 
 - TypeScript strict partout. `any` n'est pas accepté : typez correctement ou utilisez `unknown` avec un garde de type.
 - Nommage métier en anglais, explicite : `fillingLevel`, `peakMaturity`, pas d'abréviations.
-- Validation avec Zod pour chaque entrée et sortie d'API.
-- La saisie manuelle est prioritaire : l'enrichissement automatique ne doit jamais écraser un champ listé dans `locked_fields`.
+- Chaque entrée de l'API est validée avec Zod. Les réponses ne le sont pas : leurs formes sont des types TypeScript, partagés par `shared/` quand l'app web les lit.
 - Les écritures en base touchant plusieurs tables passent par un `$transaction` Prisma.
-- L'état frontend utilise React Query en stale-while-revalidate ; invalidez les caches liés après chaque mutation réussie.
+- L'état frontend utilise React Query en stale-while-revalidate ; invalidez les caches liés après chaque mutation réussie. Chaque clé de cache vient de `web/lib/queryKeys.ts` (`qk`), jamais d'un tableau littéral (ESLint le refuse ailleurs), pour qu'une invalidation par préfixe atteigne toutes les requêtes concernées.
 - Respectez le style du code environnant (nommage, commentaires, structure).
 
 ### Invariants du modèle de données
@@ -110,7 +120,7 @@ Un changement visible des utilisateurs ajoute, à côté de son entrée au `CHAN
 
 ### Tests
 
-Ajoutez ou mettez à jour les tests du comportement que vous modifiez. Les tests d'intégration sur le cycle de vie de la donnée (import → enrichissement → persistance) et sur l'exclusion des `locked_fields` sont prioritaires.
+Ajoutez ou mettez à jour les tests du comportement que vous modifiez. La priorité va aux parcours qui traversent plusieurs écrans ou vont de l'interface à la base, là où les tests unitaires simulés ne regardent pas et où des défauts sont passés (#492) : les filtres portés par l'URL d'une page à l'autre, l'ajout d'un vin que vous avez déjà, les écritures d'un invité par un lien de partage, la recherche et les actions groupées. Couvrez-les par un scénario Playwright dans `e2e/tests/` (voir `audit-journeys.spec.ts`), ou au niveau de l'API quand c'est là que vit le comportement.
 
 ## Messages de commit
 

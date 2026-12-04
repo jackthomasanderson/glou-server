@@ -23,21 +23,32 @@ This document explains how to propose changes to Glou.
 
 ## Development setup
 
-Prerequisites: Docker, and Node.js 24 if you want to run the apps outside containers.
+Prerequisites: Docker (for the database) and Node.js 24.
+
+The API and the web app run from your local source; Docker only runs the PostgreSQL database, published on this machine (`127.0.0.1:5432`). From the repository root, in three terminals:
 
 ```bash
-cp .env.example .env          # set a strong JWT_SECRET
+# 1. The database
+cp .env.example .env
 docker compose -f docker-compose.dev.yml up -d
+
+# 2. The API, on http://localhost:3001 (check http://localhost:3001/health)
+cd api
+cp .env.example .env          # development settings: NODE_ENV=development, the database above
+npm ci
+npm run db:generate           # Prisma client
+npm run db:migrate            # create or update the schema
+npm run dev
+
+# 3. The web app, on http://localhost:3000 (it forwards /api to the API on port 3001)
+cd web
+npm ci
+npm run dev
 ```
 
-The development stack only listens on this machine (http://localhost:3000, API on port 3001): it runs in development mode, where the example secrets are accepted.
+`api/.env` is only read when running from `api/`. It accepts the public example secrets because `NODE_ENV=development`: keep it on your machine. If you change `DB_USER`, `DB_PASSWORD` or `DB_NAME` in the root `.env`, or if port 5432 is already taken (change the left-hand port in `docker-compose.dev.yml`), update `DATABASE_URL` in `api/.env` to match. Run `npm run db:migrate` again after pulling a change that adds a migration.
 
-To work on a package directly:
-
-```bash
-cd api && npm ci && npm run db:generate && npm run dev
-cd web && npm ci && npm run dev
-```
+To try the published images of the `dev` branch instead of your code (the `:beta` images, listening on the same ports, so stop `npm run dev` first): `docker compose -f docker-compose.dev.yml --profile images up -d`. They run in development mode too, where the example secrets are accepted, and only listen on this machine.
 
 **Shared contracts.** `shared/` holds the TypeScript contracts both packages read: response shapes, value lists, rule constants. Import them instead of redeclaring them — by relative path in `api/` (`../../../shared/auth`), as `@shared/auth` in `web/`. Files there import nothing but each other: no npm package, no Prisma, no zod. To build an image by hand, pass the folder as a named context: `docker build --build-context shared=./shared ./api`.
 
@@ -87,11 +98,10 @@ npm run typecheck      # the Playwright specs are type-checked too
 
 - TypeScript strict everywhere. `any` is not accepted: type it properly or use `unknown` with a narrowing guard.
 - Business naming in English, explicit: `fillingLevel`, `peakMaturity`, not abbreviations.
-- Validation with Zod for every API input and output.
-- Manual edits win: never let automatic enrichment overwrite a field listed in `locked_fields`.
+- Every API input is validated with Zod. Responses are not: their shapes are TypeScript types, shared through `shared/` when the web app reads them.
 - Database writes that touch multiple tables go through a Prisma `$transaction`.
 - API routes never answer a 500 themselves: let errors reach the error middleware (`api/src/middleware/error.middleware.ts`), which answers 503 `DATABASE_UNAVAILABLE` during a database outage and 400 `VALIDATION_ERROR` for a Zod error. Keep a `catch` only to map a business refusal (`notFound`, `conflict`, `badRequest` from `api/src/lib/errors.ts`), and never send an exception's message to the client.
-- Frontend state uses React Query with stale-while-revalidate; invalidate related caches after every successful mutation.
+- Frontend state uses React Query with stale-while-revalidate; invalidate related caches after every successful mutation. Every cache key comes from `web/lib/queryKeys.ts` (`qk`), never a literal array (ESLint refuses one elsewhere), so an invalidation by prefix reaches every query it should.
 - Every API call from the web app goes through `web/lib/api.ts` (`request`, `requestJson` or `client`), which sends the session cookie, sets the 15 s deadline and reads the API's error codes. ESLint refuses `fetch` anywhere else.
 - Match the style of the surrounding code (naming, comments, structure).
 
@@ -117,7 +127,7 @@ A change users will notice adds, next to its `CHANGELOG.md` entry, one plain-tex
 
 ### Tests
 
-Add or update tests for the behaviour you change. Integration tests on the data lifecycle (import → enrichment → persistence) and on `locked_fields` exclusion are the priority.
+Add or update tests for the behaviour you change. The priority is the journeys that cross screens or go from the interface to the database, where mocked unit tests do not look and where past defects shipped (#492): filters carried by the URL from one page to another, adding a wine you already have, a guest's writes through a shared link, search, and bulk actions. Cover them with a Playwright spec in `e2e/tests/` (see `audit-journeys.spec.ts`), or at the API level when that is where the behaviour lives.
 
 ## Commit messages
 
