@@ -1,4 +1,5 @@
 import { test, expect, type APIRequestContext, type APIResponse } from '@playwright/test';
+import { instanceMonth } from './_helpers';
 
 /**
  * #471 (FEAT-103, FEAT-106, D8): opening, drinking or smoking one copy of a
@@ -54,13 +55,12 @@ const stats = async (api: APIRequestContext, cellarId: string) =>
 
 /** This month's spending, read through a budget envelope (FEAT-96 c5). */
 async function spending(api: APIRequestContext, envelopes: string[]): Promise<() => Promise<number>> {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const lastDay = String(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()).padStart(2, '0');
+  // #1071: the instance's month, the one its purchases are dated in.
+  const { year, month, lastDay } = await instanceMonth(api);
   const envelope = await okData<Row>(await api.post('/api/wishlist/budget-envelopes', {
     data: {
-      periodStart: new Date(`${now.getFullYear()}-${month}-01`).toISOString(),
-      periodEnd: new Date(`${now.getFullYear()}-${month}-${lastDay}`).toISOString(),
+      periodStart: new Date(`${year}-${month}-01`).toISOString(),
+      periodEnd: new Date(`${year}-${month}-${lastDay}`).toISOString(),
       amount: 1000,
     },
   }));

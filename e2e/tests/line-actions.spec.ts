@@ -1,4 +1,5 @@
 import { test, expect, type APIRequestContext, type APIResponse, type Locator, type Page } from '@playwright/test';
+import { instanceMonth } from './_helpers';
 
 /**
  * #471 (lot W3, ux-ui.md §10.3-§10.4): the menu of one line of bottles in
@@ -23,13 +24,12 @@ async function okData<T>(res: APIResponse): Promise<T> {
 
 /** A budget envelope over the current month, and how much it has spent. */
 async function monthEnvelope(api: APIRequestContext): Promise<{ id: string; spent: () => Promise<number> }> {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const lastDay = String(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()).padStart(2, '0');
+  // #1071: the instance's month, the one its purchases are dated in.
+  const { year, month, lastDay } = await instanceMonth(api);
   const { id } = await okData<{ id: string }>(await api.post('/api/wishlist/budget-envelopes', {
     data: {
-      periodStart: new Date(`${now.getFullYear()}-${month}-01`).toISOString(),
-      periodEnd: new Date(`${now.getFullYear()}-${month}-${lastDay}`).toISOString(),
+      periodStart: new Date(`${year}-${month}-01`).toISOString(),
+      periodEnd: new Date(`${year}-${month}-${lastDay}`).toISOString(),
       amount: 1000,
     },
   }));
