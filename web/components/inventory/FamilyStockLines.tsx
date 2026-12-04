@@ -10,6 +10,7 @@ import { goneParts, goneSummary, hasOwnLevel, lineParts, VISIBLE_LINES, type Fam
 import { slotSummary } from '@/lib/products/cells';
 import type { ProductItem } from '@/lib/products/types';
 import { FieldSourceBadge } from './FieldSourceBadge';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 interface FamilyStockLinesProps {
   lines: FamilyLines;
@@ -144,7 +145,7 @@ export function OpenedLevel({ item, t, onCommit, canPutBack = true }: {
               variant={selected ? 'solid' : 'bordered'}
               color={selected ? 'warning' : 'default'}
               // min-w-0: in a narrow card (the guest's) the shortcuts share the width instead of overflowing it.
-              className="flex-1 min-w-0 h-7"
+              className={`flex-1 min-w-0 h-7 ${PHONE_TARGET}`}
               onPress={() => commit(value)}
               aria-pressed={selected}
             >
@@ -249,7 +250,7 @@ export function FamilyStockLines({ lines, ctx, onLevelCommit, lineActions, revie
           <Button
             size="sm"
             variant="light"
-            className="mt-1"
+            className={`mt-1 ${PHONE_TARGET}`}
             endContent={showAll ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
             onPress={() => setShowAll((open) => !open)}
           >

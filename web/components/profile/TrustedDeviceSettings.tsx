@@ -10,6 +10,7 @@ import { PublicUser, useTrustedDevice, useTrustDevice, useUntrustDevice } from '
 import { useHasMounted } from '@/hooks/useHasMounted';
 import { TwoFactorCodeInput } from '@/components/auth/TwoFactorCodeInput';
 import { formatDate } from '@/lib/format';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 /**
  * #766: "Trust this device" skips the two-factor code, so it only exists with
@@ -107,6 +108,7 @@ export function TrustedDeviceSettings({ user }: { user: PublicUser }) {
               onPress={handleUntrust}
               isLoading={untrustDevice.isPending}
               isDisabled={untrustDevice.isPending}
+              className={PHONE_TARGET}
             >
               {t('profile.sessions.untrustDevice')}
             </Button>
@@ -117,6 +119,7 @@ export function TrustedDeviceSettings({ user }: { user: PublicUser }) {
               color="primary"
               startContent={<ShieldCheck size={16} />}
               onPress={() => { setMessage(null); setIsTrustModalOpen(true); }}
+              className={PHONE_TARGET}
             >
               {t('profile.sessions.trustDevice')}
             </Button>

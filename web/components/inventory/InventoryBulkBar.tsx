@@ -7,6 +7,7 @@ import type { BulkWinesActionName } from './BulkWinesDialog';
 import dynamic from 'next/dynamic';
 import { useOfflineBlocked } from '@/components/offline/OfflineBlockedButton';
 import { ACCESSIBLE_POPOVER } from '@/components/ui/accessiblePopover';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 const BulkActionDialog = dynamic(() => import('./BulkActionDialog').then((m) => m.BulkActionDialog), { ssr: false, loading: () => null });
 
@@ -25,6 +26,7 @@ export function InventoryBulkToggleButton({ bulkMode, onToggle, t }: InventoryBu
       startContent={bulkMode ? <X size={14} /> : <List size={14} />}
       onPress={onToggle}
       size="sm"
+      className={PHONE_TARGET}
     >
       {bulkMode ? t('actions.cancel') : t('actions.select')}
     </Button>

@@ -7,6 +7,7 @@ import { Search, Loader2, X } from 'lucide-react';
 import { useConnectivityWarning } from '@/hooks/useConnectivityWarning';
 import { useTranslation } from 'react-i18next';
 import { searchClient } from '@/lib/search/client';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 export interface ImageResult {
   url: string;
@@ -134,6 +135,7 @@ export function ImagePickerButton({
             variant="light"
             onPress={handleOpen}
             aria-label={t('imagePicker.tooltip')}
+            className={PHONE_TARGET}
           >
             <Search size={16} />
           </Button>
@@ -154,7 +156,7 @@ export function ImagePickerButton({
             <span className="text-sm font-medium text-foreground-600">
               {t('imagePicker.tooltip')}
             </span>
-            <Button isIconOnly size="sm" variant="light" onPress={handleClose} aria-label={t('actions.close')}>
+            <Button isIconOnly size="sm" variant="light" onPress={handleClose} aria-label={t('actions.close')} className={PHONE_TARGET}>
               <X size={14} />
             </Button>
           </div>

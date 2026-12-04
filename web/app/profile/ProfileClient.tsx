@@ -19,6 +19,7 @@ import { NotificationPreferences } from '@/components/profile/NotificationPrefer
 import { AppVersion } from '@/components/profile/AppVersion';
 import { SingleSelect } from '@/components/ui/SingleSelect';
 import { ACCENT_PRESETS, DEFAULT_ACCENT, resolveAccentPreset } from '@/lib/theme-colors';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 // #648: the presets and their contrast checks live in lib/theme-colors.ts.
 const ACCENT_COLORS = ACCENT_PRESETS.map((p) => ({ name: p.name, val: p.light.DEFAULT }));
@@ -238,7 +239,7 @@ export function ProfileClient() {
               href={`#${id}`}
               aria-current={activeSection === id ? 'true' : undefined}
               onClick={() => chooseSection(id)}
-              className={`text-xs font-semibold px-3 py-1.5 rounded-full border focus-visible:outline-2 focus-visible:outline-primary ${
+              className={`text-xs font-semibold px-3 py-1.5 rounded-full border max-sm:inline-flex max-sm:items-center ${PHONE_TARGET} focus-visible:outline-2 focus-visible:outline-primary ${
                 activeSection === id
                   ? 'border-primary bg-primary/10 text-primary'
                   : 'border-divider text-foreground-600 hover:bg-default-100'
@@ -293,7 +294,7 @@ export function ProfileClient() {
               radius="md"
               fullWidth
               startContent={<Compass size={16} />}
-              className="mt-3"
+              className={`mt-3 ${PHONE_TARGET}`}
             >
               {t('profile.reviewOnboarding')}
             </Button>
@@ -360,7 +361,7 @@ export function ProfileClient() {
                       aria-label={t(`profile.colors.${c.name}`)}
                       aria-pressed={prefsData.accentColor === c.val}
                       onClick={() => handlePrefsChange('accentColor', c.val)}
-                      className="w-8 h-8 rounded-full transition-transform hover:scale-110"
+                      className="w-8 h-8 max-sm:w-11 max-sm:h-11 rounded-full transition-transform hover:scale-110"
                       style={{
                         backgroundColor: c.val,
                         border: prefsData.accentColor === c.val ? '3px solid #1F1F1F' : '3px solid transparent',
@@ -386,6 +387,7 @@ export function ProfileClient() {
                   onValueChange={handleExpertModeChange}
                   size="sm"
                   aria-label={t('profile.expertMode.title')}
+                  classNames={{ base: PHONE_TARGET }}
                 />
               </div>
             </div>
@@ -412,6 +414,7 @@ export function ProfileClient() {
               <Button
                 type="submit" color="primary" variant="bordered" size="sm" radius="md"
                 isLoading={updateAppDisplay.isPending} isDisabled={!appDisplayChanged || updateAppDisplay.isPending}
+                className={PHONE_TARGET}
               >
                 {t('profile.appDisplaySave')}
               </Button>
@@ -431,6 +434,7 @@ export function ProfileClient() {
               startContent={<ShieldCheck size={16} />}
               radius="md"
               fullWidth
+              className={PHONE_TARGET}
             >
               {t('profile.adminPanelLink')}
             </Button>
@@ -475,6 +479,7 @@ export function ProfileClient() {
             fullWidth
             isLoading={logout.isPending}
             onPress={() => logout.mutate()}
+            className={PHONE_TARGET}
           >
             {t('auth.logout')}
           </Button>

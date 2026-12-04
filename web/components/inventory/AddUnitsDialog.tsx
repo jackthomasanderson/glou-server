@@ -19,6 +19,7 @@ import type { UnitWrite } from '@/lib/products/client';
 import type { Product, ProductItem } from '@/lib/products/types';
 import { SingleSelect } from '@/components/ui/SingleSelect';
 import { cellarMemoryKind, rememberLastCellar, rememberedCellar } from '@/lib/inventory/lastCellar';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 const NO_CELLAR = 'none';
 
@@ -274,6 +275,7 @@ export function AddUnitsAction({ product, start }: AddUnitsActionProps) {
         variant={isMain ? 'solid' : 'bordered'}
         startContent={<Plus size={15} />}
         onPress={() => setIsOpen(true)}
+        className={PHONE_TARGET}
       >
         {t(product.category === 'cigar' ? 'addUnits.actionCigar' : 'addUnits.action')}
       </OfflineBlockedButton>

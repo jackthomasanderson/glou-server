@@ -22,6 +22,7 @@ import { useThemeMode } from '@/hooks/useThemeMode';
 import i18n from '@/lib/i18n';
 import { formatCurrency } from '@/lib/format';
 import { segmentClass } from '@/components/ui/segmentClass';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 import { SingleSelect } from '@/components/ui/SingleSelect';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -498,7 +499,7 @@ export function WorldHeatmap({
     return () => el.removeEventListener('wheel', keepOnMap);
   }, []);
 
-  const controlClass = 'bg-content1 shadow-sm border border-divider';
+  const controlClass = `bg-content1 shadow-sm border border-divider ${PHONE_TARGET}`;
   const fullscreenLabel = isFullscreen ? t('analytics.map.controls.exitFullscreen') : t('analytics.map.controls.fullscreen');
 
   return (
