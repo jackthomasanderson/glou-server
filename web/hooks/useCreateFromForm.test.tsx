@@ -17,6 +17,7 @@ vi.mock('@/hooks/useCollections', () => ({
 vi.mock('@/lib/toast', () => ({ notifyError: (...a: unknown[]) => notifyError(...a) }));
 
 import { useCreateFromForm, withDefaultCellar } from './useCreateFromForm';
+import { rememberedCellar } from '@/lib/inventory/lastCellar';
 
 const CHABLIS = { category: 'wine', producer: 'Domaine X', name: 'Chablis' } as const;
 
@@ -80,5 +81,55 @@ describe('useCreateFromForm', () => {
     expect(created).toMatchObject({ id: 'new-1' });
     await waitFor(() => expect(notifyError).toHaveBeenCalledOnce());
     expect(notifyError).toHaveBeenCalledWith('toast.collection.updateError', undefined, expect.anything());
+  });
+});
+
+// FEAT-118 (#1045, ux-ui.md §10.4.1): the add form's cellar, once saved, is
+// remembered on this device for the next add — one memory per kind.
+describe('FEAT-118 useCreateFromForm — remembering the cellar', () => {
+  const CELLARS = [{ id: 'garage' }, { id: 'kitchen' }, { id: 'humidor' }];
+  beforeEach(() => window.localStorage.clear());
+
+  it('FEAT-118-AC1 remembers the cellar of the entry saved', async () => {
+    createItem.mockResolvedValue({ id: 'new-1', ...CHABLIS, cellarId: 'garage' });
+    const { result } = renderHook(() => useCreateFromForm({ remembersCellar: true }));
+    await act(async () => { await result.current.create({ ...CHABLIS, cellarId: 'garage' }); });
+    expect(rememberedCellar('bottles', CELLARS)).toBe('garage');
+  });
+
+  it('FEAT-118-AC3 the cellar saved next replaces it', async () => {
+    const { result } = renderHook(() => useCreateFromForm({ remembersCellar: true }));
+    createItem.mockResolvedValue({ id: 'new-1', ...CHABLIS, cellarId: 'garage' });
+    await act(async () => { await result.current.create({ ...CHABLIS, cellarId: 'garage' }); });
+    createItem.mockResolvedValue({ id: 'new-2', ...CHABLIS, cellarId: 'kitchen' });
+    await act(async () => { await result.current.create({ ...CHABLIS, cellarId: 'kitchen' }); });
+    expect(rememberedCellar('bottles', CELLARS)).toBe('kitchen');
+  });
+
+  it('FEAT-118-AC7 a cigar saved in the humidor leaves the bottles\' cellar; "Aucune cave" is remembered as such', async () => {
+    const { result } = renderHook(() => useCreateFromForm({ remembersCellar: true }));
+    createItem.mockResolvedValue({ id: 'new-1', ...CHABLIS, cellarId: 'garage' });
+    await act(async () => { await result.current.create({ ...CHABLIS, cellarId: 'garage' }); });
+    createItem.mockResolvedValue({ id: 'new-2', category: 'cigar', producer: 'Cohiba', name: 'Robusto', cellarId: 'humidor' });
+    await act(async () => { await result.current.create({ category: 'cigar', producer: 'Cohiba', name: 'Robusto', cellarId: 'humidor' }); });
+    expect(rememberedCellar('bottles', CELLARS)).toBe('garage');
+    expect(rememberedCellar('cigars', CELLARS)).toBe('humidor');
+
+    createItem.mockResolvedValue({ id: 'new-3', ...CHABLIS, cellarId: null });
+    await act(async () => { await result.current.create({ ...CHABLIS, cellarId: null }); });
+    expect(rememberedCellar('bottles', CELLARS)).toBeNull();
+    expect(rememberedCellar('cigars', CELLARS)).toBe('humidor');
+  });
+
+  it('remembers nothing when the save fails, or for the scan and the first-run wizard', async () => {
+    createItem.mockRejectedValue(new Error('UNEXPECTED_ERROR'));
+    const remembering = renderHook(() => useCreateFromForm({ remembersCellar: true }));
+    await act(async () => { await remembering.result.current.create({ ...CHABLIS, cellarId: 'garage' }); });
+    expect(rememberedCellar('bottles', CELLARS)).toBeUndefined();
+
+    createItem.mockResolvedValue({ id: 'new-1', ...CHABLIS, cellarId: 'garage' });
+    const scan = renderHook(() => useCreateFromForm({ defaultCellarId: 'garage' }));
+    await act(async () => { await scan.result.current.create({ ...CHABLIS }); });
+    expect(rememberedCellar('bottles', CELLARS)).toBeUndefined();
   });
 });

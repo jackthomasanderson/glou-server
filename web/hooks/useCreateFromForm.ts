@@ -5,6 +5,7 @@ import { useAddItemsToCollection } from '@/hooks/useCollections';
 import { applyCollectionChanges } from '@/lib/collections/sync';
 import type { InventoryEntry } from '@/components/inventory/InventoryForm';
 import type { InventoryItem } from '@/lib/inventory/types';
+import { cellarMemoryKind, rememberLastCellar } from '@/lib/inventory/lastCellar';
 
 /**
  * `scanJobId`: escape hatch mirrored on the server (inventory.router.ts's
@@ -34,8 +35,14 @@ export function withDefaultCellar<T extends InventoryEntry>(values: T, defaultCe
  * The collections picked in the form are then added without being waited
  * for: a failure there is told once by its own toast, and the item, already
  * saved, must not be entered a second time.
+ *
+ * `remembersCellar` (FEAT-118, #1045): the cellar of the saved entry is
+ * remembered on this device for the next add form (`InventoryForm`'s
+ * `remembersCellar`) — not for the scan or the first-run wizard.
  */
-export function useCreateFromForm({ defaultCellarId }: { defaultCellarId?: string | null } = {}) {
+export function useCreateFromForm(
+  { defaultCellarId, remembersCellar = false }: { defaultCellarId?: string | null; remembersCellar?: boolean } = {},
+) {
   const createItem = useCreateInventoryItem();
   const addItemsToCollection = useAddItemsToCollection();
   const { mutateAsync: createAsync } = createItem;
@@ -50,6 +57,7 @@ export function useCreateFromForm({ defaultCellarId }: { defaultCellarId?: strin
         // Reported by the mutation's onError toast.
         return null;
       }
+      if (remembersCellar) rememberLastCellar(cellarMemoryKind(created.category), created.cellarId ?? null);
       if (collectionIds.length > 0) {
         // A new item has no collection yet, so syncing is only ever adding.
         void applyCollectionChanges(collectionIds.map((id) => addAsync({ id, itemIds: [created.id] }))).catch(() => {
@@ -58,7 +66,7 @@ export function useCreateFromForm({ defaultCellarId }: { defaultCellarId?: strin
       }
       return created;
     },
-    [createAsync, addAsync, defaultCellarId],
+    [createAsync, addAsync, defaultCellarId, remembersCellar],
   );
 
   return { create, isPending: createItem.isPending || addItemsToCollection.isPending };
