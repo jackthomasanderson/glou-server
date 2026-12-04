@@ -1,17 +1,19 @@
 name: Nightly UI Fuzz (gremlins)
 
 # The gremlins horde clicks destructive controls at random, so it runs on its
-# own schedule against a throwaway stack rather than on every PR. A failure
-# here means a page threw an uncaught exception / logged a console error /
-# hit a crash screen under fuzzing — check the uploaded report + the seed.
+# own against a throwaway stack rather than on every PR. A failure here means
+# a page threw an uncaught exception / logged a console error / hit a crash
+# screen under fuzzing — check the uploaded report + the seed.
 #
-# #627: the seed is the run number, so every night explores a different
-# sequence; replay one with "Run workflow" and its seed. A failed scheduled
-# run opens (or comments on) a "Nightly fuzz failed" issue.
+# It runs once per release: on each push to `main` (a promotion from `dev`),
+# not every night, and on demand with "Run workflow" (e.g. on `dev` before a
+# release). #627: the seed is the run number, so every run explores a
+# different sequence; replay one with "Run workflow" and its seed. A failed
+# run on `main` opens (or comments on) a "Nightly fuzz failed" issue.
 
 on:
-  schedule:
-    - cron: '17 3 * * *' # 03:17 UTC daily (off the hour, low-traffic window)
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       seed:
@@ -98,14 +100,14 @@ jobs:
       # #627: a failure used to trigger only GitHub's default e-mail. One open
       # issue collects the failures: created the first time, commented after.
       - name: Report the failure in an issue
-        if: failure() && github.event_name == 'schedule'
+        if: failure() && github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           title="Nightly fuzz failed"
-          body=$(printf 'The nightly UI fuzz failed on %s (commit %s).\n\n- Run, report and stack logs: %s\n- Seed: `%s`, replay with **Run workflow** and this seed, or locally with `E2E_ALLOW_MONKEY=1 E2E_MONKEY_SEED=%s npx playwright test monkey.spec.ts`\n' \
+          body=$(printf 'The UI fuzz failed on %s (commit %s).\n\n- Run, report and stack logs: %s\n- Seed: `%s`, replay with **Run workflow** and this seed, or locally with `E2E_ALLOW_MONKEY=1 E2E_MONKEY_SEED=%s npx playwright test monkey.spec.ts`\n' \
             "$(date -u +%Y-%m-%d)" "$GITHUB_SHA" "$RUN_URL" "$E2E_MONKEY_SEED" "$E2E_MONKEY_SEED")
           number=$(gh issue list --state open --search "\"$title\" in:title" --json number,title \
             --jq "map(select(.title == \"$title\")) | .[0].number // empty")
