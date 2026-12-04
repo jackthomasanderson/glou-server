@@ -1106,6 +1106,12 @@
       "prevPage": "Précédent",
       "nextPage": "Suivant",
       "pageInfo": "Page {{page}} / {{pages}} — {{total}} entrées",
+      "details": {
+        "tastingDeleted": "{{wine}}, dégustée le {{date}}",
+        "tastingDeletedNoWine": "Dégustée le {{date}}",
+        "tastingsDeleted_one": "{{count}} dégustation supprimée",
+        "tastingsDeleted_other": "{{count}} dégustations supprimées"
+      },
       "actions": {
         "LIST": "Consultation d'une liste",
         "CREATE": "Ajout",
@@ -1163,6 +1169,8 @@
         "SHARE_CREATE": "Lien invité créé",
         "SHARE_REVOKE": "Lien invité révoqué",
         "TRASH_DELETE": "Supprimé définitivement de la corbeille",
+        "TASTING_DELETE": "Dégustation supprimée",
+        "TASTING_BULK_DELETE": "Dégustations supprimées en une fois",
         "ADMIN_MEMBER_DELETE": "Membre supprimé par un administrateur",
         "ADMIN_DELETION_SCHEDULE": "Suppression de compte programmée ou annulée par un administrateur",
         "ADMIN_MEMBER_EXPORT": "Données d'un membre exportées par un administrateur"
