@@ -12,6 +12,9 @@ One plain-text line per note, no Markdown. Releasing moves the upcoming notes un
 - Import a file from the Bottles, Cigars and Cellars pages when they are empty, and from the header of the Bottles and Cigars pages once they have some: the preview shows each column of the file with what it fills, and you can choose what each one holds, for example a "Cuvée perso" column for the name.
 - Tastings: select several tastings in the journal, across its pages and searches, and delete them at once after one confirmation. The stock does not change.
 
+### Fixed
+- Bottles, Cigars and Collections: removing the last items of the last page now shows the new last page instead of a blank one.
+
 ## v2026.12.0
 
 ### Points of attention
