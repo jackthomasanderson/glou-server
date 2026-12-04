@@ -43,6 +43,7 @@ import { CATEGORY_HEX } from '@/lib/analytics/categoryColors';
 import { valuationKpi } from '@/lib/analytics/valuation';
 import type { InventoryCategory } from '@/lib/inventory/types';
 import { SingleSelect } from '@/components/ui/SingleSelect';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 type Period = '30d' | '90d' | '1y' | 'all';
 
@@ -591,6 +592,7 @@ export function AnalyticsDashboard() {
             color="default"
             startContent={<FileDown size={14} />}
             onPress={handlePrint}
+            className={PHONE_TARGET}
           >
             PDF
           </Button>

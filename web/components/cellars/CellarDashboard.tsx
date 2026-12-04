@@ -24,6 +24,7 @@ import {
   ModalFooter,
 } from '@heroui/react';
 import { ACCESSIBLE_POPOVER } from '@/components/ui/accessiblePopover';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 import {
   Pencil,
   Trash2,
@@ -362,7 +363,7 @@ export const CellarDashboard: React.FC = () => {
             <SelectItem key="empty">{t('cellars.status.empty')}</SelectItem>
           </SingleSelect>
           {hasActiveFilters && (
-            <Button size="sm" variant="light" isIconOnly onPress={clearFilters} aria-label={t('actions.clearAll')}>
+            <Button size="sm" variant="light" isIconOnly onPress={clearFilters} aria-label={t('actions.clearAll')} className={PHONE_TARGET}>
               <X size={14} />
             </Button>
           )}
@@ -463,6 +464,7 @@ export const CellarDashboard: React.FC = () => {
                       variant="light"
                       onPress={() => handleOpenForm(cellar)}
                       aria-label={t('actions.edit')}
+                      className={PHONE_TARGET}
                     >
                       <Pencil size={14} />
                     </Button>
@@ -475,6 +477,7 @@ export const CellarDashboard: React.FC = () => {
                       color="danger"
                       onPress={() => handleDelete(cellar)}
                       aria-label={t('actions.delete')}
+                      className={PHONE_TARGET}
                     >
                       <Trash2 size={14} />
                     </Button>
@@ -562,6 +565,7 @@ export const CellarDashboard: React.FC = () => {
                         variant="light"
                         onPress={() => handleOpenForm(cellar)}
                         aria-label={t('actions.edit')}
+                        className={PHONE_TARGET}
                       >
                         <Pencil size={14} />
                       </Button>
@@ -574,6 +578,7 @@ export const CellarDashboard: React.FC = () => {
                         color="danger"
                         onPress={() => handleDelete(cellar)}
                         aria-label={t('actions.delete')}
+                        className={PHONE_TARGET}
                       >
                         <Trash2 size={14} />
                       </Button>

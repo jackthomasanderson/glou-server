@@ -12,6 +12,7 @@ import { SingleSelect } from '@/components/ui/SingleSelect';
 import { notifySuccess } from '@/lib/toast';
 import { TwoFactorSettings } from '@/components/profile/TwoFactorSettings';
 import { TrustedDeviceSettings } from '@/components/profile/TrustedDeviceSettings';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 /** Same rule as the API (updateUsernameSchema). */
 const USERNAME_PATTERN = /^[a-zA-Z0-9_-]{3,30}$/;
@@ -187,21 +188,21 @@ export function AccountSecurity({ user }: { user: PublicUser }) {
             <p className="text-xs text-foreground-500">{t('profile.usernameLabel')}</p>
             <p className="text-sm font-medium break-all">{user.username}</p>
           </div>
-          <Button size="sm" variant="bordered" color="primary" onPress={handleOpenUsername}>{t('actions.edit')}</Button>
+          <Button size="sm" variant="bordered" color="primary" onPress={handleOpenUsername} className={PHONE_TARGET}>{t('actions.edit')}</Button>
         </div>
         <div className="flex items-center justify-between p-3 bg-default-50 rounded-xl">
           <div>
             <p className="text-xs text-foreground-500">{t('profile.emailLabel')}</p>
             <p className="text-sm font-medium">{user.email}</p>
           </div>
-          <Button size="sm" variant="bordered" color="primary" onPress={handleOpenEmail}>{t('actions.edit')}</Button>
+          <Button size="sm" variant="bordered" color="primary" onPress={handleOpenEmail} className={PHONE_TARGET}>{t('actions.edit')}</Button>
         </div>
         <div className="flex items-center justify-between p-3 bg-default-50 rounded-xl">
           <div>
             <p className="text-xs text-foreground-500">{t('profile.passwordLabel')}</p>
             <p className="text-sm font-medium">••••••••••••</p>
           </div>
-          <Button size="sm" variant="bordered" color="primary" onPress={handleOpenPassword}>{t('actions.edit')}</Button>
+          <Button size="sm" variant="bordered" color="primary" onPress={handleOpenPassword} className={PHONE_TARGET}>{t('actions.edit')}</Button>
         </div>
       </div>
 
@@ -243,11 +244,11 @@ export function AccountSecurity({ user }: { user: PublicUser }) {
             <p className="text-xs text-foreground-500">{t('profile.pinOptionalHint')}</p>
           </div>
           <div className="flex gap-2">
-            <Button size="sm" variant="bordered" color="primary" onPress={handleOpenPin}>
+            <Button size="sm" variant="bordered" color="primary" onPress={handleOpenPin} className={PHONE_TARGET}>
               {hasPin ? t('profile.changePin') : t('profile.setPin')}
             </Button>
             {hasPin && (
-              <Button size="sm" variant="light" color="danger" onPress={handleOpenRemovePin}>
+              <Button size="sm" variant="light" color="danger" onPress={handleOpenRemovePin} className={PHONE_TARGET}>
                 {t('actions.delete')}
               </Button>
             )}

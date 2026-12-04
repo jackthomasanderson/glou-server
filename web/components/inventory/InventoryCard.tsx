@@ -327,7 +327,7 @@ export function InventoryCard({
       </CardBody>
 
       {/* ── Actions ───────────────────────────────────────────── */}
-      {/* 40 px touch targets on phones (ux-ui.md §5.4), compact from sm up. */}
+      {/* 44 px touch targets on phones (ux-ui.md §5.4, #1084), compact from sm up. */}
       <CardFooter className="relative z-10 pt-0 px-2 pb-1.5 justify-end gap-1 sm:gap-0">
         {onEdit && (
           <Tooltip {...ACCESSIBLE_POPOVER} content={t('actions.edit')} delay={500}>
@@ -338,7 +338,7 @@ export function InventoryCard({
               onPress={() => onEdit(item)}
               isDisabled={isTemp}
               aria-label={t('actions.edit')}
-              className="text-foreground-500 hover:text-primary min-w-10 w-10 h-10 sm:min-w-7 sm:w-7 sm:h-7"
+              className="text-foreground-500 hover:text-primary min-w-11 w-11 h-11 sm:min-w-7 sm:w-7 sm:h-7"
             >
               <Pencil size={14} />
             </Button>
@@ -352,7 +352,7 @@ export function InventoryCard({
             onPress={() => onDelete(item)}
             isDisabled={isTemp}
             aria-label={t('familyList.trash.action')}
-            className="text-foreground-500 hover:text-danger min-w-10 w-10 h-10 sm:min-w-7 sm:w-7 sm:h-7"
+            className="text-foreground-500 hover:text-danger min-w-11 w-11 h-11 sm:min-w-7 sm:w-7 sm:h-7"
           >
             <Trash2 size={14} />
           </Button>

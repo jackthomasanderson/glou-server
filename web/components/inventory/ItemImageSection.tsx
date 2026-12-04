@@ -12,6 +12,7 @@ import { searchClient } from '@/lib/search/client';
 import { downscaleImage } from '@/lib/image-resize';
 import { notifyError } from '@/lib/toast';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 
 interface ItemImageSectionProps {
@@ -192,13 +193,13 @@ export function ItemImageSection({
               </Button>
               {offered.hasMore && (
                 <Tooltip {...ACCESSIBLE_POPOVER} content={t('itemImage.suggestion.another')} delay={500}>
-                  <Button isIconOnly size="sm" variant="light" onPress={offered.onNext} aria-label={t('itemImage.suggestion.another')}>
+                  <Button isIconOnly size="sm" variant="light" onPress={offered.onNext} aria-label={t('itemImage.suggestion.another')} className={PHONE_TARGET}>
                     <RefreshCw size={14} />
                   </Button>
                 </Tooltip>
               )}
               <Tooltip {...ACCESSIBLE_POPOVER} content={t('itemImage.suggestion.dismiss')} delay={500}>
-                <Button isIconOnly size="sm" variant="light" onPress={offered.onDismiss} aria-label={t('itemImage.suggestion.dismiss')}>
+                <Button isIconOnly size="sm" variant="light" onPress={offered.onDismiss} aria-label={t('itemImage.suggestion.dismiss')} className={PHONE_TARGET}>
                   <X size={14} />
                 </Button>
               </Tooltip>
@@ -262,6 +263,7 @@ export function ItemImageSection({
               variant="light"
               onPress={() => setMode('url')}
               aria-label={t('itemImage.pasteUrl')}
+              className={PHONE_TARGET}
             >
               <Link2 size={16} />
             </Button>
@@ -273,6 +275,7 @@ export function ItemImageSection({
               variant="light"
               onPress={() => fileInputRef.current?.click()}
               aria-label={t('itemImage.upload')}
+              className={PHONE_TARGET}
             >
               <Camera size={16} />
             </Button>
