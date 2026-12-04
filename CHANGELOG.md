@@ -18,8 +18,6 @@ Entries start with the pull request that introduced them where there is one.
 
 ### Changed
 - **Behaviour change for the development compose file: `docker compose -f docker-compose.dev.yml up -d` no longer starts the `:beta` API and web images, add `--profile images` (`docker compose -f docker-compose.dev.yml --profile images up -d`).** Development compose file (`docker-compose.dev.yml`): `up -d` now only starts the database, published on the machine itself (`127.0.0.1:5432`) so the API and the web app can run from source, as CONTRIBUTING now describes step by step (with a development `api/.env.example`). CONTRIBUTING's coding rules no longer ask for Zod on API responses nor mention an automatic enrichment that does not exist, and its test priorities are the journeys where past defects shipped (#672).
-
-### Changed
 - Bottles, Cigars and each category page: **Add** moves from the bar above the list to the page header, as its last button at the right edge after **Stock count** and **Import a file** (a round button at the bottom right on a phone, as before); the header buttons now share one height. On a phone every button, tab, menu entry, switch and check box of the main pages, and of a wine's details, can now be touched over at least 44 × 44 px, instead of 32 to 40 px for many of them, and Profile no longer scrolls sideways when an e-mail or Gotify channel is not set up on the instance (#1084).
 
 ### Fixed
