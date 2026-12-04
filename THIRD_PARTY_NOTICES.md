@@ -995,7 +995,7 @@ own platform (`linuxmusl-x64` or `linuxmusl-arm64` on Alpine).
 | tapable | 2.3.3 | MIT | http://github.com/webpack/tapable |
 | temp-dir | 2.0.0 | MIT | sindresorhus/temp-dir |
 | tempy | 0.6.0 | MIT | sindresorhus/tempy |
-| terser | 5.51.2 | BSD-2-Clause | https://github.com/terser/terser |
+| terser | 5.51.4 | BSD-2-Clause | https://github.com/terser/terser |
 | to-regex-range | 5.0.1 | MIT | micromatch/to-regex-range |
 | topojson-client | 3.1.0 | ISC | https://github.com/topojson/topojson-client |
 | tslib | 2.8.1 | 0BSD | https://github.com/Microsoft/tslib |
