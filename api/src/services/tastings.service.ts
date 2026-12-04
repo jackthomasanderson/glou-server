@@ -6,6 +6,14 @@ import { TastingCreateInput, TastingPatchInput, TastedWineInput } from '../schem
 import { computeAlertStatus } from './alert.service';
 import { LISTED_PRODUCT_FILTER } from './product.service';
 import type { BulkDeleteTastingsResult } from '../../../shared/tastings';
+import { WINE_LABEL_SELECT, wineLabel } from '../lib/wine-label';
+
+/** FEAT-120: what deleting a tasting removed, for the audit log. */
+export interface TastingDeletion {
+  /** Its wine ("Producer — Name (vintage)"); none when the tasting knew no wine. */
+  label?: string;
+  tastedAt: Date;
+}
 
 /** #471 (lot Z): the bottle's description is its family's, served flat on `item` as before. */
 const ITEM_DESCRIPTION_SELECT = {
@@ -226,10 +234,23 @@ export const tastingsService = {
     }));
   },
 
-  async delete(id: string) {
-    const existing = await prisma.tastingNote.findFirst({ where: { id } });
+  /**
+   * A tasting, deleted for good. FEAT-120: what the audit log keeps of it —
+   * its wine and its day, read before the row goes. Null when it is no more
+   * (deleted meanwhile by another member): `deleteMany` counts, where
+   * `delete` would throw for a row gone between the read and the delete.
+   */
+  async delete(id: string): Promise<TastingDeletion | null> {
+    const existing = await prisma.tastingNote.findFirst({
+      where: { id },
+      select: { tastedAt: true, product: { select: WINE_LABEL_SELECT }, item: { select: { product: { select: WINE_LABEL_SELECT } } } },
+    });
     if (!existing) return null;
-    return prisma.tastingNote.delete({ where: { id } });
+    const { count } = await prisma.tastingNote.deleteMany({ where: { id } });
+    if (count === 0) return null;
+    // The tasting's wine; a tasting from before #471 may know its bottle only.
+    const wine = existing.product ?? existing.item?.product;
+    return { label: wine ? wineLabel(wine) : undefined, tastedAt: existing.tastedAt };
   },
 
   /**
@@ -238,10 +259,16 @@ export const tastingsService = {
    * (deleted meanwhile by another member) is counted, not refused: the
    * others are deleted all the same. Only tastings are deleted: no bottle is
    * put back, opened or closed, and the wine stays.
+   * FEAT-120: the statement returns the ids it deleted (`RETURNING`), so the
+   * audit log names the tastings this request deleted, not those another
+   * member deleted meanwhile — in the order they were sent.
    */
-  async bulkDelete(ids: string[]): Promise<BulkDeleteTastingsResult> {
-    const { count } = await prisma.tastingNote.deleteMany({ where: { id: { in: ids } } });
-    return { deleted: count, notFound: ids.length - count };
+  async bulkDelete(ids: string[]): Promise<BulkDeleteTastingsResult & { deletedIds: string[] }> {
+    const rows = await prisma.$queryRaw<Array<{ id: string }>>`
+      DELETE FROM "tasting_notes" WHERE "id" = ANY(${ids}::text[]) RETURNING "id"`;
+    const gone = new Set(rows.map((row) => row.id));
+    const deletedIds = ids.filter((id) => gone.has(id));
+    return { deleted: deletedIds.length, notFound: ids.length - deletedIds.length, deletedIds };
   },
 
   /** FEAT-79 over the wine (#471): every tasting of the bottle's wine, whichever bottle it was. */

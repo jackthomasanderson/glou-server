@@ -26,6 +26,8 @@ export const AUDIT_ACTIONS = [
   'SHARE_CREATE', 'SHARE_REVOKE',
   // #962: an administrator deletes an entry of the trash, or empties it, for good.
   'TRASH_DELETE',
+  // FEAT-120: a member deletes a tasting for good, or several at once (FEAT-113).
+  'TASTING_DELETE', 'TASTING_BULK_DELETE',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
