@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { frenchT } from '@/lib/products/__tests__/i18n';
 import { product } from '@/lib/products/__tests__/factories';
@@ -87,7 +87,7 @@ describe('an empty category page (#503)', () => {
     expect(screen.getByText(t('inventory.noCategory_wine'))).toBeInTheDocument();
     expect(screen.queryByText(t('inventory.resetFilters'))).toBeNull();
     for (const bar of screen.getAllByTestId('filter-bar')) expect(bar).toHaveAttribute('data-active', 'false');
-    fireEvent.click(screen.getAllByRole('button', { name: t('inventory.add') }).at(-1)!);
+    fireEvent.click(screen.getByRole('button', { name: t('inventory.add') }));
     expect(screen.getByTestId('form')).toHaveAttribute('data-category', 'wine');
   });
 
@@ -98,7 +98,7 @@ describe('an empty category page (#503)', () => {
     wrap(<InventoryDashboard t={t as never} lockedCategories={['wine', 'sparkling', 'spirit']} />);
     expect(screen.getByText(t('inventory.noCategory_sparkling'))).toBeInTheDocument();
     expect(screen.queryByText(t('inventory.noResultsFilters'))).toBeNull();
-    fireEvent.click(screen.getAllByRole('button', { name: t('inventory.add') }).at(-1)!);
+    fireEvent.click(screen.getByRole('button', { name: t('inventory.add') }));
     expect(screen.getByTestId('form')).toHaveAttribute('data-category', 'sparkling');
   });
 
@@ -119,7 +119,7 @@ describe('lazy dialogs (#637)', () => {
     lazyRenders.count = 0;
     wrap(<InventoryDashboard t={t as never} lockedCategories={['wine', 'sparkling', 'spirit']} />);
     expect(lazyRenders.count).toBe(0);
-    fireEvent.click(screen.getAllByRole('button', { name: t('inventory.add') }).at(-1)!);
+    fireEvent.click(screen.getByRole('button', { name: t('inventory.add') }));
     expect(screen.getByTestId('form')).toBeInTheDocument();
   });
 });
@@ -177,5 +177,22 @@ describe('« Importer un fichier » on an empty page (FEAT-116)', () => {
     expect(button).toHaveAttribute('aria-describedby', screen.getByTestId('import-file-empty-hint').id);
     fireEvent.click(button);
     expect(onImport).not.toHaveBeenCalled();
+  });
+});
+
+// #1084 (ux-ui.md §3.0): « Ajouter » is the page header's, not the toolbar's.
+describe('« Ajouter » handed over to the page header (#1084)', () => {
+  it('leaves the toolbar of a page with wines and hands its action to the header', () => {
+    params = new URLSearchParams('');
+    products = [product({ category: 'wine', color: 'red' })];
+    const onAddActionChange = vi.fn();
+    const { unmount } = wrap(<InventoryDashboard t={t as never} lockedCategories={['wine', 'sparkling', 'spirit']} onAddActionChange={onAddActionChange} />);
+    expect(screen.queryByRole('button', { name: t('inventory.add') })).toBeNull();
+    expect(onAddActionChange).toHaveBeenLastCalledWith(expect.objectContaining({ label: t('inventory.add'), testId: 'inventory-add-button', isDisabled: false }));
+    const { onPress } = onAddActionChange.mock.lastCall![0] as { onPress: () => void };
+    act(() => onPress());
+    expect(screen.getByTestId('form')).toBeInTheDocument();
+    unmount();
+    expect(onAddActionChange).toHaveBeenLastCalledWith(undefined);
   });
 });

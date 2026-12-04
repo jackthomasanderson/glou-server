@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import { useHasMounted } from '@/hooks/useHasMounted';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { Button, Chip } from '@heroui/react';
-import { Plus, Search, Camera, BookMarked } from 'lucide-react';
+import { Search, Camera, BookMarked } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { CATEGORY_TITLES } from '@/lib/inventory/category-titles';
 import { InventoryItem } from '@/lib/inventory/types';
@@ -50,6 +50,8 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { useViewMode } from '@/hooks/useViewMode';
 import { usePageSize } from '@/hooks/usePageSize';
 import { PageSizeToggle } from '@/components/ui/PageSizeToggle';
+import type { PageCreateAction } from '@/components/ui/PageHeader';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 // Screens that only appear after an action are split out of the page's first
 // load; they open behind a click, so a null placeholder is invisible. They are
@@ -73,6 +75,11 @@ interface InventoryDashboardProps {
    * buttons are then the page's only ones — the header carries none.
    */
   onEmptyChange?: (empty: boolean) => void;
+  /**
+   * #1084 (ux-ui.md §3.0): « Ajouter » is the page header's last action, not
+   * the toolbar's: the dashboard hands it over, and takes it back on unmount.
+   */
+  onAddActionChange?: (action: PageCreateAction | undefined) => void;
 }
 
 // Detect mobile via useSyncExternalStore (React's own replacement for the
@@ -90,7 +97,7 @@ function getIsMobileServerSnapshot() {
   return false;
 }
 
-export function InventoryDashboard({ t, lockedCategories, onImport, onEmptyChange }: InventoryDashboardProps) {
+export function InventoryDashboard({ t, lockedCategories, onImport, onEmptyChange, onAddActionChange }: InventoryDashboardProps) {
   const { i18n } = useTranslation();
   // #471: the list shows wines (families); the flat bottles still back the
   // drawer, the edit form, QR codes, duplicates and bulk actions until their lots.
@@ -390,6 +397,12 @@ export function InventoryDashboard({ t, lockedCategories, onImport, onEmptyChang
     if (emptyPage !== null) onEmptyChange?.(emptyPage);
   }, [emptyPage, onEmptyChange]);
   const importHint = t(isCigarPage ? 'importFile.emptyHintCigars' : 'importFile.emptyHint');
+  const openCreate = useCallback(() => setMode('creating'), []);
+  const addLabel = t('inventory.add');
+  useEffect(() => {
+    onAddActionChange?.({ label: addLabel, onPress: openCreate, testId: 'inventory-add-button', isDisabled: bulkMode });
+  }, [onAddActionChange, addLabel, openCreate, bulkMode]);
+  useEffect(() => () => onAddActionChange?.(undefined), [onAddActionChange]);
 
   // Shared prop bag for the desktop sidebar + mobile collapsible renderings
   // of the filter panel — both are the same InventoryFilterBar with a
@@ -504,23 +517,13 @@ export function InventoryDashboard({ t, lockedCategories, onImport, onEmptyChang
                   startContent={<Camera size={14} />}
                   onPress={() => setScanOpen(true)}
                   size="sm"
+                  className={PHONE_TARGET}
                   aria-label={t('scan.launchButton')}
                   isDisabled={bulkMode}
                 >
                   {t('scan.launchButton')}
                 </Button>
               )}
-              <Button
-                data-testid="inventory-add-button"
-                color="primary"
-                startContent={<Plus size={14} />}
-                onPress={() => setMode('creating')}
-                size="sm"
-                aria-label={t('inventory.add')}
-                isDisabled={bulkMode}
-              >
-                {t('inventory.add')}
-              </Button>
             </div>
           </div>
 
@@ -610,7 +613,7 @@ export function InventoryDashboard({ t, lockedCategories, onImport, onEmptyChang
                     // FEAT-116 (ux-ui.md §9.3): « Importer un fichier » next to « Ajouter ».
                     <EmptyStateImportActions
                       createLabel={t('inventory.add')}
-                      onCreate={() => setMode('creating')}
+                      onCreate={openCreate}
                       onImport={() => onImport?.()}
                       hint={importHint}
                     >
@@ -628,7 +631,7 @@ export function InventoryDashboard({ t, lockedCategories, onImport, onEmptyChang
                   action={
                     <EmptyStateImportActions
                       createLabel={t('inventory.add')}
-                      onCreate={() => setMode('creating')}
+                      onCreate={openCreate}
                       onImport={() => onImport?.()}
                       hint={importHint}
                     />
@@ -687,19 +690,6 @@ export function InventoryDashboard({ t, lockedCategories, onImport, onEmptyChang
           )}
         </div>
       </div>
-
-      {/* FAB (mobile only) */}
-      <Button
-        color="primary"
-        radius="full"
-        size="lg"
-        isIconOnly
-        className="fixed bottom-[calc(var(--bottom-nav-h)_+_1rem)] md:bottom-6 right-4 z-30 sm:hidden shadow-lg"
-        onPress={() => setMode('creating')}
-        aria-label={t('inventory.add')}
-      >
-        <Plus size={22} />
-      </Button>
 
       <InventoryBulkBar
         t={t}

@@ -115,3 +115,12 @@ export async function expectNotClipped(locator: Locator) {
     elements.filter((element) => element.scrollWidth > element.clientWidth + 1).map((element) => element.textContent));
   expect(clipped).toEqual([]);
 }
+
+/**
+ * #1084 (ux-ui.md §3.0): « Ajouter » of the bottles and cigars pages — the
+ * labelled button of the page header from `sm` up, the round floating one
+ * below. Only one of the two is shown at a time.
+ */
+export function inventoryAddButton(page: Page): Locator {
+  return page.getByTestId(/^inventory-add-button(-fab)?$/).filter({ visible: true });
+}
