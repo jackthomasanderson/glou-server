@@ -22,9 +22,17 @@ const newCellar = async (api: APIRequestContext, name: string, type?: 'HUMIDOR')
 
 const cellarField = (dialog: Locator) => dialog.getByRole('button', { name: /Caves/ });
 
+/**
+ * Picks by typing the name in the open list, then Enter: the shared instance
+ * has many cellars, and a click on an option far down the list missed it
+ * while the list scrolled and redrew it.
+ */
 async function pickCellar(page: Page, dialog: Locator, name: string) {
   await cellarField(dialog).click();
-  await page.getByRole('option', { name, exact: true }).click();
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await page.keyboard.type(name);
+  await expect(page.getByRole('option', { name, exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(cellarField(dialog)).toContainText(name);
 }
 
