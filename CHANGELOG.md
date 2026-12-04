@@ -17,6 +17,9 @@ Entries start with the pull request that introduced them where there is one.
 ### Fixed
 - Bottles, Cigars, each category page and Collections: removing the last wines or collections of the last page (trash, gone, delete) now shows the new last page, instead of a blank page numbered past the end (#1077).
 
+### Security
+- `terser`, used when the web app is built, goes to 5.51.4 (GHSA-6jpm-p5cq-9q44): with an input source map, its output map could include the original sources (#1080).
+
 ## v2026.12.0 - 2026-12-03
 
 > **Before you update:**
