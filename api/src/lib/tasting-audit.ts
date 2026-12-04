@@ -13,11 +13,11 @@ import { AUDIT_IDS_MAX } from './trash-audit';
 export function logTastingDeletion(req: Request, tastingId: string, deletion: TastingDeletion | null): void {
   const ip = getClientIp(req);
   if (!deletion) {
-    void auditLog({ userId: req.userId!, action: 'TASTING_DELETE', status: 'not_found', ip, details: { tastingId } });
+    void auditLog({ userId: req.userId, action: 'TASTING_DELETE', status: 'not_found', ip, details: { tastingId } });
     return;
   }
   void auditLog({
-    userId: req.userId!, action: 'TASTING_DELETE', status: 'success', ip,
+    userId: req.userId, action: 'TASTING_DELETE', status: 'success', ip,
     details: { tastingId, ...(deletion.label ? { label: deletion.label } : {}), tastedAt: deletion.tastedAt.toISOString() },
   });
 }
@@ -29,7 +29,7 @@ export function logTastingDeletion(req: Request, tastingId: string, deletion: Ta
  */
 export function logTastingBulkDeletion(req: Request, deletedIds: string[], notFound: number): void {
   void auditLog({
-    userId: req.userId!, action: 'TASTING_BULK_DELETE', status: deletedIds.length > 0 ? 'success' : 'not_found', ip: getClientIp(req),
+    userId: req.userId, action: 'TASTING_BULK_DELETE', status: deletedIds.length > 0 ? 'success' : 'not_found', ip: getClientIp(req),
     details: { tastings: deletedIds.length, notFound, tastingIds: deletedIds.slice(0, AUDIT_IDS_MAX) },
   });
 }

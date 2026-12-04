@@ -117,7 +117,6 @@ export interface TrashDeletion {
   label?: string;
 }
 
-
 const retentionCutoff = () => new Date(Date.now() - TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000);
 
 export interface InventoryWithTraceability {
