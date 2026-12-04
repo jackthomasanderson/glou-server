@@ -85,8 +85,10 @@ test('FEAT-120-AC1 AC2 AC4 AC6: one entry per deletion, read in the audit log wi
 
     // The administrator reads them on the audit log screen.
     await openAuditLog(page);
-    const singleRow = page.getByRole('row').filter({ hasText: `${label}, dégustée le 12 octobre 2026` });
-    await expect(singleRow).toHaveCount(1);
+    // Two tastings of this wine were deleted one at a time: the first, and the one deleted "meanwhile".
+    const singleRows = page.getByRole('row').filter({ hasText: `${label}, dégustée le 12 octobre 2026` });
+    await expect(singleRows).toHaveCount(2);
+    const singleRow = singleRows.first();
     await expect(singleRow).toContainText('Dégustation supprimée');
     await expect(singleRow).toContainText(me.username);
     await expect(singleRow).toContainText('Réussi');
