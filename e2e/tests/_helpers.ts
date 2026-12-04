@@ -1,9 +1,46 @@
 import { readFileSync } from 'node:fs';
-import { expect, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { expect, type APIRequestContext, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { CREDS_FILE, type E2ECreds } from '../global-setup';
 
 export function creds(): E2ECreds {
   return JSON.parse(readFileSync(CREDS_FILE, 'utf8')) as E2ECreds;
+}
+
+/**
+ * #1071: the days the app works with are the instance's (#834: the API's
+ * `TZ`, Europe/Paris in the e2e stack), not the runner's (UTC on CI). Between
+ * midnight and 1 a.m. in Paris the two differ, so a test must not build
+ * "today" from `new Date()` alone. The zone is read once from the API, the
+ * way the web app reads it (`instanceTimeZone` of `/api/user/me`).
+ */
+let instanceZone: string | undefined;
+export async function instanceTimeZone(api: APIRequestContext): Promise<string> {
+  if (!instanceZone) {
+    const res = await api.get('/api/user/me');
+    expect(res.ok(), `/api/user/me → ${res.status()}`).toBe(true);
+    instanceZone = ((await res.json()).data as { instanceTimeZone: string }).instanceTimeZone;
+  }
+  return instanceZone;
+}
+
+/** `now`'s day in `timeZone`, as `YYYY-MM-DD` (what the date fields show). */
+export function dayIn(timeZone: string, now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
+/** Today where the instance is, as `YYYY-MM-DD`. */
+export async function instanceToday(api: APIRequestContext, now: Date = new Date()): Promise<string> {
+  return dayIn(await instanceTimeZone(api), now);
+}
+
+/** The instance's current month: its year, `MM` and last day `DD`. */
+export async function instanceMonth(api: APIRequestContext): Promise<{ year: number; month: string; lastDay: string }> {
+  const [y, m] = (await instanceToday(api)).split('-').map(Number);
+  return {
+    year: y,
+    month: String(m).padStart(2, '0'),
+    lastDay: String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0'),
+  };
 }
 
 /**

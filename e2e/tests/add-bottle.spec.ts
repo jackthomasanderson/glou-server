@@ -1,4 +1,5 @@
 import { test, expect, type APIResponse } from '@playwright/test';
+import { dayIn, instanceToday } from './_helpers';
 
 type Unit = { id: string; productId: string; quantity: number | null; purchasePrice: number | null; purchasedAt: string | null };
 type Family = { id: string; items: Unit[]; tastings?: { id: string }[] };
@@ -8,17 +9,13 @@ async function okData<T>(res: APIResponse): Promise<T> {
   return (await res.json()).data as T;
 }
 
-/** Today, as the browser's date field shows it (YYYY-MM-DD, D6). */
-function today(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-}
-
 // ux-ui.md 6.1 "Adding a bottle" — the application's main journey. Shared
 // inventory, so the created item is always cleaned up via the API.
 // #471 (FEAT-92 c1): 6 bottles in one entry are one wine (one card ×6), one
 // line of 6 at 20 € each, worth 120 €.
 test('add 6 bottles through the form, see one wine ×6 worth 120 €, then "Vous avez déjà ce vin" (FEAT-97)', async ({ page }) => {
+  // #1071: the form pre-fills the instance's day, not the runner's.
+  const today = await instanceToday(page.request);
   const name = `E2E Bottle ${Date.now()}`;
   const producer = 'E2E Domaine';
   let id: string | undefined;
@@ -35,7 +32,7 @@ test('add 6 bottles through the form, see one wine ×6 worth 120 €, then "Vous
     await dialog.getByTestId('inventory-producer-input').fill(producer);
     await dialog.getByTestId('inventory-vintage-input').fill('2020');
     // With the cellar: how many, the price of one bottle, and when (today by default).
-    await expect(dialog.getByTestId('inventory-purchased-at-input')).toHaveValue(today());
+    await expect(dialog.getByTestId('inventory-purchased-at-input')).toHaveValue(today);
     await dialog.getByTestId('inventory-quantity-input').fill('6');
     await dialog.getByTestId('inventory-unit-price-input').pressSequentially('20');
 
@@ -46,7 +43,7 @@ test('add 6 bottles through the form, see one wine ×6 worth 120 €, then "Vous
 
     const res = await created;
     expect(res.status()).toBe(201);
-    expect(res.request().postDataJSON()).toMatchObject({ quantity: 6, purchasePrice: 20, purchasedAt: today() });
+    expect(res.request().postDataJSON()).toMatchObject({ quantity: 6, purchasePrice: 20, purchasedAt: today });
     const item = (await res.json())?.data as Unit;
     id = item.id;
     productId = item.productId;
@@ -61,7 +58,7 @@ test('add 6 bottles through the form, see one wine ×6 worth 120 €, then "Vous
 
     // One wine, one line of 6 bottles at 20 € bought today (D6: a day, never a time).
     const family = await okData<Family>(await page.request.get(`/api/products/${productId}`));
-    expect(family.items.map((unit) => [unit.quantity, unit.purchasePrice, unit.purchasedAt])).toEqual([[6, 20, today()]]);
+    expect(family.items.map((unit) => [unit.quantity, unit.purchasePrice, unit.purchasedAt])).toEqual([[6, 20, today]]);
 
     // Its drawer: one line ×6, worth 120 €.
     await page.goto(`/bottles?scan=${encodeURIComponent(productId)}`);
@@ -137,6 +134,7 @@ test('add 6 bottles through the form, see one wine ×6 worth 120 €, then "Vous
 // bouteilles" in its drawer brings it back with 3 bottles, its tasting kept.
 test('add 3 bottles to a wine without any bottle left, from its drawer', async ({ page }) => {
   const api = page.request;
+  const today = await instanceToday(api);
   const name = `E2E No bottle ${Date.now()}-${Math.round(Math.random() * 1e4)}`;
   const first = await okData<Unit>(await api.post('/api/inventory', {
     data: { category: 'wine', name, producer: 'E2E Domaine', vintage: 2018, purchasePrice: 15 },
@@ -163,13 +161,13 @@ test('add 3 bottles to a wine without any bottle left, from its drawer', async (
     await expect(drawer.locator('#inventory-detail-title')).toHaveText(name);
     await drawer.getByTestId('add-units-button').click();
     const form = page.getByRole('dialog').filter({ has: page.getByTestId('add-units-submit') });
-    await expect(form.getByTestId('add-units-purchased-at')).toHaveValue(today());
+    await expect(form.getByTestId('add-units-purchased-at')).toHaveValue(today);
     await form.getByTestId('add-units-quantity').fill('3');
     const added = page.waitForResponse((r) => r.url().endsWith(`/api/products/${productId}/items`) && r.request().method() === 'POST');
     await form.getByTestId('add-units-submit').click();
     const res = await added;
     expect(res.status(), await res.text()).toBe(201);
-    expect(res.request().postDataJSON()).toMatchObject({ quantity: 3, purchasedAt: today() });
+    expect(res.request().postDataJSON()).toMatchObject({ quantity: 3, purchasedAt: today });
     await expect(form).toBeHidden();
     await expect(page.getByText(`3 bouteilles ajoutées à ${name} 2018`)).toBeVisible();
 
@@ -186,4 +184,26 @@ test('add 3 bottles to a wine without any bottle left, from its drawer', async (
   } finally {
     await api.delete(`/api/products/${productId}`).catch(() => {});
   }
+});
+
+// #1071: at 23:30 UTC the browser's own day is still the day before, while it
+// is already past midnight where the instance is (Europe/Paris in the e2e
+// stack, UTC+1 or +2). The form pre-fills the instance's day (#834), and the
+// suite's "today" must say the same, whatever the runner's clock.
+test.describe('the purchase day at 23:30 UTC (#1071)', () => {
+  test.use({ timezoneId: 'UTC' });
+
+  test("the form pre-fills the instance's day, not the browser's", async ({ page }) => {
+    // The last 23:30 UTC already past, so the day is never in the future for the server.
+    const now = new Date();
+    const lateEvening = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 23, 30));
+    if (lateEvening > now) lateEvening.setUTCDate(lateEvening.getUTCDate() - 1);
+    const expected = await instanceToday(page.request, lateEvening);
+    expect(expected, 'the instance must be ahead of UTC for this test to mean anything').not.toBe(dayIn('UTC', lateEvening));
+
+    await page.clock.setFixedTime(lateEvening);
+    await page.goto('/bottles');
+    await page.getByTestId('inventory-add-button').click();
+    await expect(page.getByRole('dialog').getByTestId('inventory-purchased-at-input')).toHaveValue(expected);
+  });
 });
