@@ -17,6 +17,7 @@ d'une version range les notes à venir sous le nouveau titre `## vYYYY.MM[.PATCH
 
 ### Améliorations
 - Maturité : les mêmes quatre mots partout, « Trop jeune », « À boire », « À l'apogée » et « Passé », selon vos dates sur les cartes et selon votre dégustation dans le journal (« À point » devient « À boire ») ; un vin est « À l'apogée » à partir de 90 % de sa courbe, et le plan de consommation comme le compteur d'urgence de dégustation ne retiennent plus que les vins à l'apogée ou passés, leurs chiffres peuvent donc baisser.
+- Bouteilles, Cigares et chaque catégorie : « Ajouter » rejoint l'en-tête de la page, en dernier à droite après « Comptage » et « Importer un fichier » ; sur téléphone, boutons, onglets, menus, interrupteurs et cases à cocher des pages principales offrent au moins 44 px sous le doigt, et le Profil ne défile plus de côté.
 
 ### Corrections
 - Bouteilles, Cigares et Collections : retirer les derniers éléments de la dernière page affiche désormais la nouvelle dernière page, au lieu d'une page vide.
