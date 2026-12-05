@@ -25,13 +25,14 @@ const cellarField = (dialog: Locator) => dialog.getByRole('button', { name: /Cav
 /**
  * Picks by typing the name in the open list, then Enter: the shared instance
  * has many cellars, and a click on an option far down the list missed it
- * while the list scrolled and redrew it.
+ * while the list scrolled and redrew it. The list is virtualized past 50
+ * items, so the typed option may not be in the DOM: the field's text, checked
+ * after Enter, is the proof of the pick.
  */
 async function pickCellar(page: Page, dialog: Locator, name: string) {
   await cellarField(dialog).click();
   await expect(page.getByRole('listbox')).toBeVisible();
   await page.keyboard.type(name);
-  await expect(page.getByRole('option', { name, exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(cellarField(dialog)).toContainText(name);
 }
