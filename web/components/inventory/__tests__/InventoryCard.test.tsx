@@ -4,7 +4,7 @@ import { InventoryCard } from '../InventoryCard';
 import { describeStock } from '@/lib/products/stock';
 import type { Product } from '@/lib/products/types';
 import { openedBottle, product, unit } from '@/lib/products/__tests__/factories';
-import { frenchT } from '@/lib/products/__tests__/i18n';
+import { englishT, frenchT } from '@/lib/products/__tests__/i18n';
 
 // #471 — ux-ui.md §10.2 (a wine's card), §10.5 ("Plus en cave"), §10.13.
 
@@ -136,13 +136,13 @@ describe('InventoryCard — drinking-window status without colour or hover', () 
   const icon = () => windowButton().querySelector('svg')?.getAttribute('class') ?? '';
   const shownText = () => windowButton().textContent;
 
-  function withStatus(alertStatus: 'approaching' | 'peak' | 'past' | 'none', alertsPaused = false) {
-    return card(product({ items: [unit()], peakMaturityFrom: 2020, peakMaturityTo: 2030, alertStatus, alertsPaused }));
+  function withStatus(alertStatus: 'approaching' | 'peak' | 'past' | 'none', alertsPaused = false, readiness: number | null = null) {
+    return card(product({ items: [unit()], peakMaturityFrom: 2020, peakMaturityTo: 2030, alertStatus, alertsPaused, readiness }));
   }
 
-  it('each status has its own icon and a short visible label', () => {
-    const seen = (['approaching', 'peak', 'past'] as const).map((status) => {
-      const { unmount } = withStatus(status);
+  it('FEAT-119-AC1 each step has its own icon and its word: too young, ready to drink, at its peak, past', () => {
+    const seen = ([['approaching', null], ['peak', 60], ['peak', 95], ['past', 0]] as const).map(([status, readiness]) => {
+      const { unmount } = withStatus(status, false, readiness);
       // WCAG 2.5.3: the accessible name starts with the visible label.
       expect(windowButton().getAttribute('aria-label')?.startsWith(shownText() ?? '-')).toBe(true);
       const result = { icon: icon().match(/lucide-[a-z-]+/g)?.join(' '), text: shownText() };
@@ -150,24 +150,66 @@ describe('InventoryCard — drinking-window status without colour or hover', () 
       return result;
     });
     expect(seen.map((s) => s.text)).toEqual([
-      'Bientôt prêt : 2020 – 2030',
+      'Trop jeune : 2020 – 2030',
       'À boire : 2020 – 2030',
-      'Apogée passé : 2020 – 2030',
+      "À l'apogée : 2020 – 2030",
+      'Passé : 2020 – 2030',
     ]);
-    expect(new Set(seen.map((s) => s.icon)).size).toBe(3);
+    expect(new Set(seen.map((s) => s.icon)).size).toBe(4);
+  });
+
+  it('FEAT-119-AC1 the same four steps in English', async () => {
+    const en = await englishT();
+    const seen = ([['approaching', null], ['peak', 60], ['peak', 95], ['past', 0]] as const).map(([status, readiness]) => {
+      const { unmount } = card(
+        product({ items: [unit()], peakMaturityFrom: 2020, peakMaturityTo: 2030, alertStatus: status, readiness }),
+        { t: en },
+      );
+      const text = shownText();
+      unmount();
+      return text;
+    });
+    expect(seen).toEqual([
+      'Too young : 2020 – 2030',
+      'Ready to drink : 2020 – 2030',
+      'At its peak : 2020 – 2030',
+      'Past its best : 2020 – 2030',
+    ]);
+  });
+
+  it('FEAT-119-AC4 the accessible name of the step says its source: « selon vos dates »', () => {
+    withStatus('peak', false, 60);
+    expect(windowButton()).toHaveAccessibleName('À boire : 2020 – 2030 — À boire, selon vos dates');
+  });
+
+  it('FEAT-119-AC2 a plateau wine (100 %) is at its peak all through its window', () => {
+    withStatus('peak', false, 100);
+    expect(shownText()).toBe("À l'apogée : 2020 – 2030");
   });
 
   it('without a status, the plain drinking window', () => {
     withStatus('none');
-    expect(shownText()).toBe('Apogée : 2020 – 2030');
+    expect(shownText()).toBe('Fenêtre de dégustation : 2020 – 2030');
   });
 
   it('a paused alert is greyed out and says so to screen readers', () => {
     withStatus('peak', true);
-    expect(shownText()).toBe('Apogée : 2020 – 2030');
+    expect(shownText()).toBe('Fenêtre de dégustation : 2020 – 2030');
     expect(icon()).toContain('opacity-60');
     expect(icon()).toContain('lucide-bell-off');
-    expect(windowButton()).toHaveAccessibleName("Apogée : 2020 – 2030 — À l'apogée — Alerte suspendue");
+    expect(windowButton()).toHaveAccessibleName('Fenêtre de dégustation : 2020 – 2030 — Alerte suspendue');
+  });
+
+  it('FEAT-119-AC1 FEAT-119-AC8 no window, no step; a spirit or a cigar still carrying a window shows none', () => {
+    const { unmount } = card(product({ items: [unit()], alertStatus: 'none' }));
+    expect(screen.queryByRole('button', { name: /selon vos dates|Fenêtre de dégustation/ })).toBeNull();
+    unmount();
+    for (const category of ['spirit', 'cigar'] as const) {
+      const view = card(product({ category, items: [unit()], peakMaturityFrom: 2020, peakMaturityTo: 2030, alertStatus: 'peak', readiness: 100 }));
+      expect(screen.queryByRole('button', { name: /2020 – 2030/ })).toBeNull();
+      expect(screen.queryByText(/apogée|À boire|Trop jeune|Passé/)).toBeNull();
+      view.unmount();
+    }
   });
 });
 

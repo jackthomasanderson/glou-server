@@ -99,15 +99,15 @@
       },
       "BELL": {
         "label": "Bell",
-        "description": "Rises to a peak in the middle of the window, then declines."
+        "description": "Rises to a peak in the middle of the drinking window, then declines."
       },
       "EARLY_BELL": {
         "label": "Early bell",
-        "description": "Peaks early in the window — young-and-fruity styles, Beaujolais, crisp whites."
+        "description": "Peaks early in the drinking window — young-and-fruity styles, Beaujolais, crisp whites."
       },
       "LATE_BELL": {
         "label": "Late bell",
-        "description": "Peaks near the end of the window — Bordeaux for keeping, some Grand Crus."
+        "description": "Peaks near the end of the drinking window — Bordeaux for keeping, some Grand Crus."
       },
       "TWIN_PEAK": {
         "label": "Twin peak",
@@ -115,15 +115,28 @@
       },
       "PLATEAU": {
         "label": "Plateau",
-        "description": "Flat readiness across the whole window — shape doesn't really matter."
+        "description": "Flat readiness across the whole drinking window — shape doesn't really matter."
       }
-    }
+    },
+    "steps": {
+      "tooYoung": "Too young",
+      "ready": "Ready to drink",
+      "atPeak": "At its peak",
+      "past": "Past its best"
+    },
+    "noWindow": "No drinking window",
+    "source": {
+      "dates": "based on your dates",
+      "tasting": "based on your tasting"
+    },
+    "withSource": "{{step}} · {{source}}",
+    "withSourceSpoken": "{{step}}, {{source}}"
   },
   "inventory": {
     "validation": {
       "required": "This field is required",
       "missingFields": "Fill in the required fields before saving",
-      "peakWindowOrder": "The end of the peak cannot come before its start",
+      "peakWindowOrder": "The end of the drinking window cannot come before its start",
       "tags": "At most {{max}} tags, {{length}} characters each",
       "bottleCount": "Between 1 and {{max}} bottles",
       "range": "Between {{min}} and {{max}}",
@@ -225,11 +238,11 @@
       "fillLevel": "Fill level",
       "openedAt": "Opened on",
       "reminderDate": "Consumption reminder",
-      "alertStatus": "Peak status",
+      "alertStatus": "Maturity based on your dates",
       "peakMaturityFrom": "From",
-      "peakMaturityFromHint": "First year of the ideal tasting period",
+      "peakMaturityFromHint": "First year of the drinking window",
       "peakMaturityTo": "To",
-      "peakMaturityToHint": "Last year of the ideal tasting period",
+      "peakMaturityToHint": "Last year of the drinking window",
       "vintage": "Vintage",
       "noVintage": "Leave empty if non-vintage",
       "color": "Color",
@@ -240,9 +253,9 @@
       "alcoholDegree": "Alcohol degree (%)",
       "alcoholDegreeOptional": "Leave empty if you do not know it",
       "bottleSize": "Bottle size",
-      "peakMaturity": "Ideal tasting window",
+      "peakMaturity": "Drinking window",
       "curveShape": "Consumption curve",
-      "curveShapeHint": "How readiness evolves across the window. Overrides the cave reference for this wine only (all its bottles).",
+      "curveShapeHint": "How readiness evolves across the drinking window. Overrides the cave reference for this wine only (all its bottles).",
       "needsAeration": "Needs aeration",
       "serviceTemp": "Service temperature",
       "serviceTempPlaceholder": "e.g. 16–18 °C",
@@ -280,7 +293,7 @@
       "cellarId": "Cellar",
       "slotColumn": "Column",
       "slotRow": "Row",
-      "alertsPaused": "Peak alerts paused",
+      "alertsPaused": "Drinking window alerts paused",
       "consumptionPostponedUntil": "Postponed until",
       "lockedFields": "Locked fields",
       "isOpened_box": "Box opened",
@@ -302,17 +315,6 @@
       "white": "White",
       "rosé": "Rosé",
       "orange": "Orange"
-    },
-    "alertStatus": {
-      "none": "Not set",
-      "approaching": "Approaching peak",
-      "peak": "At peak",
-      "past": "Past peak"
-    },
-    "alertStatusShort": {
-      "approaching": "Nearly ready",
-      "peak": "Drink now",
-      "past": "Past peak"
     },
     "sealedStatus": {
       "sealed": "Sealed",
@@ -366,8 +368,11 @@
       "sortOptions": {
         "default": "Default",
         "value": "Estimated value ↓",
-        "urgency": "Peak urgency",
+        "urgency": "Tasting urgency",
         "name": "Name A→Z"
+      },
+      "sortOptionsHint": {
+        "urgency": "Based on your dates"
       },
       "minValue": "Min €",
       "maxValue": "Max €",
@@ -410,11 +415,11 @@
     },
     "maturitySuggestion": {
       "apply": "Apply",
-      "window": "Peak: {{from}} – {{to}}"
+      "window": "Drinking window: {{from}} – {{to}}"
     }
   },
   "alerts": {
-    "title": "Peak Maturity Alerts",
+    "title": "Drinking window alerts",
     "from": "From",
     "until": "Until",
     "paused": "Alert paused",
@@ -780,7 +785,7 @@
     "map": "Grid plan",
     "columns": {
       "cellar": "Cellar",
-      "peak": "Peak",
+      "peak": "Drinking window",
       "status": "Status"
     }
   },
@@ -1173,11 +1178,11 @@
       }
     },
     "maturityRefs": {
-      "title": "Peak Maturity References",
+      "title": "Drinking window references",
       "subtitle": "Define reference drinking windows by category, region, color, or producer.",
       "cascadeHint": "Rules are evaluated top to bottom — the first one that matches a bottle wins. Put your most specific rules above the general ones.",
       "add": "Add reference",
-      "addTitle": "New peak maturity reference",
+      "addTitle": "New drinking window reference",
       "editTitle": "Edit reference",
       "empty": "No references configured.",
       "anyColor": "Any color",
@@ -1190,14 +1195,14 @@
         "name": "Name",
         "category": "Category",
         "criteria": "Criteria",
-        "window": "Window",
+        "window": "Drinking window",
         "curve": "Curve",
         "bottles": "Bottles",
         "actions": "Actions"
       },
       "fields": {
         "name": "Reference name",
-        "mode": "Window calculation",
+        "mode": "Drinking window calculation",
         "windowFromRelative": "Ready to drink after (yrs)",
         "windowToRelative": "Declining after (yrs)",
         "windowFromAbsolute": "First year",
@@ -1214,12 +1219,12 @@
       "hints": {
         "criteria": "Optional matching criteria",
         "windowRelative": "E.g. 5 → 15 for a bottle drinkable 5 to 15 years after vintage",
-        "windowAbsolute": "E.g. 2010 → 2030 for a fixed calendar window",
+        "windowAbsolute": "E.g. 2010 → 2030 for a drinking window in fixed calendar years",
         "curveShape": "Shape of the readiness curve applied to matching wines"
       },
       "errors": {
         "nameRequired": "Name is required.",
-        "windowInvalid": "Window end must be ≥ window start."
+        "windowInvalid": "The end of the drinking window cannot come before its start."
       },
       "bottleCount_one": "{{count}} bottle",
       "bottleCount_other": "{{count}} bottles",
@@ -1449,7 +1454,7 @@
       "item": "Product tasted",
       "tastedAt": "Tasting date",
       "rating": "Rating",
-      "readiness": "Perceived maturity",
+      "readiness": "Felt maturity",
       "context": "Context",
       "notes": "Tasting notes",
       "foodPairing": "Food pairing",
@@ -1466,9 +1471,9 @@
     },
     "readiness": {
       "TOO_YOUNG": "Too young",
-      "PERFECT": "At its best",
-      "PEAK": "At peak",
-      "PAST": "Past peak"
+      "PERFECT": "Ready to drink",
+      "PEAK": "At its peak",
+      "PAST": "Past its best"
     },
     "stockUpdate": {
       "title": "Update stock?",
@@ -1602,7 +1607,7 @@
     "suggestions": {
       "title": "Drink now / soon",
       "empty": "No suggestions right now",
-      "emptyHint": "Bottles at their peak or already opened will appear here.",
+      "emptyHint": "Bottles at their peak, past their best or already opened will appear here.",
       "loadError": "Could not load suggestions.",
       "consume": "Drink",
       "postpone": "Postpone",
@@ -1611,7 +1616,7 @@
       "finishOpenedBox_other": "Finish the opened box ({{count}} left)"
     },
     "reasons": {
-      "peak_window": "Peak window",
+      "peak_window": "Drinking window",
       "opened": "Opened",
       "rotation": "Stock rotation"
     }
@@ -1767,7 +1772,7 @@
       "cigarHumidor": "Cigars in humidor",
       "cigarHumidorHint": "Preserved under controlled humidity",
       "urgentDegustation": "Tasting urgency",
-      "urgentDegustationHint": "Bottles at or past their peak",
+      "urgentDegustationHint": "Bottles at their peak or past their best, based on your dates",
       "cigarCount_one": "{{count}} cigar",
       "cigarCount_other": "{{count}} cigars"
     },
@@ -1861,38 +1866,39 @@
     },
     "garde": {
       "title": "Garde Planning (Histogram)",
-      "subtitle": "Temporal distribution of bottles by optimal peak year",
-      "noData": "No peak maturity windows set in your inventory.",
-      "bottles_one": "bottle at peak",
-      "bottles_other": "bottles at peak",
-      "chartSummary": "Bar chart: number of bottles reaching peak maturity each year, {{years}} years from {{from}} to {{to}}.",
+      "subtitle": "Bottles spread over the years of their drinking window",
+      "noData": "No drinking windows set in your inventory.",
+      "bottles_one": "bottle ready to drink",
+      "bottles_other": "bottles ready to drink",
+      "chartSummary": "Bar chart: number of bottles ready to drink each year, {{years}} years from {{from}} to {{to}}.",
       "showData": "Show data",
       "yearColumn": "Year",
-      "countColumn": "Bottles at peak"
+      "countColumn": "Bottles ready to drink"
     },
     "caves": {
       "title": "Distribution by cellar",
       "noCellar": "No cellar"
     },
     "maturity": {
-      "title": "Optimal Consumption Planning (Peak)",
+      "title": "Maturity based on your dates",
       "season": "Season {{year}}",
-      "description": "This projection shows the ideal period to consume your bottles to preserve their aromatic integrity.",
-      "preserve": "To preserve in cellar / humidor",
-      "atPeak": "At peak (Drink with priority)",
-      "pastPeak": "Past peak (Drink urgently)",
-      "noWindow": "No maturity window tracked",
+      "description": "Where your bottles stand in their drinking window this year.",
+      "preserve": "Too young",
+      "atPeak": "At its peak",
+      "pastPeak": "Past its best",
+      "noWindow": "No drinking window",
       "countLabel_one": "{{count}} ({{percent}}%)",
       "countLabel_other": "{{count}} ({{percent}}%)",
       "humidorTip": "Humidor Tip",
-      "humidorTipText": "Cuban cigars benefit from stable humidity at 70%. Avoid thermal shocks to preserve the wrapper's suppleness."
+      "humidorTipText": "Cuban cigars benefit from stable humidity at 70%. Avoid thermal shocks to preserve the wrapper's suppleness.",
+      "ready": "Ready to drink"
     },
     "tastingInsights": {
       "title": "Tasting Insights",
       "producers": "Top-rated producers",
       "topItems": "Top items",
       "flopItems": "Lowest-rated items",
-      "readiness": "Maturity distribution",
+      "readiness": "Felt maturity, based on your tastings",
       "empty": "Log your tastings to see your personal insights here."
     },
     "valuation": {
@@ -2153,7 +2159,7 @@
       "securityLocked": "Security alerts (sign-in from a new device, change of password, email, username or two-factor authentication) tell you when someone else uses your account, so they cannot be turned off. They always go to your account email, even with the email channel off. Gotify gets a copy only if you turned it on.",
       "securityLockedNoChannel": "Security alerts (sign-in from a new device, change of password, email, username or two-factor authentication) tell you when someone else uses your account, so they cannot be turned off. This server can send neither email nor Gotify messages, so they cannot reach you until your administrator sets up email.",
       "securityLockedNoEmail": "Security alerts (sign-in from a new device, change of password, email, username or two-factor authentication) tell you when someone else uses your account, so they cannot be turned off. This server cannot send email, so they reach you only through Gotify, if you turn it on. Ask your administrator to set up email.",
-      "peak": "Peak maturity reached",
+      "peak": "Drinking window open",
       "temperature": "Temperature/humidity variations",
       "security": "Account security",
       "backup": "Backup failures",
@@ -2165,8 +2171,8 @@
       "description": "No notifications during this time range",
       "droppedLead": "Deleted, not delayed.",
       "dropped": "A message that falls in this range is lost: it is not sent later.",
-      "details": "Peak and daily humidor alerts are sent at {{hour}}:00; alerts about your account's security always get through.",
-      "detailsAdmin": "Peak and daily humidor alerts are sent at {{hour}}:00; alerts about your account's security, backup failures and notices about members' accounts always get through.",
+      "details": "Drinking window alerts and daily humidor alerts are sent at {{hour}}:00; alerts about your account's security always get through.",
+      "detailsAdmin": "Drinking window alerts and daily humidor alerts are sent at {{hour}}:00; alerts about your account's security, backup failures and notices about members' accounts always get through.",
       "timeZone": "Hours of the instance's time zone: {{timeZone}}.",
       "otherTimeZone": "Your device is set to {{deviceTimeZone}}: pick the hours as they read in {{timeZone}}.",
       "from": "From",

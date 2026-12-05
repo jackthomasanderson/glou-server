@@ -377,6 +377,12 @@ function MaturityPlanning({
       color: 'rgba(128,128,128,0.35)',
     },
     {
+      label: t('analytics.maturity.ready'),
+      count: maturityPlanning.ready.count,
+      percent: maturityPlanning.ready.percent,
+      color: '#86EFAC',
+    },
+    {
       label: t('analytics.maturity.atPeak'),
       count: maturityPlanning.atPeak.count,
       percent: maturityPlanning.atPeak.percent,

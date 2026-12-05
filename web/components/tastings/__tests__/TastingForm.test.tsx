@@ -117,9 +117,15 @@ vi.mock('@heroui/react', async () => {
     Input,
     Textarea,
     // A native select: each SelectItem child becomes an option keyed like it.
-    Select: ({ label, selectedKeys, onSelectionChange, children }: {
+    // `renderValue` (FEAT-119: the step chosen with its source) is shown beside it.
+    Select: ({ label, selectedKeys, onSelectionChange, children, renderValue }: {
       label?: string; selectedKeys?: Iterable<string>; onSelectionChange: (keys: Set<string>) => void; children?: ReactElement | ReactElement[];
+      renderValue?: (items: Array<{ key: string }>) => ReactNode;
     }) => (
+      <>
+      {renderValue && Array.from(selectedKeys ?? []).length > 0 && (
+        <output aria-label={`${label} value`}>{renderValue(Array.from(selectedKeys ?? [], (key) => ({ key })))}</output>
+      )}
       <select
         aria-label={label}
         value={Array.from(selectedKeys ?? [])[0] ?? ''}
@@ -130,6 +136,7 @@ vi.mock('@heroui/react', async () => {
           <option key={String(item.key)} value={String(item.key)}>{String(item.key)}</option>
         ))}
       </select>
+      </>
     ),
     SelectItem: () => null,
     RadioGroup: ({ label, value, onValueChange, children }: {
@@ -215,6 +222,8 @@ describe('editing a tasting (#642)', () => {
 
     await waitFor(() => expect(field('tastings.fields.robe')).toHaveValue('Deep ruby'));
     expect(field('tastings.fields.readiness')).toHaveValue('PERFECT');
+    // FEAT-119-AC4: the felt step is written with its source (« À boire · selon votre dégustation »).
+    expect(screen.getByRole('status', { name: 'tastings.fields.readiness value' })).toHaveTextContent('maturity.withSource');
     expect(field('tastings.fields.nez')).toHaveValue('Blackcurrant, cedar');
     expect(field('tastings.fields.bouche')).toHaveValue('Firm, fresh');
     expect(field('tastings.fields.tanin')).toHaveValue(4);

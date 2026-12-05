@@ -12,7 +12,8 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }
 const push = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('@/hooks/useHasMounted', () => ({ useHasMounted: () => true }));
-vi.mock('@/hooks/useAlerts', () => ({ useAlerts: () => ({ data: [] }), useToggleAlertPause: () => ({ mutate: vi.fn(), isPending: false }) }));
+let alerts: unknown[] = [];
+vi.mock('@/hooks/useAlerts', () => ({ useAlerts: () => ({ data: alerts }), useToggleAlertPause: () => ({ mutate: vi.fn(), isPending: false }) }));
 vi.mock('@/hooks/useSidebarCounts', () => ({ useSidebarCounts: () => ({ data: { remindersToday: 1 } }) }));
 const updateProduct = vi.fn();
 let products: Product[] = [];
@@ -27,6 +28,7 @@ beforeEach(() => {
   push.mockReset();
   updateProduct.mockReset();
   products = [];
+  alerts = [];
 });
 
 function open() {
@@ -75,5 +77,26 @@ describe('NotificationBell — leaving a page with unsaved changes (#759)', () =
       unregister();
       confirm.mockRestore();
     }
+  });
+});
+
+// FEAT-119 (ux-ui.md §10.14): the bell uses the four words of the cards, in the urgency order.
+describe('NotificationBell — maturity steps (FEAT-119)', () => {
+  const alert = (id: string, alertStatus: string, readiness: number | null) => ({
+    id, name: `Wine ${id}`, producer: 'Domaine', category: 'wine', alertStatus, readiness, peakMaturityFrom: 2020, peakMaturityTo: 2030,
+  });
+
+  it('FEAT-119-AC2 names each wine by its computed step: at its peak from 90 % of the curve, else ready to drink', async () => {
+    alerts = [
+      alert('young', 'approaching', 20),
+      alert('ready', 'peak', 89),
+      alert('peak', 'peak', 90),
+      alert('past', 'past', 0),
+    ];
+    open();
+    await screen.findByText('Wine past');
+    const steps = Array.from(document.querySelectorAll('[data-step]'), (chip) => chip.textContent);
+    // Sorted by tasting urgency: past, at its peak, ready to drink, too young.
+    expect(steps).toEqual(['maturity.steps.past', 'maturity.steps.atPeak', 'maturity.steps.ready', 'maturity.steps.tooYoung']);
   });
 });

@@ -1,6 +1,6 @@
 import { summarizeStock, unitKind, type StockSummary } from '@shared/units';
 import { isPlacedOnMap } from '@shared/map-location';
-import { alertUrgency } from '@/lib/inventory/types';
+import { maturityUrgency } from '@shared/maturity';
 import type { Product } from './types';
 
 export type InventorySortBy = 'default' | 'value' | 'urgency' | 'name';
@@ -141,7 +141,9 @@ export function filterProducts(
   if (criteria.sortBy === 'value') {
     result = [...result].sort((a, b) => stockSummaryOf(b).value - stockSummaryOf(a).value);
   } else if (criteria.sortBy === 'urgency') {
-    result = [...result].sort((a, b) => alertUrgency(a.alertStatus) - alertUrgency(b.alertStatus));
+    // FEAT-119 « Urgence de dégustation »: the computed step (dates, then the
+    // curve), never the tasting's — past, at its peak, ready, too young, none.
+    result = [...result].sort((a, b) => maturityUrgency(a.alertStatus, a.readiness) - maturityUrgency(b.alertStatus, b.readiness));
   } else if (criteria.sortBy === 'name') {
     result = [...result].sort((a, b) => a.name.localeCompare(b.name));
   }

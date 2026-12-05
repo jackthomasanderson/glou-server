@@ -1,9 +1,10 @@
 import { prisma } from '../lib/prisma';
-import { CurveShape, readinessIndex } from '../lib/maturity-curve';
+import { CurveShape, readinessIndex, readinessPercent } from '../lib/maturity-curve';
 import { consumedUnits, isFinishedState, itemCostInStock, itemSpend, itemUnits, itemValue } from '../lib/finished-item';
 import { UNIT_COUNT_SELECT } from '../lib/stock-units';
 import { ANALYTICS_PERIOD_SCOPE, type AnalyticsStats, type CavePoint, type MovementStats } from '../../../shared/analytics';
 import { findKnownRegion, mapLocationOf, normalizeRegionName } from '../../../shared/map-location';
+import { computedMaturityStep, isUrgentMaturityStep } from '../../../shared/maturity';
 
 function computeBottleVolume(category: string, bottleSize: string | null, fillLevel: number | null): number {
   if (category === 'cigar') return 0;
@@ -96,6 +97,7 @@ export async function getAnalytics(from?: Date, to?: Date): Promise<AnalyticsSta
   let urgentDegustationCount = 0;
   let noWindow = 0;
   let preserve = 0;
+  let ready = 0;
   let atPeak = 0;
   let pastPeak = 0;
   let inStockUnits = 0;
@@ -181,13 +183,24 @@ export async function getAnalytics(from?: Date, to?: Date): Promise<AnalyticsSta
     // tasting, has no place in the maturity planning and no ageing ahead
     // (skipped above, with 0 units). Everything below describes the bottles
     // in stock, each counted once.
-    if (product.alertStatus === 'past' || product.alertStatus === 'peak') urgentDegustationCount += units;
+    //
+    // FEAT-119 (shared/maturity.ts): the four steps of the computed maturity;
+    // inside its window a wine is at its peak only from the curve threshold.
+    // The tasting-urgency counter counts the wines at their peak or past it,
+    // never those only ready to drink (owner decision of 2026-12-04).
+    const step = computedMaturityStep(
+      product.alertStatus,
+      readinessPercent({ shape: product.curveShape as CurveShape | null, from: product.peakMaturityFrom, to: product.peakMaturityTo }),
+    );
+    if (isUrgentMaturityStep(step)) urgentDegustationCount += units;
 
-    if (product.alertStatus === 'past') {
+    if (step === 'past') {
       pastPeak += units;
-    } else if (product.alertStatus === 'peak') {
+    } else if (step === 'atPeak') {
       atPeak += units;
-    } else if (product.alertStatus === 'approaching') {
+    } else if (step === 'ready') {
+      ready += units;
+    } else if (step === 'tooYoung') {
       preserve += units;
     } else {
       noWindow += units;
@@ -301,6 +314,7 @@ export async function getAnalytics(from?: Date, to?: Date): Promise<AnalyticsSta
       .sort((a, b) => b.count - a.count),
     maturityPlanning: {
       preserve: { count: preserve, percent: pct(preserve) },
+      ready: { count: ready, percent: pct(ready) },
       atPeak: { count: atPeak, percent: pct(atPeak) },
       pastPeak: { count: pastPeak, percent: pct(pastPeak) },
       noWindow: { count: noWindow, percent: pct(noWindow) },

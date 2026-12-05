@@ -10,6 +10,8 @@ import { useHasMounted } from '@/hooks/useHasMounted';
 import { PHONE_ICON_ALONE } from '@/components/ui/touchTarget';
 import { formatDate } from '@/lib/format';
 import { guestSignature } from '@/lib/shares/guestSignature';
+import { TASTING_MATURITY_STEP } from '@shared/maturity';
+import { MaturityStepChip } from '@/components/inventory/MaturityStep';
 
 interface TastingDetailDrawerProps {
   note: TastingNote | null;
@@ -27,12 +29,6 @@ export function TastingDetailDrawer({ note, open, onClose, onEdit }: TastingDeta
   if (!visible) return null;
 
   const expert = expertRows(note);
-
-  const readinessColor =
-    note.readiness === 'PERFECT' ? 'success'
-    : note.readiness === 'PEAK' ? 'warning'
-    : note.readiness === 'PAST' ? 'danger'
-    : 'default';
 
   return (
     <Drawer
@@ -104,9 +100,7 @@ export function TastingDetailDrawer({ note, open, onClose, onEdit }: TastingDeta
           {(note.readiness || note.foodPairing) && (
             <div className="flex flex-wrap gap-2">
               {note.readiness && (
-                <Chip size="sm" variant="flat" color={readinessColor}>
-                  {t(`tastings.readiness.${note.readiness}`)}
-                </Chip>
+                <MaturityStepChip step={TASTING_MATURITY_STEP[note.readiness]} source="tasting" t={t} />
               )}
               {note.foodPairing && (
                 <Chip size="sm" variant="bordered">

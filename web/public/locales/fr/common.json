@@ -99,15 +99,15 @@
       },
       "BELL": {
         "label": "Cloche",
-        "description": "Monte vers un pic au centre de la fenêtre, puis décline."
+        "description": "Monte vers un pic au centre de la fenêtre de dégustation, puis décline."
       },
       "EARLY_BELL": {
         "label": "Cloche précoce",
-        "description": "Pic tôt dans la fenêtre — vins de soif, Beaujolais, blancs vifs."
+        "description": "Pic tôt dans la fenêtre de dégustation — vins de soif, Beaujolais, blancs vifs."
       },
       "LATE_BELL": {
         "label": "Cloche tardive",
-        "description": "Pic en fin de fenêtre — Bordeaux de garde, certains grands crus."
+        "description": "Pic en fin de fenêtre de dégustation — Bordeaux de garde, certains grands crus."
       },
       "TWIN_PEAK": {
         "label": "Double pic",
@@ -115,15 +115,28 @@
       },
       "PLATEAU": {
         "label": "Plateau",
-        "description": "Maturité constante sur toute la fenêtre — la forme importe peu."
+        "description": "Maturité constante sur toute la fenêtre de dégustation — la forme importe peu."
       }
-    }
+    },
+    "steps": {
+      "tooYoung": "Trop jeune",
+      "ready": "À boire",
+      "atPeak": "À l'apogée",
+      "past": "Passé"
+    },
+    "noWindow": "Fenêtre non définie",
+    "source": {
+      "dates": "selon vos dates",
+      "tasting": "selon votre dégustation"
+    },
+    "withSource": "{{step}} · {{source}}",
+    "withSourceSpoken": "{{step}}, {{source}}"
   },
   "inventory": {
     "validation": {
       "required": "Ce champ est obligatoire",
       "missingFields": "Complétez les champs obligatoires avant d'enregistrer",
-      "peakWindowOrder": "La fin de l'apogée ne peut pas précéder son début",
+      "peakWindowOrder": "La fin de la fenêtre de dégustation ne peut pas précéder son début",
       "tags": "{{max}} étiquettes au plus, de {{length}} caractères chacune",
       "bottleCount": "Entre 1 et {{max}} bouteilles",
       "range": "Entre {{min}} et {{max}}",
@@ -225,11 +238,11 @@
       "fillLevel": "Niveau restant",
       "openedAt": "Ouverte le",
       "reminderDate": "Rappel de consommation",
-      "alertStatus": "Statut apogée",
+      "alertStatus": "Maturité selon vos dates",
       "peakMaturityFrom": "Début",
-      "peakMaturityFromHint": "Première année de la période idéale",
+      "peakMaturityFromHint": "Première année de la fenêtre de dégustation",
       "peakMaturityTo": "Fin",
-      "peakMaturityToHint": "Dernière année de la période idéale",
+      "peakMaturityToHint": "Dernière année de la fenêtre de dégustation",
       "vintage": "Millésime",
       "noVintage": "Laisser vide si sans millésime",
       "color": "Couleur",
@@ -240,9 +253,9 @@
       "alcoholDegree": "Degré d'alcool (%)",
       "alcoholDegreeOptional": "Laissez vide si vous ne le connaissez pas",
       "bottleSize": "Taille de bouteille",
-      "peakMaturity": "Période idéale de dégustation",
+      "peakMaturity": "Fenêtre de dégustation",
       "curveShape": "Courbe de consommation",
-      "curveShapeHint": "Comment la maturité évolue dans la fenêtre. Remplace la référence de cave pour ce vin seulement (toutes ses bouteilles).",
+      "curveShapeHint": "Comment la maturité évolue dans la fenêtre de dégustation. Remplace la référence de cave pour ce vin seulement (toutes ses bouteilles).",
       "needsAeration": "Nécessite aération",
       "serviceTemp": "Température de service",
       "serviceTempPlaceholder": "ex : 16–18 °C",
@@ -280,7 +293,7 @@
       "cellarId": "Cave",
       "slotColumn": "Colonne",
       "slotRow": "Rangée",
-      "alertsPaused": "Alertes d'apogée en pause",
+      "alertsPaused": "Alertes de fenêtre de dégustation en pause",
       "consumptionPostponedUntil": "Reportée jusqu'au",
       "lockedFields": "Champs verrouillés",
       "isOpened_box": "Boîte entamée",
@@ -302,17 +315,6 @@
       "white": "Blanc",
       "rosé": "Rosé",
       "orange": "Orange"
-    },
-    "alertStatus": {
-      "none": "Non défini",
-      "approaching": "Approche de l'apogée",
-      "peak": "À l'apogée",
-      "past": "Passé l'apogée"
-    },
-    "alertStatusShort": {
-      "approaching": "Bientôt prêt",
-      "peak": "À boire",
-      "past": "Apogée passé"
     },
     "sealedStatus": {
       "sealed": "Scellé",
@@ -366,8 +368,11 @@
       "sortOptions": {
         "default": "Par défaut",
         "value": "Valeur estimée ↓",
-        "urgency": "Urgence d'apogée",
+        "urgency": "Urgence de dégustation",
         "name": "Nom A→Z"
+      },
+      "sortOptionsHint": {
+        "urgency": "Selon vos dates"
       },
       "minValue": "Min €",
       "maxValue": "Max €",
@@ -410,11 +415,11 @@
     },
     "maturitySuggestion": {
       "apply": "Appliquer",
-      "window": "Apogée : {{from}} – {{to}}"
+      "window": "Fenêtre de dégustation : {{from}} – {{to}}"
     }
   },
   "alerts": {
-    "title": "Alertes d'apogée",
+    "title": "Alertes de fenêtre de dégustation",
     "from": "À partir de",
     "until": "Jusqu'en",
     "paused": "Alerte suspendue",
@@ -782,7 +787,7 @@
     "map": "Plan de cave",
     "columns": {
       "cellar": "Cave",
-      "peak": "Apogée",
+      "peak": "Fenêtre de dégustation",
       "status": "Statut"
     }
   },
@@ -1175,11 +1180,11 @@
       }
     },
     "maturityRefs": {
-      "title": "Références d'apogée",
+      "title": "Références de fenêtre de dégustation",
       "subtitle": "Définissez des fenêtres de dégustation de référence par catégorie, région, couleur ou producteur.",
       "cascadeHint": "Les règles sont évaluées de haut en bas — la première qui correspond à une bouteille l'emporte. Placez vos règles les plus spécifiques au-dessus des règles générales.",
       "add": "Ajouter une référence",
-      "addTitle": "Nouvelle référence d'apogée",
+      "addTitle": "Nouvelle référence de fenêtre de dégustation",
       "editTitle": "Modifier la référence",
       "empty": "Aucune référence configurée.",
       "anyColor": "Toutes les couleurs",
@@ -1192,14 +1197,14 @@
         "name": "Nom",
         "category": "Catégorie",
         "criteria": "Critères",
-        "window": "Fenêtre",
+        "window": "Fenêtre de dégustation",
         "curve": "Courbe",
         "bottles": "Bouteilles",
         "actions": "Actions"
       },
       "fields": {
         "name": "Nom de la référence",
-        "mode": "Calcul de la fenêtre",
+        "mode": "Calcul de la fenêtre de dégustation",
         "windowFromRelative": "Prêt à boire après (ans)",
         "windowToRelative": "Décline après (ans)",
         "windowFromAbsolute": "Première année",
@@ -1216,12 +1221,12 @@
       "hints": {
         "criteria": "Correspondance optionnelle",
         "windowRelative": "Ex : 5 → 15 pour une bouteille buvable de 5 à 15 ans après le millésime",
-        "windowAbsolute": "Ex : 2010 → 2030 pour une fenêtre calendaire fixe",
+        "windowAbsolute": "Ex : 2010 → 2030 pour une fenêtre de dégustation en années fixes",
         "curveShape": "Forme de la courbe de maturité appliquée aux vins correspondants"
       },
       "errors": {
         "nameRequired": "Le nom est obligatoire.",
-        "windowInvalid": "La fin de la fenêtre ne peut pas précéder son début."
+        "windowInvalid": "La fin de la fenêtre de dégustation ne peut pas précéder son début."
       },
       "bottleCount_one": "{{count}} bouteille",
       "bottleCount_other": "{{count}} bouteilles",
@@ -1451,7 +1456,7 @@
       "item": "Produit dégusté",
       "tastedAt": "Date de dégustation",
       "rating": "Note",
-      "readiness": "Maturité perçue",
+      "readiness": "Maturité ressentie",
       "context": "Contexte",
       "notes": "Notes de dégustation",
       "foodPairing": "Accord mets",
@@ -1468,8 +1473,8 @@
     },
     "readiness": {
       "TOO_YOUNG": "Trop jeune",
-      "PERFECT": "À point",
-      "PEAK": "À son apogée",
+      "PERFECT": "À boire",
+      "PEAK": "À l'apogée",
       "PAST": "Passé"
     },
     "stockUpdate": {
@@ -1604,7 +1609,7 @@
     "suggestions": {
       "title": "À boire maintenant / prochainement",
       "empty": "Aucune suggestion pour le moment",
-      "emptyHint": "Vos bouteilles à leur apogée ou entamées apparaîtront ici.",
+      "emptyHint": "Vos bouteilles à l'apogée, passées ou entamées apparaîtront ici.",
       "loadError": "Impossible de charger les suggestions.",
       "consume": "Consommer",
       "postpone": "Reporter",
@@ -1613,7 +1618,7 @@
       "finishOpenedBox_other": "Finir la boîte entamée ({{count}} restants)"
     },
     "reasons": {
-      "peak_window": "Apogée",
+      "peak_window": "Fenêtre de dégustation",
       "opened": "Entamée",
       "rotation": "Rotation de stock"
     }
@@ -1769,7 +1774,7 @@
       "cigarHumidor": "Cigares en humidor",
       "cigarHumidorHint": "Préservés sous hygrométrie contrôlée",
       "urgentDegustation": "Urgence de dégustation",
-      "urgentDegustationHint": "Bouteilles à l'apogée ou l'ayant dépassé",
+      "urgentDegustationHint": "Bouteilles à l'apogée ou passées, selon vos dates",
       "cigarCount_one": "{{count}} cigare",
       "cigarCount_other": "{{count}} cigares"
     },
@@ -1863,38 +1868,39 @@
     },
     "garde": {
       "title": "Planning de garde",
-      "subtitle": "Distribution temporelle des bouteilles par année d'apogée optimale",
-      "noData": "Aucune fenêtre d'apogée renseignée dans votre inventaire.",
-      "bottles_one": "bouteille à l'apogée",
-      "bottles_other": "bouteilles à l'apogée",
-      "chartSummary": "Graphique en barres : nombre de bouteilles atteignant leur apogée chaque année, {{years}} années de {{from}} à {{to}}.",
+      "subtitle": "Répartition des bouteilles sur les années de leur fenêtre de dégustation",
+      "noData": "Aucune fenêtre de dégustation renseignée dans votre inventaire.",
+      "bottles_one": "bouteille à boire",
+      "bottles_other": "bouteilles à boire",
+      "chartSummary": "Graphique en barres : nombre de bouteilles à boire chaque année, {{years}} années de {{from}} à {{to}}.",
       "showData": "Afficher les données",
       "yearColumn": "Année",
-      "countColumn": "Bouteilles à l'apogée"
+      "countColumn": "Bouteilles à boire"
     },
     "caves": {
       "title": "Répartition par cave",
       "noCellar": "Sans cave"
     },
     "maturity": {
-      "title": "Planning optimal de consommation (Apogée)",
+      "title": "Maturité selon vos dates",
       "season": "Saison {{year}}",
-      "description": "Cette projection indique la période idéale pour consommer vos bouteilles afin de préserver l'intégrité de leurs arômes.",
-      "preserve": "À préserver en cave / humidor",
-      "atPeak": "À l'apogée (À consommer en priorité)",
-      "pastPeak": "Apogée dépassé (À consommer d'urgence)",
-      "noWindow": "Sans fenêtre de maturité renseignée",
+      "description": "Où en sont vos bouteilles dans leur fenêtre de dégustation, cette année.",
+      "preserve": "Trop jeune",
+      "atPeak": "À l'apogée",
+      "pastPeak": "Passé",
+      "noWindow": "Fenêtre non définie",
       "countLabel_one": "{{count}} ({{percent}} %)",
       "countLabel_other": "{{count}} ({{percent}} %)",
       "humidorTip": "Conseil de l'Humidor",
-      "humidorTipText": "Les cigares cubains bénéficient d'une hygrométrie stable de 70 %. Évitez les chocs thermiques pour préserver la souplesse de la cape."
+      "humidorTipText": "Les cigares cubains bénéficient d'une hygrométrie stable de 70 %. Évitez les chocs thermiques pour préserver la souplesse de la cape.",
+      "ready": "À boire"
     },
     "tastingInsights": {
       "title": "Statistiques de dégustation",
       "producers": "Producteurs les mieux notés",
       "topItems": "Meilleures entrées",
       "flopItems": "Entrées les moins bien notées",
-      "readiness": "Distribution des maturités",
+      "readiness": "Maturité ressentie, selon vos dégustations",
       "empty": "Notez vos dégustations pour voir vos statistiques personnelles apparaître ici."
     },
     "valuation": {
@@ -2155,7 +2161,7 @@
       "securityLocked": "Les alertes de sécurité (connexion depuis un nouvel appareil, changement de mot de passe, d'email, de nom d'utilisateur ou de double authentification) vous préviennent quand quelqu'un d'autre utilise votre compte : elles ne peuvent pas être désactivées. Elles partent toujours à l'email de votre compte, même si le canal email est désactivé. Gotify n'en reçoit une copie que si vous l'avez activé.",
       "securityLockedNoChannel": "Les alertes de sécurité (connexion depuis un nouvel appareil, changement de mot de passe, d'email, de nom d'utilisateur ou de double authentification) vous préviennent quand quelqu'un d'autre utilise votre compte : elles ne peuvent pas être désactivées. Ce serveur ne peut envoyer ni email ni message Gotify : elles ne peuvent pas vous parvenir tant que votre administrateur n'a pas configuré l'email.",
       "securityLockedNoEmail": "Les alertes de sécurité (connexion depuis un nouvel appareil, changement de mot de passe, d'email, de nom d'utilisateur ou de double authentification) vous préviennent quand quelqu'un d'autre utilise votre compte : elles ne peuvent pas être désactivées. Ce serveur ne peut pas envoyer d'email : elles ne vous parviennent que par Gotify, si vous l'activez. Demandez à votre administrateur de configurer l'email.",
-      "peak": "Apogée atteint",
+      "peak": "Fenêtre de dégustation ouverte",
       "temperature": "Variations température/hygrométrie",
       "security": "Sécurité du compte",
       "backup": "Échec des sauvegardes",
@@ -2167,8 +2173,8 @@
       "description": "Aucune notification pendant cette plage horaire",
       "droppedLead": "Supprimés, pas différés.",
       "dropped": "Un message qui tombe dans cette plage est perdu : il n'est pas envoyé plus tard.",
-      "details": "Les alertes d'apogée et le contrôle quotidien de l'humidor partent à {{hour}} h ; les alertes de sécurité de votre compte passent toujours.",
-      "detailsAdmin": "Les alertes d'apogée et le contrôle quotidien de l'humidor partent à {{hour}} h ; les alertes de sécurité de votre compte, les échecs de sauvegarde et les avis sur les comptes des membres passent toujours.",
+      "details": "Les alertes de fenêtre de dégustation et le contrôle quotidien de l'humidor partent à {{hour}} h ; les alertes de sécurité de votre compte passent toujours.",
+      "detailsAdmin": "Les alertes de fenêtre de dégustation et le contrôle quotidien de l'humidor partent à {{hour}} h ; les alertes de sécurité de votre compte, les échecs de sauvegarde et les avis sur les comptes des membres passent toujours.",
       "timeZone": "Heures du fuseau de l'instance : {{timeZone}}.",
       "otherTimeZone": "Votre appareil est réglé sur {{deviceTimeZone}} : choisissez les heures telles qu'elles se lisent à {{timeZone}}.",
       "from": "De",
