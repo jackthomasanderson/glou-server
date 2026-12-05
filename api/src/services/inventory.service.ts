@@ -27,6 +27,7 @@ import {
   type SlotChoice,
 } from '../lib/slots';
 import { slotCapacity } from '../../../shared/units';
+import { WINE_LABEL_SELECT, wineLabel } from '../lib/wine-label';
 
 // ISSUE_096: only a photoUrl saved by search.router.ts's product-image
 // endpoints (uploads/products/*) is ever safe to delete from disk — an
@@ -115,11 +116,6 @@ export interface TrashDeletion {
   /** The wine deleted ("Producer — Name (vintage)"), for the audit log; none when the trash was emptied. */
   label?: string;
 }
-
-type TrashLabelSource = { producer: string | null; name: string; vintage: number | null };
-const trashLabel = (family: TrashLabelSource) =>
-  [family.producer, family.name].filter(Boolean).join(' — ') + (family.vintage ? ` (${family.vintage})` : '');
-const TRASH_LABEL_SELECT = { producer: true, name: true, vintage: true } as const;
 
 const retentionCutoff = () => new Date(Date.now() - TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000);
 
@@ -1008,10 +1004,10 @@ export class InventoryService {
       await lockFamily(tx, known.productId);
       const unit = await tx.inventoryItem.findFirst({
         where: { id, deletedAt: { not: null, gte: retentionCutoff() } },
-        select: { id: true, productId: true, product: { select: TRASH_LABEL_SELECT } },
+        select: { id: true, productId: true, product: { select: WINE_LABEL_SELECT } },
       });
       if (!unit) return null;
-      return { units: [{ id: unit.id, productId: unit.productId }], trashedFamilies: null, label: trashLabel(unit.product) };
+      return { units: [{ id: unit.id, productId: unit.productId }], trashedFamilies: null, label: wineLabel(unit.product) };
     });
   }
 
@@ -1021,14 +1017,14 @@ export class InventoryService {
       await lockFamily(tx, id);
       const family = await tx.product.findFirst({
         where: { id, deletedAt: { not: null, gte: retentionCutoff() } },
-        select: { id: true, ...TRASH_LABEL_SELECT },
+        select: { id: true, ...WINE_LABEL_SELECT },
       });
       if (!family) return null;
       const units = await tx.inventoryItem.findMany({
         where: { productId: id, deletedAt: { not: null } },
         select: { id: true, productId: true },
       });
-      return { units, trashedFamilies: { id, deletedAt: { not: null } }, label: trashLabel(family) };
+      return { units, trashedFamilies: { id, deletedAt: { not: null } }, label: wineLabel(family) };
     });
   }
 

@@ -11,7 +11,7 @@ import { AUDIT_ACTIONS, AUDIT_STATUSES } from '@shared/audit';
 import { useAdminAuditLogs, type AuditLogEntry, type AuditLogFilters } from '@/hooks/useAdmin';
 import { useHasMounted } from '@/hooks/useHasMounted';
 import { useIsMobile } from '@/hooks/useIsMobile';
-import { formatDateTime } from '@/lib/format';
+import { formatDate, formatDateTime } from '@/lib/format';
 import { ACCESSIBLE_POPOVER } from '@/components/ui/accessiblePopover';
 
 const PAGE_SIZE = 50;
@@ -53,6 +53,24 @@ export function AuditLogSection() {
   const when = (entry: AuditLogEntry) => (hasMounted ? formatDateTime(entry.createdAt, i18n.language) : '');
   // #695: a member deleted for good is named by the name kept on the entry.
   const who = (entry: AuditLogEntry) => entry.user?.username || entry.actorName || '—';
+  // FEAT-120: a tasting deleted for good is gone from the journal; its entry says what it was.
+  const detail = (entry: AuditLogEntry): string | null => {
+    const details = entry.details ?? {};
+    if (entry.action === 'TASTING_BULK_DELETE' && typeof details.tastings === 'number') {
+      return t('admin.auditLog.details.tastingsDeleted', { count: details.tastings });
+    }
+    if (entry.action === 'TASTING_DELETE' && typeof details.tastedAt === 'string') {
+      const date = hasMounted ? formatDate(details.tastedAt, i18n.language, { dateStyle: 'long' }) : '';
+      return typeof details.label === 'string'
+        ? t('admin.auditLog.details.tastingDeleted', { wine: details.label, date })
+        : t('admin.auditLog.details.tastingDeletedNoWine', { date });
+    }
+    return null;
+  };
+  const detailLine = (entry: AuditLogEntry) => {
+    const text = detail(entry);
+    return text && <span className="block text-xs text-foreground-500 break-words">{text}</span>;
+  };
   const statusChip = (entry: AuditLogEntry) => (
     <Chip size="sm" color={entry.status === 'success' ? 'success' : 'danger'} variant="flat" radius="sm">{statusLabel(entry.status)}</Chip>
   );
@@ -83,7 +101,7 @@ export function AuditLogSection() {
         {data.items.map((entry) => (
           <li key={entry.id} className="border border-divider rounded-xl p-3 flex flex-col gap-1">
             <div className="flex items-start justify-between gap-2">
-              <span className="text-sm font-medium break-words">{actionLabel(entry.action)}</span>
+              <span className="text-sm font-medium break-words">{actionLabel(entry.action)}{detailLine(entry)}</span>
               {statusChip(entry)}
             </div>
             <span className="text-sm">{who(entry)}</span>
@@ -117,7 +135,10 @@ export function AuditLogSection() {
             <TableRow key={entry.id}>
               <TableCell className="whitespace-nowrap text-xs">{when(entry)}</TableCell>
               <TableCell className="text-sm">{who(entry)}</TableCell>
-              <TableCell><Chip size="sm" variant="bordered" radius="sm">{actionLabel(entry.action)}</Chip></TableCell>
+              <TableCell>
+                <Chip size="sm" variant="bordered" radius="sm">{actionLabel(entry.action)}</Chip>
+                {detailLine(entry)}
+              </TableCell>
               <TableCell>{statusChip(entry)}</TableCell>
               <TableCell className="font-mono text-xs text-foreground-500">{entry.ip}</TableCell>
             </TableRow>

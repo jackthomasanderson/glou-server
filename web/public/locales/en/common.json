@@ -1104,6 +1104,12 @@
       "prevPage": "Previous",
       "nextPage": "Next",
       "pageInfo": "Page {{page}} / {{pages}} — {{total}} entries",
+      "details": {
+        "tastingDeleted": "{{wine}}, tasted on {{date}}",
+        "tastingDeletedNoWine": "Tasted on {{date}}",
+        "tastingsDeleted_one": "{{count}} tasting deleted",
+        "tastingsDeleted_other": "{{count}} tastings deleted"
+      },
       "actions": {
         "LIST": "List viewed",
         "CREATE": "Item added",
@@ -1161,6 +1167,8 @@
         "SHARE_CREATE": "Guest link created",
         "SHARE_REVOKE": "Guest link revoked",
         "TRASH_DELETE": "Deleted permanently from the trash",
+        "TASTING_DELETE": "Tasting deleted",
+        "TASTING_BULK_DELETE": "Tastings deleted at once",
         "ADMIN_MEMBER_DELETE": "Member deleted by an admin",
         "ADMIN_DELETION_SCHEDULE": "Account deletion scheduled or cancelled by an admin",
         "ADMIN_MEMBER_EXPORT": "Member data exported by an admin"

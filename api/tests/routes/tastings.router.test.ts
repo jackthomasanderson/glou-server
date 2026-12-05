@@ -10,7 +10,7 @@ vi.mock('../../src/lib/prisma', () => ({
   prisma: { user: { findUnique: vi.fn() }, session: { findUnique: vi.fn(), update: vi.fn() } },
 }));
 vi.mock('../../src/services/tastings.service', () => ({
-  tastingsService: { bulkDelete: vi.fn(), delete: vi.fn() },
+  tastingsService: { bulkDelete: vi.fn(), delete: vi.fn(), create: vi.fn(), update: vi.fn() },
 }));
 vi.mock('../../src/services/audit.service', () => ({ auditLog: vi.fn() }));
 
@@ -61,7 +61,7 @@ beforeEach(() => {
 describe('POST /api/tastings/bulk-delete (FEAT-113)', () => {
   it('FEAT-113-AC2: deletes every tasting selected and says how many', async () => {
     const selected = ids(3);
-    vi.mocked(tastingsService.bulkDelete).mockResolvedValue({ deleted: 3, notFound: 0 });
+    vi.mocked(tastingsService.bulkDelete).mockResolvedValue({ deleted: 3, notFound: 0, deletedIds: selected });
 
     const res = await request(appWith(true)).post('/api/tastings/bulk-delete').send({ ids: selected });
 
@@ -71,7 +71,7 @@ describe('POST /api/tastings/bulk-delete (FEAT-113)', () => {
   });
 
   it('FEAT-113: says how many could not be deleted (gone meanwhile), the others deleted', async () => {
-    vi.mocked(tastingsService.bulkDelete).mockResolvedValue({ deleted: 2, notFound: 1 });
+    vi.mocked(tastingsService.bulkDelete).mockResolvedValue({ deleted: 2, notFound: 1, deletedIds: ['a', 'b'] });
 
     const res = await request(appWith(true)).post('/api/tastings/bulk-delete').send({ ids: ids(3) });
 
@@ -79,16 +79,8 @@ describe('POST /api/tastings/bulk-delete (FEAT-113)', () => {
     expect(res.body).toEqual({ data: { deleted: 2, notFound: 1 } });
   });
 
-  it('FEAT-113: writes nothing to the audit log, like deleting one tasting', async () => {
-    vi.mocked(tastingsService.bulkDelete).mockResolvedValue({ deleted: 1, notFound: 0 });
-
-    await request(appWith(true)).post('/api/tastings/bulk-delete').send({ ids: ids(1) });
-
-    expect(auditLog).not.toHaveBeenCalled();
-  });
-
   it(`FEAT-113: takes up to ${MAX_BULK_TASTINGS} tastings at once`, async () => {
-    vi.mocked(tastingsService.bulkDelete).mockResolvedValue({ deleted: MAX_BULK_TASTINGS, notFound: 0 });
+    vi.mocked(tastingsService.bulkDelete).mockResolvedValue({ deleted: MAX_BULK_TASTINGS, notFound: 0, deletedIds: [] });
 
     const res = await request(appWith(true)).post('/api/tastings/bulk-delete').send({ ids: ids(MAX_BULK_TASTINGS) });
 
@@ -109,6 +101,7 @@ describe('POST /api/tastings/bulk-delete (FEAT-113)', () => {
     expect(res.status).toBe(400);
     expect(res.body.error).toBe('VALIDATION_ERROR');
     expect(tastingsService.bulkDelete).not.toHaveBeenCalled();
+    expect(auditLog).not.toHaveBeenCalled();
   });
 
   it('FEAT-113: refuses a guest (a share token is no session) with 401, deleting nothing', async () => {
@@ -126,5 +119,113 @@ describe('POST /api/tastings/bulk-delete (FEAT-113)', () => {
 
     expect(res.status).toBe(401);
     expect(tastingsService.bulkDelete).not.toHaveBeenCalled();
+  });
+});
+
+// FEAT-120: a tasting deletion is permanent; the audit log keeps who deleted
+// what, and when — one row per action, however many tastings.
+describe('FEAT-120: tasting deletions in the audit log', () => {
+  it('FEAT-120-AC1: deleting one tasting writes one row: the member, the wine and the day tasted', async () => {
+    const id = randomUUID();
+    vi.mocked(tastingsService.delete).mockResolvedValue({ label: 'Domaine Y — Cuvée X (2020)', tastedAt: new Date('2026-10-12T19:00:00.000Z') });
+
+    const res = await request(appWith(true)).delete(`/api/tastings/${id}`);
+
+    expect(res.status).toBe(204);
+    expect(auditLog).toHaveBeenCalledTimes(1);
+    // The row is gone: its id in the details, no foreign key.
+    expect(auditLog).toHaveBeenCalledWith({
+      userId: 'u1', action: 'TASTING_DELETE', status: 'success', ip: expect.any(String),
+      details: { tastingId: id, label: 'Domaine Y — Cuvée X (2020)', tastedAt: '2026-10-12T19:00:00.000Z' },
+    });
+  });
+
+  it('FEAT-120-AC2: deleting 14 tastings at once writes one row with 14 and their 14 ids', async () => {
+    const selected = ids(14);
+    vi.mocked(tastingsService.bulkDelete).mockResolvedValue({ deleted: 14, notFound: 0, deletedIds: selected });
+
+    const res = await request(appWith(true)).post('/api/tastings/bulk-delete').send({ ids: selected });
+
+    expect(res.status).toBe(200);
+    // The ids stay on the server: the answer is unchanged (FEAT-113).
+    expect(res.body).toEqual({ data: { deleted: 14, notFound: 0 } });
+    expect(auditLog).toHaveBeenCalledTimes(1);
+    expect(auditLog).toHaveBeenCalledWith({
+      userId: 'u1', action: 'TASTING_BULK_DELETE', status: 'success', ip: expect.any(String),
+      details: { tastings: 14, notFound: 0, tastingIds: selected },
+    });
+  });
+
+  it('FEAT-120-AC2: deleting 35 tastings at once keeps 35 and only the first 20 ids', async () => {
+    const selected = ids(35);
+    vi.mocked(tastingsService.bulkDelete).mockResolvedValue({ deleted: 35, notFound: 0, deletedIds: selected });
+
+    await request(appWith(true)).post('/api/tastings/bulk-delete').send({ ids: selected });
+
+    expect(auditLog).toHaveBeenCalledTimes(1);
+    const { details } = vi.mocked(auditLog).mock.calls[0][0];
+    expect(details).toEqual({ tastings: 35, notFound: 0, tastingIds: selected.slice(0, 20) });
+  });
+
+  it('FEAT-120-AC4: 5 tastings, one deleted meanwhile by another member: the row says 4', async () => {
+    const selected = ids(5);
+    const deletedIds = selected.slice(0, 4);
+    vi.mocked(tastingsService.bulkDelete).mockResolvedValue({ deleted: 4, notFound: 1, deletedIds });
+
+    await request(appWith(true)).post('/api/tastings/bulk-delete').send({ ids: selected });
+
+    expect(auditLog).toHaveBeenCalledTimes(1);
+    expect(auditLog).toHaveBeenCalledWith(expect.objectContaining({
+      action: 'TASTING_BULK_DELETE', status: 'success', details: { tastings: 4, notFound: 1, tastingIds: deletedIds },
+    }));
+  });
+
+  it('FEAT-120-AC6: deleting a tasting already deleted writes a "not found" row (and answers 404)', async () => {
+    const id = randomUUID();
+    vi.mocked(tastingsService.delete).mockResolvedValue(null);
+
+    const res = await request(appWith(true)).delete(`/api/tastings/${id}`);
+
+    expect(res.status).toBe(404);
+    expect(res.body.error).toBe('TASTING_NOT_FOUND');
+    expect(auditLog).toHaveBeenCalledTimes(1);
+    expect(auditLog).toHaveBeenCalledWith(expect.objectContaining({
+      userId: 'u1', action: 'TASTING_DELETE', status: 'not_found', details: { tastingId: id },
+    }));
+  });
+
+  it('FEAT-120-AC6: a bulk delete whose tastings are all gone already writes a "not found" row', async () => {
+    vi.mocked(tastingsService.bulkDelete).mockResolvedValue({ deleted: 0, notFound: 3, deletedIds: [] });
+
+    const res = await request(appWith(true)).post('/api/tastings/bulk-delete').send({ ids: ids(3) });
+
+    expect(res.status).toBe(200);
+    expect(auditLog).toHaveBeenCalledTimes(1);
+    expect(auditLog).toHaveBeenCalledWith(expect.objectContaining({
+      userId: 'u1', action: 'TASTING_BULK_DELETE', status: 'not_found', details: { tastings: 0, notFound: 3, tastingIds: [] },
+    }));
+  });
+
+  it('FEAT-120-AC5: creating a tasting, then editing it, writes nothing to the audit log', async () => {
+    const id = randomUUID();
+    vi.mocked(tastingsService.create).mockResolvedValue({ id } as never);
+    vi.mocked(tastingsService.update).mockResolvedValue({ id } as never);
+
+    const created = await request(appWith(true)).post('/api/tastings').send({ productId: randomUUID(), rating: 4 });
+    const edited = await request(appWith(true)).patch(`/api/tastings/${id}`).send({ rating: 5 });
+
+    expect(created.status).toBe(201);
+    expect(edited.status).toBe(200);
+    expect(tastingsService.create).toHaveBeenCalledTimes(1);
+    expect(tastingsService.update).toHaveBeenCalledTimes(1);
+    expect(auditLog).not.toHaveBeenCalled();
+  });
+
+  it('FEAT-120: a guest deletes nothing and writes nothing (401)', async () => {
+    const res = await request(appWith(false)).delete(`/api/tastings/${randomUUID()}`).set('Authorization', `Bearer ${'a'.repeat(43)}`);
+
+    expect(res.status).toBe(401);
+    expect(tastingsService.delete).not.toHaveBeenCalled();
+    expect(auditLog).not.toHaveBeenCalled();
   });
 });
