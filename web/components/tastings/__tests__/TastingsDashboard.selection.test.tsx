@@ -30,11 +30,23 @@ const useTastings = vi.fn((page: number, limit: number, _itemId?: string, search
 }));
 const bulkDelete = vi.hoisted(() => ({ mutateAsync: vi.fn(), isPending: false }));
 const singleDelete = vi.hoisted(() => ({ mutateAsync: vi.fn(), isPending: false }));
-vi.mock('@/hooks/useTastings', () => ({
-  useTastings: (...args: Parameters<typeof useTastings>) => useTastings(...args),
-  useDeleteTasting: () => singleDelete,
-  useBulkDeleteTastings: () => bulkDelete,
-}));
+const matchingIds = vi.hoisted(() => vi.fn<(search?: string) => Promise<string[]>>(async () => []));
+// The real batching (FEAT-117), each request answered by `bulkDelete.mutateAsync`.
+vi.mock('@/hooks/useTastings', async () => {
+  const { useBatchedAction } = await import('@/hooks/useBatchedAction');
+  const { toBatches } = await import('@/lib/bulk/batches');
+  return {
+    useTastings: (...args: Parameters<typeof useTastings>) => useTastings(...args),
+    useDeleteTasting: () => singleDelete,
+    useBulkDeleteTastings: () => useBatchedAction<string[], string[], unknown>({
+      split: (ids) => toBatches(ids, 500),
+      send: (batch) => bulkDelete.mutateAsync(batch),
+      sizeOf: (batch) => batch.length,
+      onSettled: () => {},
+    }),
+    fetchMatchingTastingIds: (search?: string) => matchingIds(search),
+  };
+});
 vi.mock('@/hooks/usePageSize', () => ({ usePageSize: () => [3, vi.fn()] }));
 vi.mock('@/components/ui/PageSizeToggle', () => ({ PageSizeToggle: () => null }));
 vi.mock('../TastingForm', () => ({ TastingForm: () => null }));
@@ -44,12 +56,13 @@ vi.mock('../TastingDetailDrawer', () => ({
 }));
 // The dialog itself is ConfirmDialog's own (tested on its own): here, what it says and does.
 vi.mock('@/components/ui/ConfirmDialog', () => ({
-  ConfirmDialog: ({ isOpen, title, message, confirmLabel, onConfirm, onClose }: {
-    isOpen: boolean; title: ReactNode; message?: ReactNode; confirmLabel: ReactNode; onConfirm: () => void; onClose: () => void;
+  ConfirmDialog: ({ isOpen, title, message, confirmLabel, onConfirm, onClose, children }: {
+    isOpen: boolean; title: ReactNode; message?: ReactNode; confirmLabel: ReactNode; onConfirm: () => void; onClose: () => void; children?: ReactNode;
   }) => isOpen ? (
     <div role="dialog" aria-label="confirm">
       <h2>{title}</h2>
       <p>{message}</p>
+      {children}
       <button type="button" onClick={onClose}>Annuler</button>
       <button type="button" onClick={onConfirm}>{confirmLabel}</button>
     </div>
@@ -67,6 +80,7 @@ const enterSelection = () => fireEvent.click(screen.getByRole('button', { name: 
 beforeEach(() => {
   vi.useRealTimers();
   bulkDelete.mutateAsync.mockReset();
+  matchingIds.mockReset();
   singleDelete.mutateAsync.mockReset();
   useTastings.mockClear();
   journal.total = 4;
@@ -246,5 +260,94 @@ describe('TastingsDashboard — selection mode (FEAT-113)', () => {
     expect(screen.queryByRole('region', { name: 'Dégustations sélectionnées' })).toBeNull();
     enterSelection();
     expect(selectionBar()).toHaveTextContent('0 sélectionnée');
+  });
+});
+
+describe('TastingsDashboard — select all (FEAT-117)', () => {
+  const press = (name: string | RegExp) => fireEvent.click(within(selectionBar()).getByRole('button', { name }));
+  const confirmDelete = () => within(screen.getByRole('dialog', { name: 'confirm' })).getByRole('button', { name: 'Supprimer' });
+
+  it('FEAT-117-AC3: the page, then the 4 matching the journal on every page; the confirmation says 4 and the 4 are deleted', async () => {
+    matchingIds.mockResolvedValue(['a', 'b', 'c', 'd']);
+    bulkDelete.mutateAsync.mockResolvedValue({ deleted: 4, notFound: 0 });
+    render(<TastingsDashboard />);
+    enterSelection();
+
+    press('Tout sélectionner sur la page');
+    expect(selectionBar()).toHaveTextContent('Les 3 de cette page sont sélectionnées.');
+    await act(async () => { press('Sélectionner les 4 qui correspondent aux filtres'); });
+
+    expect(matchingIds).toHaveBeenCalledWith(undefined);
+    expect(screen.getByTestId('selection-count')).toHaveTextContent('4 sélectionnées, toutes celles qui correspondent aux filtres');
+    fireEvent.click(deleteSelected());
+    expect(screen.getByRole('dialog', { name: 'confirm' })).toHaveTextContent('Supprimer 4 dégustations ?');
+    await act(async () => { fireEvent.click(confirmDelete()); });
+
+    expect([...bulkDelete.mutateAsync.mock.calls[0][0]].sort()).toEqual(['a', 'b', 'c', 'd']);
+    expect(screen.queryByRole('region', { name: 'Dégustations sélectionnées' })).toBeNull();
+  });
+
+  it('FEAT-117-AC3: 1 200 matching: no limit, deleted in batches; an interruption says how many and relaunches the rest', async () => {
+    journal.total = 1200;
+    const all = Array.from({ length: 1200 }, (_, i) => `t${i}`);
+    matchingIds.mockResolvedValue(all);
+    let calls = 0;
+    bulkDelete.mutateAsync.mockImplementation(async (batch: string[]) => {
+      calls += 1;
+      if (calls === 2) throw new Error('Network Error');
+      return { deleted: batch.length, notFound: 0 };
+    });
+    render(<TastingsDashboard />);
+    enterSelection();
+    press('Tout sélectionner sur la page');
+    await act(async () => { press(/^Sélectionner les 1\s200 qui correspondent aux filtres$/); });
+    expect(screen.getByTestId('selection-count')).toHaveTextContent(/^1\s200 sélectionnées/);
+    expect(screen.queryByText(/Au plus/)).toBeNull();
+
+    fireEvent.click(deleteSelected());
+    expect(screen.getByRole('dialog', { name: 'confirm' })).toHaveTextContent(/Supprimer 1\s200 dégustations/);
+    await act(async () => { fireEvent.click(confirmDelete()); });
+
+    const dialog = screen.getByRole('dialog', { name: 'confirm' });
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(/Interrompu : 500 dégustations sur 1\s200 supprimées\./);
+    await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: 'Relancer le reste' })); });
+
+    const sent = bulkDelete.mutateAsync.mock.calls.map(([batch]) => batch as string[]);
+    expect(sent.map((batch) => batch.length)).toEqual([500, 500, 500, 200]);
+    expect([...sent[0], ...sent[2], ...sent[3]].sort()).toEqual([...all].sort());
+    expect(screen.queryByRole('dialog', { name: 'confirm' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Dégustations sélectionnées' })).toBeNull();
+  });
+
+  it('FEAT-117-AC5: a search after selecting every match empties the selection, the mode stays', async () => {
+    matchingIds.mockResolvedValue(['a', 'b', 'c', 'd']);
+    vi.useFakeTimers();
+    render(<TastingsDashboard />);
+    enterSelection();
+    press('Tout sélectionner sur la page');
+    await act(async () => { press('Sélectionner les 4 qui correspondent aux filtres'); });
+    expect(selectionBar()).toHaveTextContent('4 sélectionnées');
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Zeta' } });
+    await act(async () => { vi.advanceTimersByTime(400); });
+
+    expect(screen.getByTestId('selection-count')).toHaveTextContent('Sélection effacée, 0 sélectionnée');
+    expect(selectionBar()).toBeInTheDocument();
+  });
+
+  it('FEAT-117-AC6: "Effacer la sélection" gives 0, the mode stays; leaving and coming back, nothing is ticked', async () => {
+    matchingIds.mockResolvedValue(['a', 'b', 'c', 'd']);
+    render(<TastingsDashboard />);
+    enterSelection();
+    press('Tout sélectionner sur la page');
+    await act(async () => { press('Sélectionner les 4 qui correspondent aux filtres'); });
+
+    press('Effacer la sélection');
+    expect(selectionBar()).toHaveTextContent('0 sélectionnée');
+
+    press('Annuler');
+    enterSelection();
+    expect(selectionBar()).toHaveTextContent('0 sélectionnée');
+    for (const box of screen.getAllByRole('checkbox')) expect(box).not.toBeChecked();
   });
 });

@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export interface UseSelectAllOptions {
   /** The selection of the screen (useBulkSelection), on every page. */
@@ -28,6 +28,8 @@ export interface SelectAll {
   line: 'offer' | 'all' | null;
   pageCount: number;
   matchingCount: number;
+  /** How many are selected (every match: the number fixed at the click). */
+  selectedCount: number;
   /** "Sélectionner les N qui correspondent aux filtres". */
   selectAllMatching: () => Promise<void>;
   /** "Effacer la sélection": empties it, the selection mode stays. */
@@ -62,7 +64,10 @@ export function useSelectAll({
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   // A fetch answered after a filter change selects nothing.
-  const generation = useRef(0);
+  const currentFilterKey = useRef(filterKey);
+  useEffect(() => {
+    currentFilterKey.current = filterKey;
+  }, [filterKey]);
 
   const allMatching = matched !== null && matched === selectedIds;
   const cleared = emptied !== null && emptied === selectedIds;
@@ -71,7 +76,6 @@ export function useSelectAll({
   const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
   if (filterKey !== prevFilterKey) {
     setPrevFilterKey(filterKey);
-    generation.current += 1;
     setLoading(false);
     setFailed(false);
     if (allMatching) {
@@ -93,20 +97,20 @@ export function useSelectAll({
   }, [selectedIds, pageIds, pageSelected, setSelectedIds]);
 
   const selectAllMatching = useCallback(async () => {
-    const asked = generation.current;
+    const asked = filterKey;
     setLoading(true);
     setFailed(false);
     try {
       const ids = new Set(await loadMatchingIds());
-      if (asked !== generation.current) return;
+      if (asked !== currentFilterKey.current) return;
       setMatched(ids);
       setSelectedIds(ids);
     } catch {
-      if (asked === generation.current) setFailed(true);
+      if (asked === currentFilterKey.current) setFailed(true);
     } finally {
-      if (asked === generation.current) setLoading(false);
+      if (asked === currentFilterKey.current) setLoading(false);
     }
-  }, [loadMatchingIds, setSelectedIds]);
+  }, [filterKey, loadMatchingIds, setSelectedIds]);
 
   const clearSelection = useCallback(() => {
     setMatched(null);
@@ -121,6 +125,7 @@ export function useSelectAll({
     line,
     pageCount: pageIds.length,
     matchingCount,
+    selectedCount: selectedIds.size,
     selectAllMatching,
     clearSelection,
     loading,

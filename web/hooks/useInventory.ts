@@ -10,7 +10,9 @@ import { notifyError, notifySuccess } from '@/lib/toast';
 import { invalidateAfterInventoryChange, qk } from '@/lib/queryKeys';
 import { detailWithUnitWrite, flatWithUnitChanges, withFlatItem, withoutUnit, withUnitChanges } from '@/lib/products/fromFlat';
 import type { Product, ProductDetailView } from '@/lib/products/types';
-import { TASTINGS_ON_ITEM } from '@shared/product';
+import { MAX_BULK_ITEMS, TASTINGS_ON_ITEM } from '@shared/product';
+import { toBatches } from '@/lib/bulk/batches';
+import { useBatchedAction, type BatchedAction } from './useBatchedAction';
 
 const INVENTORY_KEY = qk.inventory.list;
 const PRODUCTS_KEY = qk.products.list;
@@ -343,17 +345,36 @@ export function useRollbackField() {
 
 // ─── Mutation: Bulk Update ───────────────────────────────────────────────────
 
-export function useBulkUpdateInventoryItem() {
+/** FEAT-117: a bulk edit — the bottle lines of each wine selected, one list per wine — and what it writes. */
+export interface BulkUpdateInput {
+  wines: string[][];
+  patch: Partial<InventoryItem>;
+}
+interface BulkUpdateBatch {
+  wines: string[][];
+  patch: Partial<InventoryItem>;
+}
+
+/**
+ * The bulk edit (tags, presets) of the wines selected. FEAT-117: no cap for
+ * the member — the lines go in requests of MAX_BULK_ITEMS at most, a wine's
+ * lines never split, and the progress counts wines. A refusal before
+ * anything was written is told (#873: of cigars, for a selection of cigars).
+ */
+export function useBulkUpdateInventoryItem(): BatchedAction<BulkUpdateInput, { updatedCount: number }> {
   const queryClient = useQueryClient();
-  return useMutation<{ updatedCount: number }, Error, { ids: string[]; patch: Partial<InventoryItem> }>({
-    meta: { handlesError: true },
-    mutationFn: ({ ids, patch }) => inventoryClient.bulkUpdate(ids, patch),
-    // #873: a selection of cigars only is not told "the selected wines".
-    onError: (error, { ids }) => {
+  return useBatchedAction<BulkUpdateInput, BulkUpdateBatch, { updatedCount: number }>({
+    split: ({ wines, patch }) => toBatches(wines, Number.POSITIVE_INFINITY, (lines) => lines.length, MAX_BULK_ITEMS)
+      .map((batch) => ({ wines: batch, patch })),
+    send: ({ wines, patch }) => inventoryClient.bulkUpdate(wines.flat(), patch),
+    sizeOf: (batch) => batch.wines.length,
+    onSettled: (outcome, { wines }) => {
+      if (outcome.done > 0) invalidateAfterInventoryChange(queryClient);
+      if (outcome.complete || outcome.done > 0) return;
+      const ids = wines.flat();
       const allCigars = ids.length > 0 && ids.every((id) => cachedCategory(queryClient, id) === 'cigar');
-      notifyError('toast.bulkUpdateError', unitCtx(allCigars ? 'cigar' : undefined)[0], error);
+      notifyError('toast.bulkUpdateError', unitCtx(allCigars ? 'cigar' : undefined)[0], outcome.error);
     },
-    onSettled: () => invalidateAfterInventoryChange(queryClient),
   });
 }
 

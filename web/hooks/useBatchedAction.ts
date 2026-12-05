@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /** Where a batched action is: its elements done out of the total, and whether it goes on. */
 export interface BatchProgressState {
@@ -59,7 +59,9 @@ export function useBatchedAction<I, B, R>({ split, send, sizeOf, onSettled }: Ba
   const job = useRef<Job<I, B, R> | null>(null);
   // The latest callbacks, without restarting a run when the caller re-renders.
   const latest = useRef({ send, sizeOf, onSettled });
-  latest.current = { send, sizeOf, onSettled };
+  useEffect(() => {
+    latest.current = { send, sizeOf, onSettled };
+  });
 
   const drive = useCallback(async (): Promise<BatchOutcome<R>> => {
     const current = job.current;

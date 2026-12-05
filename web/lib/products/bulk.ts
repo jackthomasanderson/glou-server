@@ -1,7 +1,8 @@
 import { isFinishedState, isIntactItem, itemUnits, unitKind, type UnitKind } from '@shared/units';
 import { stockSummaryOf } from './filters';
 import { wineName } from './stock';
-import type { BulkWinesAction } from '@shared/product';
+import { MAX_BULK_WINES, MAX_COPIES, type BulkWinesAction } from '@shared/product';
+import { toBatches } from '@/lib/bulk/batches';
 import type { Product, ProductItem } from './types';
 
 /**
@@ -100,3 +101,20 @@ export function drinkRequest(
     ...(cellarIds.length > 0 ? { cellarIds: [...cellarIds] } : {}),
   };
 }
+
+/**
+ * FEAT-117: a bulk action on more wines than one request takes, as the
+ * requests to send in turn — {@link MAX_BULK_WINES} wines each, and for
+ * "Marquer comme bus" {@link MAX_COPIES} bottles (cigars) at most each.
+ */
+export function bulkWinesBatches(request: BulkWinesAction): BulkWinesAction[] {
+  if (request.action === 'drink') {
+    return toBatches(request.items, MAX_BULK_WINES, (item) => item.count, MAX_COPIES)
+      .map((items) => ({ ...request, items }));
+  }
+  return toBatches(request.productIds, MAX_BULK_WINES).map((productIds) => ({ ...request, productIds }));
+}
+
+/** The wines one request of a bulk action carries: what its progress counts. */
+export const winesOfRequest = (request: BulkWinesAction): number =>
+  request.action === 'drink' ? request.items.length : request.productIds.length;
