@@ -15,7 +15,6 @@ const TECHNICAL_FIELDS = new Set([
   'updatedBy',
   'collections',
   'expectedUpdatedAt',
-  'lockedFields',
   'alertStatus',
   'readiness',
   '_creator',

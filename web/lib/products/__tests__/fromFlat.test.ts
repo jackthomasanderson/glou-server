@@ -8,7 +8,7 @@ import { unit } from './factories';
 
 const flat = (over: Partial<InventoryItem> & { id: string }): InventoryItem => ({
   userId: 'u', category: 'wine', name: 'Cuvée X', producer: 'Domaine', tags: [], grapeVarieties: [],
-  lockedFields: [], isOpened: false, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+  isOpened: false, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
   ...over,
 });
 

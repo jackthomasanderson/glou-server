@@ -295,7 +295,6 @@
       "slotRow": "Rangée",
       "alertsPaused": "Alertes de fenêtre de dégustation en pause",
       "consumptionPostponedUntil": "Reportée jusqu'au",
-      "lockedFields": "Champs verrouillés",
       "isOpened_box": "Boîte entamée",
       "isOpened_cigar": "Cigare entamé",
       "openedAt_cigar": "Entamé le",
@@ -2334,8 +2333,7 @@
         "retention": "Rétention et nettoyage",
         "backup": "Sauvegardes",
         "network": "URL publique et réseau",
-        "registration": "Inscription",
-        "integrations": "Intégrations"
+        "registration": "Inscription"
       },
       "fields": {
         "smtpEnabled": "Envoi d'e-mails",
@@ -2359,9 +2357,7 @@
         "backupHourUtc": "Heure de sauvegarde (UTC)",
         "publicUrl": "URL publique",
         "accessMode": "Mode d'accès",
-        "registrationOpen": "Inscription de nouveaux comptes",
-        "vivinoKeyEnc": "Clé API Vivino",
-        "whiskybaseKeyEnc": "Clé API Whiskybase"
+        "registrationOpen": "Inscription de nouveaux comptes"
       },
       "values": {
         "accessMode": {
@@ -3624,5 +3620,11 @@
     "emptyHint": "Vous venez d'une autre application ? Importez l'export de CellarTracker, de Vivino ou d'un tableur.",
     "emptyHintCigars": "Importez votre fichier, par exemple depuis un tableur.",
     "emptyHintCellars": "Votre fichier peut nommer vos caves : Glou les crée à l'import."
+  },
+  "enrichment": {
+    "mention": {
+      "text": "selon {{site}}",
+      "label": "selon {{site}}, voir la page d'origine (nouvel onglet)"
+    }
   }
 }

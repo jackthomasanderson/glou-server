@@ -3,11 +3,12 @@ import { prisma, type PrismaClientOrTx } from '../lib/prisma';
 import { badRequest, conflict, notFound } from '../lib/errors';
 import { isIntactItem, productKey, summarizeStock, unitKind } from '../lib/finished-item';
 import { compareFamilyIds, fieldSourcesOf, lockFamilies, lockFamily, toUnitView, UNIT_SLOTS, writeProductFields, type ProductWrite } from '../lib/product-fields';
+import { mergedReadings } from '../lib/source-readings';
 import { peakWindowSchema } from '../schemas/inventory.schema';
 import { moveHistoryOnto } from '../lib/audit-history';
 import { familyAlertStatus } from './alert.service';
 import { LISTED_PRODUCT_FILTER, productService } from './product.service';
-import type { FieldChange, ItemView } from '../../../shared/product';
+import type { FieldChange, FieldSources, ItemView } from '../../../shared/product';
 import {
   comparableValue, findDisagreements, formMergeCases, planGroupFusion, preselectedFamily, REVIEW_FIELDS,
   DESCRIPTION_LIMITS, type MergeOverLimits, type MergeRequest, type ReviewFamily, type ReviewList,
@@ -86,7 +87,14 @@ function mergedFamily(walk: Product[], choices: MergeRequest['choices'] = {}): P
   peakWindowSchema.parse({ peakMaturityFrom: data.peakMaturityFrom, peakMaturityTo: data.peakMaturityTo });
 
   const newest = [...walk].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime() || byAge(a, b));
-  const photo = newest.find((family) => hasText(family.photoUrl))?.photoUrl ?? null;
+  const photoFrom = newest.find((family) => hasText(family.photoUrl));
+  const photo = photoFrom?.photoUrl ?? null;
+  const curveFrom = newest.find((family) => family.curveShape !== null);
+  // FEAT-121: each reading of a source, the most recent one, as a block.
+  const readings = mergedReadings(walk);
+  for (const [field, family] of [['photoUrl', photoFrom], ['curveShape', curveFrom], ...readings.owners] as const) {
+    if (family) keptFrom.set(field, family);
+  }
   const photos = newest.flatMap((family) => [family.photoUrl, ...family.otherPhotoUrls]).filter(hasText);
   // Identical notes are kept once, dated by the oldest family holding them.
   const notes = firstOf(walk.filter((f) => hasText(f.notes)).map((f) => [f.notes!.trim(), f] as const));
@@ -96,7 +104,7 @@ function mergedFamily(walk: Product[], choices: MergeRequest['choices'] = {}): P
   const earliest = (values: Date[]) => (values.length > 0 ? new Date(Math.min(...values.map((d) => d.getTime()))) : null);
 
   // Field sources (FEAT-05): per field, the source of the family whose value was kept.
-  const sources: Record<string, string> = {};
+  const sources: FieldSources = {};
   for (const family of walk) {
     for (const [field, source] of Object.entries(fieldSourcesOf(family.fieldSources))) {
       const owner = keptFrom.get(field);
@@ -116,12 +124,12 @@ function mergedFamily(walk: Product[], choices: MergeRequest['choices'] = {}): P
     consumptionPostponedUntil: walk.some((family) => family.consumptionPostponedUntil === null)
       ? null : earliest(dates((family) => family.consumptionPostponedUntil)),
     reminderDate: earliest(dates((family) => family.reminderDate)),
-    curveShape: newest.find((family) => family.curveShape !== null)?.curveShape ?? null,
+    curveShape: curveFrom?.curveShape ?? null,
     alertStatus: familyAlertStatus({
       category: walk[0].category, peakMaturityFrom: data.peakMaturityFrom as number | null, peakMaturityTo: data.peakMaturityTo as number | null,
     }),
-    lockedFields: [...new Set(walk.flatMap((family) => family.lockedFields))],
-    fieldSources: Object.keys(sources).length > 0 ? sources : Prisma.DbNull,
+    ...readings.columns,
+    fieldSources: Object.keys(sources).length > 0 ? (sources as Prisma.InputJsonObject) : Prisma.DbNull,
   } as ProductWrite;
 }
 
@@ -175,7 +183,7 @@ export async function fuseIdenticalGroups(tx: PrismaClientOrTx, productId: strin
     // the number it found, so the others still show as missing.
     await tx.$executeRaw`UPDATE "inventory_count_entries" AS e SET "foundQuantity" = coalesce(e."foundQuantity", b."quantity")
       FROM "bottles" AS b WHERE b."id" = e."itemId" AND e."itemId" IN (${all})`;
-    const sources: Record<string, string> = {};
+    const sources: FieldSources = {};
     for (const member of members) {
       for (const [field, source] of Object.entries(fieldSourcesOf(member.fieldSources))) if (!(field in sources)) sources[field] = source;
     }
@@ -185,8 +193,7 @@ export async function fuseIdenticalGroups(tx: PrismaClientOrTx, productId: strin
         quantity: group.quantity,
         purchasePlace: group.purchasePlace,
         location: group.location,
-        lockedFields: [...new Set(members.flatMap((member) => member.lockedFields))].sort(),
-        fieldSources: Object.keys(sources).length > 0 ? sources : Prisma.DbNull,
+        fieldSources: Object.keys(sources).length > 0 ? (sources as Prisma.InputJsonObject) : Prisma.DbNull,
         updatedBy: userId,
       },
     });

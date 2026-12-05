@@ -286,9 +286,10 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
     // curve, written with its source; a tasting's felt step stays beside it.
     const computedStep = isWineOrSparkling ? computedMaturityStep(p.alertStatus, p.readiness) : null;
     const curveShape = p.curveShape ?? DEFAULT_CURVE_SHAPE;
-    const curveSource = p.lockedFields.includes('curveShape')
-      ? t('maturity.curveSource.manual')
-      : p.curveShape ? t('maturity.curveSource.reference') : t('maturity.curveSource.default');
+    // #1081: a curve filled in from a maturity reference keeps that provenance until touched by hand.
+    const curveSource = !p.curveShape ? t('maturity.curveSource.default')
+      : p.fieldSources?.curveShape === 'maturity_reference' ? t('maturity.curveSource.reference')
+        : t('maturity.curveSource.manual');
     const filledSheet = SHEET_FIELDS.filter((field) => p[field] != null && p[field] !== '');
     // Recette #471: a wine described by nothing shows no empty "Description du vin".
     const hasDescription = Boolean(drinkingWindow || p.grapeVarieties.length > 0 || p.serviceTemp

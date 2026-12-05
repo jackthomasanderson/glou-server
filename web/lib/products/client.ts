@@ -5,6 +5,7 @@ import type { InventoryCategory } from '@shared/inventory';
 import type { Wire } from '@shared/wire';
 import type { TrashDeletion } from '../inventory/client';
 import type { Product, ProductDetailView, ProductItem, ProductListResponse, TrashedProduct } from './types';
+import type { SourceWrite } from '@/lib/enrichment/formSources';
 
 /**
  * #471 (FEAT-92 c2, FEAT-101 c3): POST /api/products/:id/items — "Ajouter des
@@ -80,7 +81,7 @@ export const productsClient = {
    * `expectedUpdatedAt` is the wine's own version as the form read it: a
    * change made meanwhile is refused (409 `CONFLICT`) instead of overwritten.
    */
-  async update(id: string, patch: Partial<ProductDescription>, expectedUpdatedAt?: string): Promise<Product> {
+  async update(id: string, patch: Partial<ProductDescription> & SourceWrite, expectedUpdatedAt?: string): Promise<Product> {
     const { data } = await client.patch<Product>(`/products/${encodeURIComponent(id)}`, expectedUpdatedAt ? { ...patch, expectedUpdatedAt } : patch);
     return data;
   },

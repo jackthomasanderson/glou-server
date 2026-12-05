@@ -12,7 +12,7 @@ const stamp = () => `${Date.now()}-${Math.round(Math.random() * 1e4)}`;
 
 type Unit = { id: string; productId: string; updatedAt: string; deletedAt: string | null; purchasedAt: string | null };
 type Family = {
-  id: string; name: string; region: string | null; color: string | null; updatedAt: string; lockedFields: string[];
+  id: string; name: string; region: string | null; color: string | null; updatedAt: string;
   peakMaturityFrom: number | null; peakMaturityTo: number | null; deletedAt: string | null; lastActivityAt: string | null;
   alertsPaused: boolean;
   collections: { id: string }[]; items: Unit[];
@@ -72,7 +72,9 @@ test.describe('families API (#471)', () => {
     const written = await okData<Family>(await api.patch(`/api/products/${unit.productId}`, {
       data: { region: 'Médoc', expectedUpdatedAt: before.updatedAt },
     }));
-    expect(written).toMatchObject({ region: 'Médoc', lockedFields: ['region'] });
+    expect(written).toMatchObject({ region: 'Médoc' });
+    // #1081 (FEAT-121 AC13): no answer tells of locked fields any more.
+    expect(written).not.toHaveProperty('lockedFields');
 
     // The list, the detail and the flat record of its bottle.
     expect(await listedFamily(api, unit.productId)).toMatchObject({ region: 'Médoc' });
@@ -145,8 +147,8 @@ test.describe('families API (#471)', () => {
   });
 
   // F2 review: the family is locked before its fields are written, whichever
-  // route writes them — no lock lost, no reversed drinking window.
-  test('concurrent edits of one family keep every lock and a drinking window in order', async ({ page }) => {
+  // route writes them — no write lost, no reversed drinking window.
+  test('concurrent edits of one family keep every write and a drinking window in order', async ({ page }) => {
     const api = page.request;
     const unit = await addWine(api, `Concurrent ${stamp()}`);
     families.push(unit.productId);
@@ -159,8 +161,8 @@ test.describe('families API (#471)', () => {
       expect(throughBottle.ok(), await throughBottle.text()).toBe(true);
       expect(throughFamily.ok(), await throughFamily.text()).toBe(true);
     }
-    const locked = await okData<Detail>(await api.get(`/api/products/${unit.productId}`));
-    expect([...locked.lockedFields].sort()).toEqual(['color', 'region']);
+    const written = await okData<Detail>(await api.get(`/api/products/${unit.productId}`));
+    expect(written).toMatchObject({ region: 'Région 4', color: 'white' });
 
     for (let round = 0; round < 5; round++) {
       await okData(await api.patch(`/api/products/${unit.productId}`, { data: { peakMaturityFrom: null, peakMaturityTo: null } }));
