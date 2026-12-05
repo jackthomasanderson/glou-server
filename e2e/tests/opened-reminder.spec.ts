@@ -168,7 +168,7 @@ test.describe('the opened bottle first (#471, L2)', () => {
   test('the consumption plan suggests a wine at its peak through its opened bottle (FEAT-105 c3)', async ({ page }) => {
     const api = page.request;
     const name = `E2E L2 plan ${stamp()}`;
-    const { group, sub } = await wineWithOpened(api, name, 6, 60, { peakMaturityFrom: year - 1, peakMaturityTo: year + 1 });
+    const { group, sub } = await wineWithOpened(api, name, 6, 60, { peakMaturityFrom: year - 1, peakMaturityTo: year + 1, curveShape: 'PLATEAU' });
     families.push(group.productId);
 
     const suggestions = await okData<{ id: string; productId: string; isOpened: boolean; fillLevel: number | null }[]>(

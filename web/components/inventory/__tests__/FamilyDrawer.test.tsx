@@ -192,7 +192,45 @@ describe('FamilyDrawer', () => {
     render(<FamilyDrawer productId="p1" onClose={() => {}} />);
     const entry = within(screen.getByTestId('family-tastings')).getByRole('listitem');
     expect(entry).toHaveTextContent(/Garage · 20\s€ \/ bouteille/);
-    expect(entry).toHaveTextContent('À point');
+    // FEAT-119-AC3: a tasting stored « PERFECT » (once « À point ») reads « À boire », unchanged.
+    expect(entry).toHaveTextContent('À boire · selon votre dégustation');
+  });
+
+  // FEAT-119 (ux-ui.md §10.14): the computed step and the felt one, each with its source.
+  describe('maturity: two scales, each with its source (FEAT-119)', () => {
+    it('FEAT-119-AC4 the computed step is written with « selon vos dates » under the drinking window', () => {
+      detail = detailOf({ peakMaturityFrom: 2020, peakMaturityTo: 2030, alertStatus: 'peak', readiness: 60 });
+      render(<FamilyDrawer productId="p1" onClose={() => {}} />);
+      expect(screen.getByTestId('maturity-step-dates')).toHaveTextContent('À boire · selon vos dates');
+    });
+
+    it('FEAT-119-AC2 inside the window, at its peak from 90 % of the curve', () => {
+      detail = detailOf({ peakMaturityFrom: 2020, peakMaturityTo: 2030, alertStatus: 'peak', readiness: 90, curveShape: 'PLATEAU' });
+      render(<FamilyDrawer productId="p1" onClose={() => {}} />);
+      expect(screen.getByTestId('maturity-step-dates')).toHaveTextContent("À l'apogée · selon vos dates");
+    });
+
+    it('FEAT-119-AC5 past by its dates, ready to drink by its tasting: both are shown, each with its source', () => {
+      detail = detailOf({
+        peakMaturityFrom: 2010, peakMaturityTo: 2015, alertStatus: 'past', readiness: 0,
+        items: [unit({ id: 'b1' })],
+        tastings: [tasting({ itemId: 'b1', readiness: 'PERFECT' })],
+      });
+      render(<FamilyDrawer productId="p1" onClose={() => {}} />);
+      expect(screen.getByTestId('maturity-step-dates')).toHaveTextContent('Passé · selon vos dates');
+      expect(within(screen.getByTestId('family-tastings')).getByTestId('maturity-step-tasting'))
+        .toHaveTextContent('À boire · selon votre dégustation');
+    });
+
+    it('FEAT-119-AC8 a wine without a tasting has no felt step; a spirit carrying a window has no computed one', () => {
+      detail = detailOf({ peakMaturityFrom: 2020, peakMaturityTo: 2030, alertStatus: 'peak', readiness: 60 });
+      const { unmount } = render(<FamilyDrawer productId="p1" onClose={() => {}} />);
+      expect(screen.queryByTestId('maturity-step-tasting')).toBeNull();
+      unmount();
+      detail = detailOf({ category: 'spirit', peakMaturityFrom: 2020, peakMaturityTo: 2030, alertStatus: 'peak', readiness: 100 });
+      render(<FamilyDrawer productId="p1" onClose={() => {}} />);
+      expect(screen.queryByTestId('maturity-step-dates')).toBeNull();
+    });
   });
 
   // #837: a tasting says which bottle it was as it was when tasted, not as it is now.

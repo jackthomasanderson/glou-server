@@ -160,6 +160,21 @@ describe('getAlerts', () => {
     expect(alerts.map((a) => a.id)).toEqual(['past', 'peak', 'approaching']);
   });
 
+  it('FEAT-119-AC6 sorts by tasting urgency: past, at its peak, ready to drink, too young', async () => {
+    // 2030: a plateau wine is at 100 % all through its window; a linear one
+    // opening this year is at 55 %, ready to drink but not at its peak.
+    vi.mocked(prisma.product.findMany).mockResolvedValue([
+      family({ id: 'p-young', items: [{ id: 'young', cellarId: null }], peakMaturityFrom: 2031, peakMaturityTo: 2040 }),
+      family({ id: 'p-ready', items: [{ id: 'ready', cellarId: null }], peakMaturityFrom: 2030, peakMaturityTo: 2040, curveShape: 'LINEAR' }),
+      family({ id: 'p-at-peak', items: [{ id: 'at-peak', cellarId: null }], peakMaturityFrom: 2030, peakMaturityTo: 2040, curveShape: 'PLATEAU' }),
+      family({ id: 'p-past', items: [{ id: 'past', cellarId: null }], peakMaturityFrom: 2010, peakMaturityTo: 2015 }),
+    ] as never);
+
+    const alerts = await getAlerts();
+
+    expect(alerts.map((a) => a.id)).toEqual(['past', 'at-peak', 'ready', 'young']);
+  });
+
   // #593: a whisky first saved as a wine keeps the window it was given then.
   it('drops a spirit or a cigar still carrying a drinking window', async () => {
     vi.mocked(prisma.product.findMany).mockResolvedValue([
@@ -250,7 +265,7 @@ describe('recomputeAlertStatuses', () => {
     expect(result).toEqual({ scanned: 1, updated: 1 });
     expect(writeAlertStatus).toHaveBeenCalledTimes(1);
     expect(send).toHaveBeenCalledTimes(1);
-    expect(send.mock.calls[0]?.[0].subject).toBe('At peak maturity: Chambertin — Domaine X (2020)');
+    expect(send.mock.calls[0]?.[0].subject).toBe('Chambertin — Domaine X (2020) enters its drinking window');
   });
 
   // #644: the message about one wine opens that wine.
@@ -285,7 +300,41 @@ describe('recomputeAlertStatuses', () => {
       expect(send).toHaveBeenCalledTimes(2);
       expect(send).toHaveBeenCalledWith(expect.objectContaining({ userId: 'u1', category: 'peak' }));
       const enCall = send.mock.calls.find((c) => c[0].userId === 'u2')?.[0];
-      expect(enCall.subject).toContain('At peak maturity');
+      expect(enCall.subject).toContain('enters its drinking window');
+    });
+
+    it('FEAT-119-AC2 titles the alert « entre dans sa fenêtre de dégustation », even for a wine already at its peak', async () => {
+      // A plateau wine entering its window this year is at its peak at once.
+      vi.mocked(prisma.product.findMany).mockResolvedValue([
+        scanned({ peakMaturityFrom: 2030, peakMaturityTo: 2034, curveShape: 'PLATEAU' }),
+      ] as never);
+      vi.mocked(prisma.user.findMany).mockResolvedValue([
+        { id: 'u1', language: 'FR', notifLanguage: null },
+        { id: 'u2', language: 'EN', notifLanguage: null },
+      ] as never);
+
+      await recomputeAlertStatuses();
+      await flush();
+
+      const fr = send.mock.calls.find((c) => c[0].userId === 'u1')?.[0];
+      const en = send.mock.calls.find((c) => c[0].userId === 'u2')?.[0];
+      expect(fr.subject).toBe('Chambertin — Domaine X (2020) entre dans sa fenêtre de dégustation');
+      expect(en.subject).toBe('Chambertin — Domaine X (2020) enters its drinking window');
+      for (const message of [fr, en]) expect(`${message.subject} ${message.htmlBody}`).not.toMatch(/apog|peak/i);
+    });
+
+    it('FEAT-119-AC2 sends no second alert when a wine inside its window reaches its peak', async () => {
+      // Stored « in the window » since it opened; a later year moves it from
+      // ready to drink to at its peak along its curve: nothing is sent.
+      vi.mocked(prisma.product.findMany).mockResolvedValue([
+        scanned({ alertStatus: 'peak', peakMaturityFrom: 2026, peakMaturityTo: 2034, curveShape: 'BELL' }),
+      ] as never);
+
+      await recomputeAlertStatuses();
+      await flush();
+
+      expect(writeAlertStatus).not.toHaveBeenCalled();
+      expect(send).not.toHaveBeenCalled();
     });
 
     it('escapes member-entered names in the email body (#488)', async () => {
@@ -375,7 +424,7 @@ describe('recomputeAlertStatuses', () => {
       expect(writeAlertStatus).toHaveBeenCalledTimes(2);
       // A single-wine message about the one in stock, not a two-wine digest.
       expect(send).toHaveBeenCalledTimes(1);
-      expect(send.mock.calls[0]?.[0].subject).toBe('At peak maturity: Wine half — Domaine X (2020)');
+      expect(send.mock.calls[0]?.[0].subject).toBe('Wine half — Domaine X (2020) enters its drinking window');
     });
   });
 });

@@ -90,12 +90,22 @@ describe('InventoryFilterBar — keyboard (#516)', () => {
     expect(spirit).toHaveAttribute('aria-pressed', 'false');
   });
 
+  it('FEAT-119-AC6 the tasting urgency sort says « selon vos dates » as its subtitle', () => {
+    draw();
+    expect(screen.getByRole('radio', { name: /inventory\.filters\.sortOptions\.urgency/ }))
+      .toHaveTextContent('inventory.filters.sortOptionsHint.urgency');
+  });
+
   it('keeps one choice checked in the sort list', () => {
     const { seen } = draw();
-    fireEvent.click(screen.getByRole('radio', { name: 'inventory.filters.sortOptions.urgency' }));
+    // FEAT-119: the tasting urgency carries its subtitle (« Selon vos dates »).
+    const nameOf = (sort: string) => sort === 'urgency'
+      ? /^inventory\.filters\.sortOptions\.urgency\sinventory\.filters\.sortOptionsHint\.urgency$/
+      : `inventory.filters.sortOptions.${sort}`;
+    fireEvent.click(screen.getByRole('radio', { name: nameOf('urgency') }));
     expect(seen().sortBy).toBe('urgency');
     for (const sort of ['default', 'value', 'urgency', 'name']) {
-      expect(screen.getByRole('radio', { name: `inventory.filters.sortOptions.${sort}` }))
+      expect(screen.getByRole('radio', { name: nameOf(sort) }))
         .toHaveAttribute('aria-checked', String(sort === 'urgency'));
     }
   });

@@ -11,6 +11,7 @@ import { keepNumbersWhole, type StockLine } from '@/lib/products/stock';
 import { CATEGORY_CHIP_COLOR } from '@/lib/analytics/categoryColors';
 import { TapTooltip } from '@/components/ui/TapTooltip';
 import { DrinkingWindowBadge } from './DrinkingWindowBadge';
+import { hasDrinkingWindow } from '@shared/inventory';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 
 
@@ -48,8 +49,11 @@ export function InventoryListRow({
 }: InventoryListRowProps) {
   const isTemp = item.id.startsWith('temp-');
 
-  const peakLabel =
-    item.peakMaturityFrom && item.peakMaturityTo
+  // #593, FEAT-119 AC8: a spirit or a cigar shows no drinking window, hence no step.
+  const withWindow = hasDrinkingWindow(item.category);
+  const peakLabel = !withWindow
+    ? null
+    : item.peakMaturityFrom && item.peakMaturityTo
       ? `${item.peakMaturityFrom}–${item.peakMaturityTo}`
       : item.peakMaturityFrom
         ? `${item.peakMaturityFrom}+`
@@ -142,7 +146,7 @@ export function InventoryListRow({
             <Chip size="sm" color="warning" variant="flat">
               {t(stock.kind === 'cigar' ? 'familyList.openedChipCigar' : 'familyList.openedChip')}
             </Chip>
-          ) : (
+          ) : withWindow && (
             <div className="flex items-center">
               <DrinkingWindowBadge
                 alertStatus={item.alertStatus}

@@ -1,7 +1,7 @@
 'use client';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Chip, Drawer, DrawerContent, Spinner, Tooltip } from '@heroui/react';
+import { Button, Drawer, DrawerContent, Spinner, Tooltip } from '@heroui/react';
 import { ACCESSIBLE_POPOVER } from '@/components/ui/accessiblePopover';
 import {
   X, Pencil, Flame, Thermometer, Droplets, Wine, BookMarked, Leaf, QrCode,
@@ -48,6 +48,8 @@ import { ReviewLineActions } from './ReviewLineActions';
 import { historyNounOf } from '@/lib/products/stockActions';
 import { OfflineBlockedButton, useOfflineBlocked } from '@/components/offline/OfflineBlockedButton';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { computedMaturityStep, TASTING_MATURITY_STEP } from '@shared/maturity';
+import { MaturityStepChip } from './MaturityStep';
 
 
 function InfoCard({ icon, label, value, valueClassName }: {
@@ -84,8 +86,6 @@ const SHEET_FIELDS = [
 const LISTED_VALUES: Partial<Record<(typeof SHEET_FIELDS)[number], string>> = {
   color: 'inventory.color', sparklingType: 'inventory.sparklingTypes', sugarLevel: 'inventory.sugarLevels',
 };
-
-const READINESS_COLOR = { TOO_YOUNG: 'default', PERFECT: 'success', PEAK: 'warning', PAST: 'danger' } as const;
 
 /** Average of the rated tastings, null when none is rated. */
 function averageRating(tastings: ProductDetailView['tastings']): number | null {
@@ -282,6 +282,9 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
     const drinkingWindow = p.peakMaturityFrom && p.peakMaturityTo
       ? `${p.peakMaturityFrom} – ${p.peakMaturityTo}`
       : p.peakMaturityFrom ? `≥ ${p.peakMaturityFrom}` : p.peakMaturityTo ? `≤ ${p.peakMaturityTo}` : null;
+    // FEAT-119 (ux-ui.md §10.14): the computed step, from the dates then the
+    // curve, written with its source; a tasting's felt step stays beside it.
+    const computedStep = isWineOrSparkling ? computedMaturityStep(p.alertStatus, p.readiness) : null;
     const curveShape = p.curveShape ?? DEFAULT_CURVE_SHAPE;
     const curveSource = p.lockedFields.includes('curveShape')
       ? t('maturity.curveSource.manual')
@@ -331,8 +334,13 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
               <InfoCard
                 icon={<Flame />}
                 label={isCigar ? t('inventory.detail.agingEstimate') : t('inventory.fields.peakMaturity')}
-                value={drinkingWindow}
-                valueClassName="text-warning-700 dark:text-warning"
+                value={computedStep ? (
+                  <span className="flex flex-col items-start gap-1">
+                    <span className="text-warning-700 dark:text-warning">{drinkingWindow}</span>
+                    <MaturityStepChip step={computedStep} source="dates" t={t} />
+                  </span>
+                ) : drinkingWindow}
+                valueClassName={computedStep ? undefined : 'text-warning-700 dark:text-warning'}
               />
             )}
             {isWineOrSparkling && drinkingWindow && (
@@ -462,9 +470,7 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
                       )}
                     </div>
                     {tasting.readiness && (
-                      <Chip size="sm" variant="flat" color={READINESS_COLOR[tasting.readiness]} className="mt-1">
-                        {t(`tastings.readiness.${tasting.readiness}`)}
-                      </Chip>
+                      <MaturityStepChip step={TASTING_MATURITY_STEP[tasting.readiness]} source="tasting" t={t} className="mt-1" />
                     )}
                     {tasting.notes && <p className="text-sm mt-1 line-clamp-3">{tasting.notes}</p>}
                   </li>

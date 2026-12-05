@@ -13,6 +13,9 @@ One plain-text line per note, no Markdown. Releasing moves the upcoming notes un
 - Tastings: select several tastings in the journal, across its pages and searches, and delete them at once after one confirmation. The stock does not change.
 - The add form remembers the last cellar chosen on this device, one for bottles and one for cigars, and offers it for the next add; the cellar of the page you add from still comes first.
 
+### Improved
+- Maturity: the same four words everywhere, "Too young", "Ready to drink", "At its peak" and "Past its best", based on your dates on the cards and based on your tasting in the journal ("At its best" becomes "Ready to drink"); a wine is "At its peak" from 90% of its curve, and the consumption plan and the tasting urgency counter now only keep the wines at their peak or past their best, so their figures may drop.
+
 ### Fixed
 - Bottles, Cigars and Collections: removing the last items of the last page now shows the new last page instead of a blank one.
 

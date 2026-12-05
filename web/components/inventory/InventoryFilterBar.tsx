@@ -290,7 +290,13 @@ export function InventoryFilterBar({
         <div role="radiogroup" className="flex flex-col gap-0.5">
           {(['default', 'value', 'urgency', 'name'] as const).map((s) => (
             <FilterOption key={s} selected={sortBy === s} onPress={() => setSortBy(s)}>
-              {t(`inventory.filters.sortOptions.${s}`)}
+              {s === 'urgency' ? (
+                // FEAT-119: the tasting urgency follows the computed step, said as a subtitle.
+                <span className="flex flex-col items-start">
+                  <span>{t('inventory.filters.sortOptions.urgency')}</span>{' '}
+                  <span className="font-normal text-foreground-500">{t('inventory.filters.sortOptionsHint.urgency')}</span>
+                </span>
+              ) : t(`inventory.filters.sortOptions.${s}`)}
             </FilterOption>
           ))}
         </div>

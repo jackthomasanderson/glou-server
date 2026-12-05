@@ -11,16 +11,11 @@ import { useAlerts, useToggleAlertPause } from '@/hooks/useAlerts';
 import { useSidebarCounts } from '@/hooks/useSidebarCounts';
 import { AlertBottle } from '@/lib/alerts/client';
 import { todayLocalIso } from '@/lib/format';
-import { alertUrgency } from '@/lib/inventory/types';
+import { computedMaturityStep, maturityUrgency } from '@shared/maturity';
+import { MATURITY_STEP_STYLE, maturityStepLabel } from '@/components/inventory/MaturityStep';
 import { leaveThen } from '@/lib/leaveGuard';
 import { ACCESSIBLE_POPOVER } from '@/components/ui/accessiblePopover';
 import { PHONE_ICON_BUTTON } from '@/components/ui/touchTarget';
-
-const STATUS_COLOR: Record<string, 'danger' | 'success' | 'primary' | 'default'> = {
-  past: 'danger',
-  peak: 'success',
-  approaching: 'primary',
-};
 
 // #506: only what calls for action now is counted in the badge. A bottle
 // "approaching" its window (possibly 15 years ahead) is listed, not counted.
@@ -55,7 +50,7 @@ export function NotificationBell() {
 
   const alertItems: AlertBottle[] = useMemo(() => {
     if (!apogeeAlerts || !hasMounted) return [];
-    return [...apogeeAlerts].sort((a, b) => alertUrgency(a.alertStatus) - alertUrgency(b.alertStatus));
+    return [...apogeeAlerts].sort((a, b) => maturityUrgency(a.alertStatus, a.readiness) - maturityUrgency(b.alertStatus, b.readiness));
   }, [apogeeAlerts, hasMounted]);
 
   const actionableAlerts = alertItems.filter((a) => ACTIONABLE.has(a.alertStatus ?? ''));
@@ -103,16 +98,29 @@ export function NotificationBell() {
             <>
               <p className="px-4 pb-1 text-xs font-semibold text-foreground-500">{t('alerts.title')}</p>
               <ul className="flex flex-col">
-                {alertItems.slice(0, 5).map((alert) => (
+                {alertItems.slice(0, 5).map((alert) => {
+                  // FEAT-119: the same four words as the cards (ux-ui.md §10.14).
+                  const step = computedMaturityStep(alert.alertStatus, alert.readiness);
+                  const StepIcon = step ? MATURITY_STEP_STYLE[step].Icon : null;
+                  return (
                   <li key={`apogee-${alert.id}`} className="flex items-center gap-1 px-2">
                     <button
                       type="button"
                       onClick={() => go(itemHref(alert.id, alert.category))}
                       className="flex-1 min-w-0 flex items-start gap-2 text-left rounded-lg px-2 py-2 hover:bg-default-100 focus-visible:outline-2 focus-visible:outline-primary"
                     >
-                      <Chip size="sm" color={STATUS_COLOR[alert.alertStatus ?? 'default'] ?? 'default'} variant="flat" className="shrink-0">
-                        {t(`inventory.alertStatus.${alert.alertStatus ?? 'none'}`)}
-                      </Chip>
+                      {step && (
+                        <Chip
+                          size="sm"
+                          color={MATURITY_STEP_STYLE[step].color}
+                          variant={MATURITY_STEP_STYLE[step].variant}
+                          startContent={StepIcon && <StepIcon size={12} aria-hidden="true" />}
+                          className="shrink-0"
+                          data-step={step}
+                        >
+                          {maturityStepLabel(step, t)}
+                        </Chip>
+                      )}
                       <span className="min-w-0">
                         <span className="block text-sm font-semibold truncate">{alert.name}</span>
                         <span className="block text-xs text-foreground-500 truncate">
@@ -130,7 +138,8 @@ export function NotificationBell() {
                       <Bell size={14} />
                     </Button>
                   </li>
-                ))}
+                  );
+                })}
                 {reminderItems.slice(0, 5).map((item) => (
                   <li key={`reminder-${item.id}`} className="flex items-center gap-1 px-2">
                     <button

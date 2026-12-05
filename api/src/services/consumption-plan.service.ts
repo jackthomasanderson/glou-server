@@ -6,6 +6,7 @@ import { SetGoalInput } from '../schemas/consumption-plan.schema';
 import { FINISHED_ITEM_STATE, IN_STOCK_ITEM_FILTER, consumedUnits } from '../lib/finished-item';
 import { writeProductFields } from '../lib/product-fields';
 import { preselectGroup } from '../../../shared/stock-choice';
+import { computedMaturityStep, isUrgentMaturityStep, maturityUrgency } from '../../../shared/maturity';
 
 /**
  * FEAT-08: Plan de Consommation Intelligent & Rotation de Stock.
@@ -73,17 +74,12 @@ const SUGGESTION_SELECT = {
 
 type SourceItem = Prisma.InventoryItemGetPayload<{ select: typeof SUGGESTION_SELECT }>;
 
-// Lower weight = surfaced first. 'past'/'peak'/'approaching' follow the
-// shared ALERT_URGENCY_ORDER (shared/inventory.ts, #644); 'opened' bottles are prioritized above
-// 'approaching' (finish what's started) but below anything already at/past
-// its peak; 'rotation' fillers come last (see getSuggestions step 3).
-const REASON_WEIGHT: Record<string, number> = {
-  past: 0,
-  peak: 1,
-  opened: 3,
-  approaching: 4,
-  rotation: 5,
-};
+// Lower weight = surfaced first. The drinking-window suggestions (past, then
+// at its peak) take their rank from the shared tasting urgency
+// (shared/maturity.ts, FEAT-119); 'opened' bottles come after them, below
+// anything already at or past its peak; 'rotation' fillers come last (see
+// getSuggestions step 3).
+const OPENED_WEIGHT = 3;
 
 function isPostponed(item: SourceItem, now: Date): boolean {
   const until = item.product.consumptionPostponedUntil;
@@ -171,11 +167,15 @@ async function onPreselectedLines(suggestions: ConsumptionSuggestion[]): Promise
 export async function getSuggestions(limit = DEFAULT_SUGGESTIONS_LIMIT): Promise<ConsumptionSuggestion[]> {
   const now = new Date();
 
-  // 1) Peak-window candidates, one per family, each with a unit in stock.
+  // 1) Drinking-window candidates, one per family, each with a unit in stock.
+  // FEAT-119 (owner decision of 2026-12-04): only a wine at its peak or past
+  // it — a wine merely ready to drink, or too young, is not suggested for its
+  // window (it may still be, below, for an opened bottle or as a filler).
   // alert.service.ts's select doesn't carry consumptionPostponedUntil/isOpened/
   // fillLevel, so we fetch those extra fields in a follow-up query rather than
   // touching the existing, tested getAlerts() implementation.
-  const alerts = await getAlerts();
+  const alerts = (await getAlerts()).filter((alert) =>
+    isUrgentMaturityStep(computedMaturityStep(alert.alertStatus, alert.readiness)));
   const alertIds = alerts.map((a) => a.id);
 
   // Excluding by family is done in memory rather than with a `notIn` clause:
@@ -213,10 +213,8 @@ export async function getSuggestions(limit = DEFAULT_SUGGESTIONS_LIMIT): Promise
   const alertExtraMap = new Map(alertExtra.map((item) => [item.id, item]));
 
   // FEAT-86: `readiness` (0-100, or -1 when the curve model has nothing to
-  // say) is a secondary sort key WITHIN each coarse urgency bucket — a
-  // twin-peak wine sitting in its mid-window trough is not surfaced ahead of
-  // one that is genuinely at its best, without ever letting a merely-riper
-  // 'approaching' bottle jump the 'past'/'peak' queue.
+  // say) is a secondary sort key WITHIN each urgency bucket, so the ripest of
+  // the wines at their peak comes first.
   const weighted: Array<{ suggestion: ConsumptionSuggestion; weight: number; readiness: number }> = [];
 
   for (const alert of alerts) {
@@ -225,7 +223,7 @@ export async function getSuggestions(limit = DEFAULT_SUGGESTIONS_LIMIT): Promise
     weighted.push({
       // At its peak and already opened: the opened bottle, to finish first.
       suggestion: toSuggestion(firstOpened.get(extra.productId) ?? extra, 'peak_window'),
-      weight: REASON_WEIGHT[alert.alertStatus] ?? REASON_WEIGHT.approaching,
+      weight: maturityUrgency(alert.alertStatus, alert.readiness),
       readiness: alert.readiness ?? -1,
     });
   }
@@ -234,7 +232,7 @@ export async function getSuggestions(limit = DEFAULT_SUGGESTIONS_LIMIT): Promise
     if (isPostponed(opened, now)) continue;
     weighted.push({
       suggestion: toSuggestion(opened, 'opened'),
-      weight: REASON_WEIGHT.opened,
+      weight: OPENED_WEIGHT,
       readiness:
         computeReadiness(
           opened.product.curveShape as CurveShape | null,

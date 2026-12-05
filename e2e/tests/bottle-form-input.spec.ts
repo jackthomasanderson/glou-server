@@ -31,7 +31,7 @@ test('the bottle form keeps what is typed and refuses a reversed peak window', a
     await peakFrom.pressSequentially('2035');
     await peakTo.pressSequentially('2028');
     await peakTo.blur();
-    const peakError = dialog.getByText("La fin de l'apogée ne peut pas précéder son début");
+    const peakError = dialog.getByText('La fin de la fenêtre de dégustation ne peut pas précéder son début');
     await expect(peakError).toBeVisible();
 
     await dialog.getByRole('button', { name: 'Afficher les compléments' }).click();
