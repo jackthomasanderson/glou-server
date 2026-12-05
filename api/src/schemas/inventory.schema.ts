@@ -3,7 +3,7 @@ import { CURVE_SHAPES } from '../lib/maturity-curve';
 import { categorySchema } from '../lib/category';
 import { manufactureYearSchema, vintageSchema } from '../lib/years';
 import { ALERT_STATUSES, SPARKLING_TYPES, SUGAR_LEVELS, WINE_COLORS } from '../../../shared/inventory';
-import { MAX_COPIES, NAME_MAX_LENGTH } from '../../../shared/product';
+import { MAX_BULK_ITEMS, MAX_COPIES, NAME_MAX_LENGTH } from '../../../shared/product';
 import { AROMATIC_PROFILE_MAX_LENGTH } from '../../../shared/enrichment';
 import { unitPrice } from './stock.schema';
 import { slotCellSchema } from './cellar.schema';
@@ -367,7 +367,7 @@ export const bulkPatchSchema = inventoryPatchSchema.superRefine((patch, ctx) => 
 });
 
 export const bulkUpdateSchema = z.object({
-  ids: z.array(z.string().guid()).min(1).max(500),
+  ids: z.array(z.string().guid()).min(1).max(MAX_BULK_ITEMS),
   patch: bulkPatchSchema,
 });
 

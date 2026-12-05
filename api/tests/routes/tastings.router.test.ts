@@ -10,7 +10,7 @@ vi.mock('../../src/lib/prisma', () => ({
   prisma: { user: { findUnique: vi.fn() }, session: { findUnique: vi.fn(), update: vi.fn() } },
 }));
 vi.mock('../../src/services/tastings.service', () => ({
-  tastingsService: { bulkDelete: vi.fn(), delete: vi.fn(), create: vi.fn(), update: vi.fn() },
+  tastingsService: { bulkDelete: vi.fn(), delete: vi.fn(), create: vi.fn(), update: vi.fn(), matchingIds: vi.fn() },
 }));
 vi.mock('../../src/services/audit.service', () => ({ auditLog: vi.fn() }));
 
@@ -79,7 +79,7 @@ describe('POST /api/tastings/bulk-delete (FEAT-113)', () => {
     expect(res.body).toEqual({ data: { deleted: 2, notFound: 1 } });
   });
 
-  it(`FEAT-113: takes up to ${MAX_BULK_TASTINGS} tastings at once`, async () => {
+  it(`FEAT-113, FEAT-117-AC3: takes up to ${MAX_BULK_TASTINGS} tastings per request (the journal sends more in batches)`, async () => {
     vi.mocked(tastingsService.bulkDelete).mockResolvedValue({ deleted: MAX_BULK_TASTINGS, notFound: 0, deletedIds: [] });
 
     const res = await request(appWith(true)).post('/api/tastings/bulk-delete').send({ ids: ids(MAX_BULK_TASTINGS) });
@@ -227,5 +227,34 @@ describe('FEAT-120: tasting deletions in the audit log', () => {
     expect(res.status).toBe(401);
     expect(tastingsService.delete).not.toHaveBeenCalled();
     expect(auditLog).not.toHaveBeenCalled();
+  });
+});
+
+describe('GET /api/tastings/ids (FEAT-117)', () => {
+  it('FEAT-117-AC3: gives the ids of every tasting matching the search, with its filters', async () => {
+    const matching = ids(73);
+    vi.mocked(tastingsService.matchingIds).mockResolvedValue({ ids: matching });
+
+    const res = await request(appWith(true)).get('/api/tastings/ids').query({ search: 'Talbot' });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ data: { ids: matching } });
+    expect(tastingsService.matchingIds).toHaveBeenCalledWith(undefined, 'Talbot', undefined);
+  });
+
+  it('FEAT-117-AC3: has no cap: 1 200 matching tastings are all given', async () => {
+    vi.mocked(tastingsService.matchingIds).mockResolvedValue({ ids: ids(1200) });
+
+    const res = await request(appWith(true)).get('/api/tastings/ids');
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.ids).toHaveLength(1200);
+  });
+
+  it('FEAT-117: refuses a guest (a share token is no session) with 401', async () => {
+    const res = await request(appWith(false)).get('/api/tastings/ids').set('Authorization', `Bearer ${'a'.repeat(43)}`);
+
+    expect(res.status).toBe(401);
+    expect(tastingsService.matchingIds).not.toHaveBeenCalled();
   });
 });
