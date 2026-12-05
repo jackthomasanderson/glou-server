@@ -1,11 +1,11 @@
 import { Router } from 'express';
 import { authMiddleware } from '../middleware/auth.middleware';
 import fs from 'fs';
-import path from 'path';
 import multer from 'multer';
-import { assertUrlAllowed, resolveSafeUrl } from '../lib/ssrf';
 import { AppError } from '../lib/errors';
-import { ALLOWED_IMAGE_TYPES, inspectImage } from '../lib/upload';
+import { ALLOWED_IMAGE_TYPES } from '../lib/upload';
+import { BROWSER_ACCEPT_LANGUAGE, BROWSER_USER_AGENT } from '../lib/remote-fetch';
+import { RemoteImageError, saveRemoteImage, type RemoteImageFailure } from '../lib/remote-image';
 import { PRODUCTS_UPLOAD_DIR, verifyStoredImage } from '../middleware/upload.middleware';
 import { isCommercial, PRODUCER_EXTRA_TERMS } from '../lib/suggest-filter';
 
@@ -160,8 +160,10 @@ const productImageUpload = multer({
   },
 });
 
-/** #862: answers that are surely a page, not an image. */
-const NOT_AN_IMAGE_TYPES = new Set(['text/html', 'application/xhtml+xml', 'application/json']);
+/** #862, #886: the status of each reason a photo is not downloaded. */
+const REMOTE_IMAGE_STATUS: Record<RemoteImageFailure, number> = {
+  INVALID_URL: 400, FETCH_FAILED: 502, INVALID_IMAGE_TYPE: 422, IMAGE_TOO_LARGE: 413, IMAGE_DAMAGED: 422,
+};
 
 // GET /api/search/images?q=...&category=...
 // ISSUE_228: scrapes DuckDuckGo's image search HTML/JSON endpoints — there is
@@ -189,8 +191,8 @@ router.get('/images', authMiddleware, async (req, res) => {
       {
         signal: AbortSignal.timeout(5000),
         headers: {
-          'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-          'Accept-Language': 'fr-FR,fr;q=0.9,en;q=0.8',
+          'User-Agent': BROWSER_USER_AGENT,
+          'Accept-Language': BROWSER_ACCEPT_LANGUAGE,
         },
       }
     );
@@ -219,9 +221,9 @@ router.get('/images', authMiddleware, async (req, res) => {
     const imgRes = await fetch(imgUrl.toString(), {
       signal: AbortSignal.timeout(5000),
       headers: {
-        'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        'User-Agent': BROWSER_USER_AGENT,
         'Referer': 'https://duckduckgo.com/',
-        'Accept-Language': 'fr-FR,fr;q=0.9,en;q=0.8',
+        'Accept-Language': BROWSER_ACCEPT_LANGUAGE,
       },
     });
     if (!imgRes.ok) {
@@ -246,78 +248,15 @@ router.get('/images', authMiddleware, async (req, res) => {
 });
 
 // POST /api/search/images/save — download an image URL and store it locally
+// (the checks live in saveRemoteImage, shared with FEAT-121's photo).
 router.post('/images/save', authMiddleware, async (req, res) => {
   const url = String(req.body?.url ?? '').trim();
-
-  if (!url.startsWith('https://')) {
-    return res.status(400).json({ error: 'INVALID_URL' });
-  }
-
   try {
-    // Fast reject before any network call; resolveSafeUrl re-checks this plus
-    // every redirect hop (DNS-resolved, against all IANA special-use ranges),
-    // so an authenticated member cannot use this endpoint as an SSRF pivot
-    // into the Docker network (e.g. a remote host 3xx-redirecting to
-    // http://ollama:11434/...).
-    await assertUrlAllowed(url);
-
-    const response = await resolveSafeUrl(url, {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-      'Accept': 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
-      'Accept-Language': 'fr-FR,fr;q=0.9,en;q=0.8',
-    });
-
-    if (!response.ok) return res.status(502).json({ error: 'FETCH_FAILED' });
-
-    // #862: a page (hotlink protection, an error) is refused before it is
-    // read; any other answer, even mislabelled, is judged on its bytes below.
-    const rawType = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() ?? '';
-    if (NOT_AN_IMAGE_TYPES.has(rawType)) return res.status(422).json({ error: 'INVALID_IMAGE_TYPE' });
-
-    const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-    const declaredLength = Number(response.headers.get('content-length'));
-    if (Number.isFinite(declaredLength) && declaredLength > MAX_IMAGE_BYTES) {
-      return res.status(413).json({ error: 'IMAGE_TOO_LARGE' });
-    }
-
-    if (!response.body) return res.status(502).json({ error: 'FETCH_FAILED' });
-
-    const chunks: Buffer[] = [];
-    let total = 0;
-    const reader = response.body.getReader();
-    try {
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        total += value.byteLength;
-        if (total > MAX_IMAGE_BYTES) {
-          await reader.cancel();
-          return res.status(413).json({ error: 'IMAGE_TOO_LARGE' });
-        }
-        chunks.push(Buffer.from(value));
-      }
-    } finally {
-      reader.releaseLock?.();
-    }
-
-    // #862, #886: only a file whose bytes are those of an image, readable to
-    // its end, is stored, under the extension of what it really is: a broken
-    // photo (a page, a download cut short) is never attached.
-    const bytes = Buffer.concat(chunks);
-    const inspection = await inspectImage(bytes);
-    if (!inspection.ok) {
-      return res.status(422).json({ error: inspection.reason === 'DAMAGED' ? 'IMAGE_DAMAGED' : 'INVALID_IMAGE_TYPE' });
-    }
-
-    const filename = `${crypto.randomUUID()}.${inspection.ext}`;
-    fs.writeFileSync(path.join(PRODUCTS_UPLOAD_DIR, filename), bytes);
-
-    res.json({ data: { path: `/uploads/products/${filename}` } });
+    res.json({ data: { path: await saveRemoteImage(url) } });
   } catch (error) {
-    // Covers both an SSRF rejection and an unreachable host — the distinction is
-    // deliberately not exposed to the caller, only logged.
-    console.warn('[search] image download failed:', error);
-    res.status(502).json({ error: 'FETCH_FAILED' });
+    if (!(error instanceof RemoteImageError)) throw error;
+    if (error.code === 'FETCH_FAILED') console.warn('[search] image download failed:', error.cause ?? error);
+    res.status(REMOTE_IMAGE_STATUS[error.code]).json({ error: error.code });
   }
 });
 
