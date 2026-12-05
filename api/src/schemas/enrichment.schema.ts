@@ -30,8 +30,24 @@ export const vivinoLookupSchema = z.strictObject({
   color: z.enum(WINE_COLORS).nullable().optional(),
 });
 
-/** POST /api/enrichment/link/lookup: the address of the page. */
-export const linkLookupSchema = z.strictObject({ url: httpsUrlSchema });
+/**
+ * POST /api/enrichment/link/lookup: the address of the page, `http` or
+ * `https` only; an `http` page is read over `https` (the only scheme the
+ * server reads, `assertUrlAllowed`).
+ */
+export const linkLookupSchema = z.strictObject({
+  url: z.string().trim().min(1).max(ENRICHMENT_URL_MAX_LENGTH).transform((value, ctx) => {
+    try {
+      const url = new URL(value);
+      if (url.protocol === 'http:') url.protocol = 'https:';
+      if (url.protocol === 'https:') return url.toString();
+    } catch {
+      // Reported below.
+    }
+    ctx.addIssue({ code: 'custom', message: 'An http:// or https:// address is expected' });
+    return z.NEVER;
+  }),
+});
 
 /** POST /api/enrichment/photo and GET /api/enrichment/photo-preview: the photo of a proposal. */
 export const enrichmentPhotoSchema = z.strictObject({

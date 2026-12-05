@@ -1,0 +1,314 @@
+import {
+  ENRICHMENT_ERROR_CODES, VIVINO_FLAVOR_GROUPS, VIVINO_FLAVOR_GROUPS_MAX, VIVINO_TASTE_AXES, enrichmentSiteName,
+  type EnrichmentFields, type VivinoFlavorGroup, type VivinoLookupQuery, type VivinoRatingReading, type VivinoTaste,
+} from '../../../../shared/enrichment';
+import type { WineColor } from '../../../../shared/inventory';
+import { assignedObject, decodeEntities, isOfType, isRecord, jsonLdNodes } from './html';
+import { alcohol, colorOfWord, drinkingWindow, folded, grapes, httpsUrl, numberOf, place, price } from './fields';
+import { EnrichmentError, normalizeKeyPart, type EnrichmentSource, type PageReader, type SourceProposal } from './source';
+
+// FEAT-121 (#999): Vivino has no public API; its public pages are read. A
+// lookup searches (3 search pages at most), then opens the closest wines'
+// pages (3 at most) and proposes the first one that is really this wine:
+// same producer, same colour. Glou prefers proposing nothing to guessing.
+// Vivino's pages can change without notice: a page that cannot be read is
+// `ENRICHMENT_SOURCE_CHANGED`, never a wrong proposal.
+
+const VIVINO_ORIGIN = 'https://www.vivino.com';
+export const VIVINO_SEARCHES_MAX = 3;
+export const VIVINO_PAGES_MAX = 3;
+
+/** The JSON a wine's page assigns to its state, with the vintage shown. */
+const VINTAGE_STATE_MARKER = 'vintagePageInformation';
+
+/** Vivino's wine types: the colour of a still wine, or a sparkling wine. */
+const STILL_COLOR_BY_TYPE: Record<number, Exclude<WineColor, 'orange'>> = { 1: 'red', 2: 'white', 4: 'rosé' };
+const SPARKLING_TYPE = 3;
+
+/** The word added to a search to find the wine in its colour. */
+const COLOR_SEARCH_WORD: Record<WineColor, string> = { red: 'rouge', white: 'blanc', rosé: 'rosé', orange: 'orange' };
+
+/** Words that tell nothing apart (articles). */
+const STOP_WORDS = new Set([
+  'de', 'du', 'des', 'la', 'le', 'les', 'l', 'd', 'et', 'en', 'au', 'aux', 'the', 'of', 'and', 'y', 'di', 'del', 'della', 'da',
+]);
+
+/** Words of many wines' names: they neither identify a wine nor set two apart. */
+const GENERIC_WORDS = new Set([
+  'chateau', 'domaine', 'domaines', 'maison', 'cave', 'caves', 'cellier', 'estate', 'estates', 'winery', 'wines',
+  'wine', 'vin', 'vins', 'vineyards', 'vignobles', 'cuvee', 'grand', 'premier', 'cru', 'crus', 'classe', 'gran',
+  'reserve', 'reserva', 'riserva', 'brut', 'extra', 'sec', 'demi', 'doux', 'nature', 'aoc', 'aop', 'doc', 'docg',
+  'igp', 'superieur', 'superiore', 'vintage', 'nv', 'millesime',
+]);
+
+/** The words of a name as compared: folded, articles left out. */
+export function nameWords(value: string): string[] {
+  return folded(value).split(/[^a-z0-9]+/).filter((word) => word && !STOP_WORDS.has(word));
+}
+
+const isYear = (word: string) => /^\d{4}$/.test(word);
+const distinctive = (words: string[]) => words.filter((word) => !GENERIC_WORDS.has(word) && !isYear(word) && !colorOfWord(word));
+
+/** The share of `words` found in `among` (all of them when there are none to find). */
+function coverage(words: string[], among: ReadonlySet<string>): number {
+  return words.length === 0 ? 1 : words.filter((word) => among.has(word)).length / words.length;
+}
+
+/** A wine of a search page: its page address parts and the words of its address. */
+interface Candidate {
+  id: string;
+  year?: number;
+  words: Set<string>;
+}
+
+/** The wines a search page links to, in the page's order, each once. */
+export function searchCandidates(html: string): Candidate[] {
+  const found = new Map<string, Candidate>();
+  for (const [, href] of html.matchAll(/href\s*=\s*["']([^"']*\/w\/\d+[^"']*)["']/gi)) {
+    let url: URL;
+    try {
+      url = new URL(decodeEntities(href), VIVINO_ORIGIN);
+    } catch {
+      continue;
+    }
+    if (!/(^|\.)vivino\.com$/.test(url.hostname)) continue;
+    const parts = url.pathname.split('/').filter(Boolean);
+    const at = parts.lastIndexOf('w');
+    const id = parts[at + 1];
+    if (at < 1 || !id || !/^\d{1,12}$/.test(id)) continue;
+    const year = url.searchParams.get('year');
+    const candidate: Candidate = {
+      id,
+      year: year && /^\d{4}$/.test(year) ? Number(year) : undefined,
+      words: new Set(nameWords(parts[at - 1].replace(/-/g, ' '))),
+    };
+    if (!found.has(id)) found.set(id, candidate);
+  }
+  return [...found.values()];
+}
+
+/** The colour the member typed, as compared with Vivino's (an orange wine is looked for among the whites). */
+function wantedColor(query: VivinoLookupQuery): Exclude<WineColor, 'orange'> | undefined {
+  if (query.category !== 'wine' || !query.color) return undefined;
+  return query.color === 'orange' ? 'white' : query.color;
+}
+
+/** How close a search result is to the wine typed, and whether it is close enough to open its page. */
+export function rankCandidate(
+  candidate: Candidate, query: VivinoLookupQuery,
+): { close: boolean; score: number; otherColor: boolean } {
+  const producerAll = nameWords(query.producer);
+  const producer = distinctive(producerAll).length > 0 ? distinctive(producerAll) : producerAll;
+  const nameAll = nameWords(query.name ?? '');
+  const name = distinctive(nameAll).filter((word) => !producer.includes(word));
+  const producerShare = coverage(producer, candidate.words);
+  const nameShare = coverage(name, candidate.words);
+  const known = new Set([...producerAll, ...nameAll]);
+  const extra = [...candidate.words].filter((word) => !known.has(word) && distinctive([word]).length > 0).length;
+  const colors = new Set([...candidate.words].map(colorOfWord).filter(Boolean));
+  const wanted = wantedColor(query);
+  // Only a colour that contradicts counts: a word such as « rouge » is also part of names (« Pavillon Rouge »).
+  const otherColor = Boolean(wanted && colors.size === 1 && !colors.has(wanted));
+  const yearScore = query.vintage && candidate.year === query.vintage ? 0.5 : 0;
+  return {
+    close: producerShare >= 0.5 && nameShare >= 0.5,
+    otherColor,
+    score: 3 * producerShare + 2 * nameShare - 0.25 * extra - (otherColor ? 1 : 0) + yearScore,
+  };
+}
+
+/** The searches tried in turn: the wine with its vintage, without it, then with its colour. */
+export function searchQueries(query: VivinoLookupQuery): string[] {
+  const join = (...parts: Array<string | number | null | undefined>) =>
+    parts.filter((part) => part !== undefined && part !== null && String(part).trim() !== '').join(' ').replace(/\s+/g, ' ').trim();
+  const color = query.category === 'wine' && query.color ? COLOR_SEARCH_WORD[query.color] : undefined;
+  const queries = [
+    join(query.producer, query.name, query.vintage),
+    join(query.producer, query.name),
+    color ? join(query.producer, query.name, color) : '',
+  ];
+  return [...new Set(queries.filter(Boolean))].slice(0, VIVINO_SEARCHES_MAX);
+}
+
+type Verdict = 'match' | 'otherColor' | 'otherWine';
+
+/** Whether a wine's page is the wine typed: the same producer, sparkling or still as typed, in the colour typed. */
+function judge(wine: Record<string, unknown>, query: VivinoLookupQuery): Verdict {
+  const winery = isRecord(wine.winery) && typeof wine.winery.name === 'string' ? wine.winery.name : undefined;
+  if (winery !== undefined) {
+    const producerAll = nameWords(query.producer);
+    const producer = distinctive(producerAll).length > 0 ? distinctive(producerAll) : producerAll;
+    if (coverage(producer, new Set(nameWords(winery))) < 0.5) return 'otherWine';
+  }
+  const type = numberOf(wine.type_id);
+  if (type === undefined) return 'match';
+  if (query.category === 'sparkling') return type === SPARKLING_TYPE ? 'match' : 'otherWine';
+  if (type === SPARKLING_TYPE) return 'otherWine';
+  const color = STILL_COLOR_BY_TYPE[type];
+  const wanted = wantedColor(query);
+  return wanted && color && color !== wanted ? 'otherColor' : 'match';
+}
+
+/** A slider of Vivino's (1 to 5) brought to 0 to 1. */
+const slider = (value: unknown): number | undefined =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 1 && value <= 5
+    ? Math.round(((value - 1) / 4) * 1000) / 1000
+    : undefined;
+
+const FLAVOR_GROUP_SET: ReadonlySet<string> = new Set(VIVINO_FLAVOR_GROUPS);
+
+/** « Goût selon Vivino »: the sliders given for this wine (effervescence for a sparkling wine only), the groups most cited. */
+export function tasteOf(taste: unknown, sparkling: boolean): VivinoTaste | undefined {
+  if (!isRecord(taste)) return undefined;
+  const structure: VivinoTaste['structure'] = {};
+  if (isRecord(taste.structure)) {
+    for (const axis of VIVINO_TASTE_AXES) {
+      if (axis === 'fizziness' && !sparkling) continue;
+      const value = slider(taste.structure[axis]);
+      if (value !== undefined) structure[axis] = value;
+    }
+  }
+  const cited = (Array.isArray(taste.flavor) ? taste.flavor : [])
+    .filter(isRecord)
+    .map((entry) => ({ group: entry.group, count: isRecord(entry.stats) ? numberOf(entry.stats.count) ?? 0 : 0 }))
+    .filter((entry): entry is { group: VivinoFlavorGroup; count: number } => typeof entry.group === 'string' && FLAVOR_GROUP_SET.has(entry.group))
+    .sort((a, b) => b.count - a.count);
+  const flavorGroups = [...new Set(cited.map((entry) => entry.group))].slice(0, VIVINO_FLAVOR_GROUPS_MAX);
+  return Object.keys(structure).length > 0 || flavorGroups.length > 0 ? { structure, flavorGroups } : undefined;
+}
+
+function ratingOf(statistics: unknown, html: string): VivinoRatingReading | undefined {
+  const reading = (rating: unknown, count: unknown): VivinoRatingReading | undefined => {
+    const value = numberOf(rating);
+    const ratingCount = numberOf(count);
+    return value !== undefined && value > 0 && value <= 5 && ratingCount !== undefined && Number.isInteger(ratingCount) && ratingCount > 0
+      ? { rating: value, ratingCount }
+      : undefined;
+  };
+  if (isRecord(statistics)) {
+    const fromState = reading(statistics.ratings_average, statistics.ratings_count);
+    if (fromState) return fromState;
+  }
+  const product = jsonLdNodes(html).find((node) => isOfType(node, 'Product'));
+  const aggregate = product && isRecord(product.aggregateRating) ? product.aggregateRating : undefined;
+  return aggregate ? reading(aggregate.ratingValue, aggregate.ratingCount ?? aggregate.reviewCount) : undefined;
+}
+
+/** The photo of the bottle, on Vivino's own image hosts only. */
+function photoOf(image: unknown): string | undefined {
+  if (!isRecord(image)) return undefined;
+  const variations = isRecord(image.variations) ? image.variations : {};
+  for (const candidate of [variations.bottle_large, variations.bottle_medium, image.location]) {
+    const url = httpsUrl(candidate);
+    if (url && /(^|\.)vivino\.com$/.test(new URL(url).hostname)) return url;
+  }
+  return undefined;
+}
+
+/** What a wine's page proposes (null when the page cannot be read). */
+export function readWinePage(html: string, query: VivinoLookupQuery, pageUrl: string): SourceProposal | 'otherColor' | 'otherWine' | null {
+  const state = assignedObject(html, VINTAGE_STATE_MARKER);
+  const vintage = state && isRecord(state.vintage) ? state.vintage : undefined;
+  const wine = vintage && isRecord(vintage.wine) ? vintage.wine : undefined;
+  if (!vintage || !wine) return null;
+
+  const verdict = judge(wine, query);
+  if (verdict !== 'match') return verdict;
+
+  // The rating, the price, the window, the degree and the photo are the
+  // vintage's: those of another vintage are not proposed for this one.
+  const sameVintage = !query.vintage || numberOf(vintage.year) === query.vintage;
+  const fields: EnrichmentFields = {};
+  const type = numberOf(wine.type_id);
+  const color = type !== undefined ? STILL_COLOR_BY_TYPE[type] : undefined;
+  // A sparkling wine keeps the colour typed; an orange wine is never proposed another colour.
+  if (query.category === 'wine' && query.color !== 'orange' && color) fields.color = color;
+  const grapeList = Array.isArray(vintage.grapes) ? vintage.grapes : Array.isArray(wine.grapes) ? wine.grapes : [];
+  const grapeNames = grapes(grapeList.map((grape) => (isRecord(grape) ? grape.name : undefined)));
+  if (grapeNames) fields.grapeVarieties = grapeNames;
+  const region = isRecord(wine.region) ? place(wine.region.name) : undefined;
+  if (region) {
+    // The most precise region Vivino knows, often the appellation: proposed for both (owner's decision).
+    fields.region = region;
+    fields.appellation = region;
+  }
+  if (sameVintage) {
+    const degree = isRecord(vintage.wine_facts) ? alcohol(vintage.wine_facts.alcohol) : undefined;
+    if (degree !== undefined) fields.alcoholDegree = degree;
+    const window = isRecord(vintage.recommended_drinking_window) ? vintage.recommended_drinking_window : {};
+    Object.assign(fields, drinkingWindow(window.start_year, window.end_year));
+  }
+
+  const photo = sameVintage ? photoOf(vintage.image) : undefined;
+  const vivinoRating = sameVintage ? ratingOf(vintage.statistics, html) : undefined;
+  const offer = state && isRecord(state.price) ? state.price : undefined;
+  const seenPrice = sameVintage && offer ? price(offer.amount, isRecord(offer.currency) ? offer.currency.code : undefined) : undefined;
+  const vivinoTaste = tasteOf(wine.taste ?? vintage.taste ?? state?.tastes ?? state?.taste, query.category === 'sparkling');
+
+  return {
+    source: 'vivino',
+    sourceUrl: pageUrl,
+    siteName: enrichmentSiteName({ provider: 'vivino', url: pageUrl }),
+    fields,
+    ...(photo ? { photo: { url: photo } } : {}),
+    ...(vivinoRating ? { vivinoRating } : {}),
+    ...(seenPrice ? { seenPrice } : {}),
+    ...(vivinoTaste ? { vivinoTaste } : {}),
+  };
+}
+
+const sourceChanged = () => new EnrichmentError(ENRICHMENT_ERROR_CODES.sourceChanged);
+
+/** Reads a page of Vivino; an answer that is not an HTML page means Vivino changed. */
+async function readPage(read: PageReader, url: string): Promise<{ status: number; html?: string }> {
+  try {
+    const page = await read(url);
+    if (page.status >= 200 && page.status < 300 && page.html === undefined) throw sourceChanged();
+    return page;
+  } catch (error) {
+    // A page of Vivino too large to read is not a page Glou knows.
+    if (error instanceof EnrichmentError && error.code === ENRICHMENT_ERROR_CODES.pageTooLarge) throw sourceChanged();
+    throw error;
+  }
+}
+
+export const vivinoSource: EnrichmentSource<VivinoLookupQuery> = {
+  id: 'vivino',
+
+  cacheKey: (query) =>
+    [query.producer, query.name, query.vintage, query.category, query.color].map(normalizeKeyPart).join('\u0000'),
+
+  async lookup(query, read) {
+    const candidates = new Map<string, { candidate: Candidate } & ReturnType<typeof rankCandidate>>();
+    for (const q of searchQueries(query)) {
+      const page = await readPage(read, `${VIVINO_ORIGIN}/search/wines?q=${encodeURIComponent(q)}`);
+      if (page.status < 200 || page.status >= 300 || page.html === undefined) {
+        throw new EnrichmentError(ENRICHMENT_ERROR_CODES.sourceUnavailable);
+      }
+      for (const candidate of searchCandidates(page.html)) {
+        if (!candidates.has(candidate.id)) candidates.set(candidate.id, { candidate, ...rankCandidate(candidate, query) });
+      }
+      // A close wine whose address does not name another colour: no need to search further.
+      if ([...candidates.values()].some((entry) => entry.close && !entry.otherColor)) break;
+    }
+
+    const toOpen = [...candidates.values()]
+      .filter((entry) => entry.close)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, VIVINO_PAGES_MAX);
+    let otherColor = false;
+    for (const { candidate } of toOpen) {
+      const pageUrl = `${VIVINO_ORIGIN}/w/${candidate.id}${query.vintage ? `?year=${query.vintage}` : ''}`;
+      const page = await readPage(read, pageUrl);
+      if (page.status === 404 || page.status === 410) continue;
+      if (page.status < 200 || page.status >= 300 || page.html === undefined) {
+        throw new EnrichmentError(ENRICHMENT_ERROR_CODES.sourceUnavailable);
+      }
+      const result = readWinePage(page.html, query, pageUrl);
+      if (result === null) throw sourceChanged();
+      if (result === 'otherColor') otherColor = true;
+      else if (result !== 'otherWine') return result;
+    }
+    throw new EnrichmentError(otherColor ? ENRICHMENT_ERROR_CODES.otherColorOnly : ENRICHMENT_ERROR_CODES.noMatch);
+  },
+};

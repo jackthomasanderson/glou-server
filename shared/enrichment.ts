@@ -55,9 +55,14 @@ export interface EnrichmentFields {
   name?: string;
   producer?: string;
   vintage?: number;
-  /** Red, white or rosé (never orange): Vivino has no orange wine; a page may say so. */
-  color?: Exclude<WineColor, 'orange'>;
+  /** Vivino proposes red, white or rosé, never orange (it has no orange wine); a pasted page may say orange. */
+  color?: WineColor;
   grapeVarieties?: string[];
+  /**
+   * Not proposed by a source as text: the review screen writes Vivino's
+   * flavour groups ({@link VivinoTaste}) in the member's language, joined
+   * within {@link AROMATIC_PROFILE_MAX_LENGTH}.
+   */
   aromaticProfile?: string;
   alcoholDegree?: number;
   peakMaturityFrom?: number;
