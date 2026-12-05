@@ -8,6 +8,7 @@ import { useAppVersion } from '@/hooks/useAppVersion';
 import { copyText } from '@/lib/clipboard';
 import { ConfigCard } from '../shared';
 import { useWhatsNew } from '@/components/whats-new/WhatsNewProvider';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 /**
  * #285: a version a bug reporter can copy, instead of the moving
@@ -42,6 +43,7 @@ export function VersionCard() {
           startContent={copied ? <Check size={14} /> : <Copy size={14} />}
           onPress={copy}
           aria-label={t('actions.copy')}
+          className={PHONE_TARGET}
         />
       </div>
       {whatsNew && (

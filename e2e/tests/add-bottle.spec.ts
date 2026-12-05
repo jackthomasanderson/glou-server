@@ -1,5 +1,5 @@
 import { test, expect, type APIResponse } from '@playwright/test';
-import { dayIn, instanceToday } from './_helpers';
+import { dayIn, instanceToday, inventoryAddButton } from './_helpers';
 
 type Unit = { id: string; productId: string; quantity: number | null; purchasePrice: number | null; purchasedAt: string | null };
 type Family = { id: string; items: Unit[]; tastings?: { id: string }[] };
@@ -25,7 +25,7 @@ test('add 6 bottles through the form, see one wine ×6 worth 120 €, then "Vous
   try {
     await page.goto('/bottles');
 
-    await page.getByTestId('inventory-add-button').click();
+    await inventoryAddButton(page).click();
     const dialog = page.getByRole('dialog');
 
     await dialog.getByTestId('inventory-name-input').fill(name);
@@ -74,7 +74,7 @@ test('add 6 bottles through the form, see one wine ×6 worth 120 €, then "Vous
     // ce vin" before any save (case and edge spaces ignored); accepting
     // reduces the form to the bottles, which join the wine on a new line
     // (another price): no second card, the description unchanged.
-    await page.getByTestId('inventory-add-button').click();
+    await inventoryAddButton(page).click();
     const dialog2 = page.getByRole('dialog');
     await dialog2.getByTestId('inventory-name-input').fill(` ${name.toUpperCase()} `);
     await dialog2.getByTestId('inventory-producer-input').fill(producer.toLowerCase());
@@ -102,7 +102,7 @@ test('add 6 bottles through the form, see one wine ×6 worth 120 €, then "Vous
 
     // c5: "C'est un autre vin" creates a second card of the same name, never
     // proposed in "À regrouper ?".
-    await page.getByTestId('inventory-add-button').click();
+    await inventoryAddButton(page).click();
     const dialog3 = page.getByRole('dialog');
     await dialog3.getByTestId('inventory-name-input').fill(name);
     await dialog3.getByTestId('inventory-producer-input').fill(producer);
@@ -203,7 +203,7 @@ test.describe('the purchase day at 23:30 UTC (#1071)', () => {
 
     await page.clock.setFixedTime(lateEvening);
     await page.goto('/bottles');
-    await page.getByTestId('inventory-add-button').click();
+    await inventoryAddButton(page).click();
     await expect(page.getByRole('dialog').getByTestId('inventory-purchased-at-input')).toHaveValue(expected);
   });
 });

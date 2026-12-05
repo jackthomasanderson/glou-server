@@ -33,7 +33,7 @@ import { familyLines, formatPurchaseDay, hasOwnLevel, tastingBottleLabel, type L
 import type { InventoryCategory } from '@/lib/inventory/types';
 import type { ProductDetailView, ProductItem } from '@/lib/products/types';
 import { QrCodeModal } from './QrCodeModal';
-import { PHONE_ICON_END, PHONE_ICON_START } from '@/components/ui/touchTarget';
+import { PHONE_ICON_END, PHONE_ICON_START, PHONE_TARGET } from '@/components/ui/touchTarget';
 import { formatHistoryValue, historyFieldLabel } from '@/lib/inventory/history-format';
 import { FieldSourceBadge } from './FieldSourceBadge';
 import { FamilyStockLines } from './FamilyStockLines';
@@ -402,6 +402,7 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
                 startContent={p.alertsPaused ? <Bell size={14} /> : <BellOff size={14} />}
                 onPress={() => togglePause.mutate(unitInStock.id)}
                 isLoading={togglePause.isPending}
+                className={PHONE_TARGET}
               >
                 {p.alertsPaused ? t('alerts.resumeAlert') : t('alerts.pauseAlert')}
               </Button>
@@ -550,6 +551,7 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
                     color="warning"
                     onPress={() => removeFromCell(cell.slotId)}
                     isLoading={removeSlot.isPending}
+                    className={PHONE_TARGET}
                   >
                     {t('cellars.grid.removeFromSlot')}
                   </OfflineBlockedButton>
@@ -593,12 +595,13 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
                     setTastingOpen(true);
                   }}
                   size="sm"
+                  className={PHONE_TARGET}
                 >
                   {t('tastings.logTasting')}
                 </Button>
                 <div className="flex-1" />
                 {onEdit && (
-                  <Button color="primary" variant="bordered" startContent={<Pencil size={15} />} onPress={() => onEdit(product)} size="sm">
+                  <Button color="primary" variant="bordered" startContent={<Pencil size={15} />} onPress={() => onEdit(product)} size="sm" className={PHONE_TARGET}>
                     {t('actions.edit')}
                   </Button>
                 )}

@@ -15,6 +15,7 @@ import { MapFiltersPanel } from './MapFiltersPanel';
 import { MapAssetList } from './MapAssetList';
 import { MapRegionSelect } from './MapRegionSelect';
 import { FamilyDrawer } from '@/components/inventory/FamilyDrawer';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 // World map loaded client-side only (react-simple-maps' d3-zoom dependency touches `window`)
 const WorldHeatmap = dynamic(
@@ -206,6 +207,7 @@ export function MapExplorer({ regionCategoryBreakdown, noLocationBreakdown, t }:
           aria-label={t('analytics.map.fullscreen.closeList')}
           title={t('analytics.map.fullscreen.closeList')}
           onPress={closePanel}
+          className={PHONE_TARGET}
         >
           <X size={16} />
         </Button>
@@ -244,7 +246,7 @@ export function MapExplorer({ regionCategoryBreakdown, noLocationBreakdown, t }:
         {/* Mobile filter toggle */}
         <div className="md:hidden flex justify-between items-center">
           <button
-            className={`p-1.5 border border-divider rounded-xl transition-colors flex items-center gap-1.5 px-2.5 ${isFiltersOpen || isFiltersActive ? 'border-secondary text-secondary' : ''}`}
+            className={`p-1.5 border border-divider rounded-xl transition-colors flex items-center gap-1.5 px-2.5 ${PHONE_TARGET} ${isFiltersOpen || isFiltersActive ? 'border-secondary text-secondary' : ''}`}
             onClick={() => setIsFiltersOpen((prev) => !prev)}
             aria-label={t('analytics.map.filters.title')}
           >
@@ -254,7 +256,7 @@ export function MapExplorer({ regionCategoryBreakdown, noLocationBreakdown, t }:
           {(isFiltersActive || selectedRegion) && (
             <button
               onClick={handleClearAll}
-              className="text-xs text-primary font-semibold hover:underline"
+              className={`text-xs text-primary font-semibold hover:underline ${PHONE_TARGET}`}
             >
               ↺ {t('actions.clearAll')}
             </button>

@@ -55,7 +55,7 @@ export function StarRating({ labelId, value, onChange }: StarRatingProps) {
             aria-label={t('tastings.ratingOption', { count: star })}
             tabIndex={star === (current || 1) ? 0 : -1}
             onClick={() => onChange(star)}
-            className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-default-100 ${FOCUS_RING} ${
+            className={`inline-flex h-10 w-10 max-sm:h-11 max-sm:w-11 items-center justify-center rounded-full transition-colors hover:bg-default-100 ${FOCUS_RING} ${
               current >= star ? 'text-warning' : 'text-foreground-500'
             }`}
           >
@@ -70,7 +70,7 @@ export function StarRating({ labelId, value, onChange }: StarRatingProps) {
         <button
           type="button"
           onClick={() => onChange(null)}
-          className={`text-xs text-foreground-500 underline rounded px-1 py-2 ${FOCUS_RING}`}
+          className={`text-xs text-foreground-500 underline rounded px-1 py-2 max-sm:min-h-11 ${FOCUS_RING}`}
         >
           {t('tastings.ratingClear')}
         </button>

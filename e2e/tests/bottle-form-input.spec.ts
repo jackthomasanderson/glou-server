@@ -1,4 +1,5 @@
 import { test, expect, type Route } from '@playwright/test';
+import { inventoryAddButton } from './_helpers';
 
 /**
  * #706: the bottle form rewrote what the user typed. "24.05" became "245"
@@ -15,7 +16,7 @@ test('the bottle form keeps what is typed and refuses a reversed peak window', a
 
   try {
     await page.goto('/bottles');
-    await page.getByTestId('inventory-add-button').click();
+    await inventoryAddButton(page).click();
     const dialog = page.getByRole('dialog');
 
     await dialog.getByTestId('inventory-name-input').fill(name);
@@ -129,7 +130,7 @@ test('a corrected vintage clears its message and saves; a discarded entry reopen
   let id: string | undefined;
   try {
     await page.goto('/bottles');
-    await page.getByTestId('inventory-add-button').click();
+    await inventoryAddButton(page).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByTestId('inventory-name-input').fill(name);
     await dialog.getByTestId('inventory-producer-input').fill('E2E Domaine');
@@ -156,13 +157,13 @@ test('a corrected vintage clears its message and saves; a discarded entry reopen
     await expect(dialog).toBeHidden();
 
     // Typed, then thrown away: nothing of it comes back.
-    await page.getByTestId('inventory-add-button').click();
+    await inventoryAddButton(page).click();
     await dialog.getByTestId('inventory-name-input').fill('Brouillon');
     await vintage.pressSequentially('2019');
     await dialog.getByTestId('inventory-form-cancel').click();
     await page.getByRole('button', { name: 'Abandonner' }).click();
     await expect(dialog).toBeHidden();
-    await page.getByTestId('inventory-add-button').click();
+    await inventoryAddButton(page).click();
     await expect(dialog.getByTestId('inventory-name-input')).toHaveValue('');
     await expect(vintage).toHaveValue('');
   } finally {

@@ -2,6 +2,7 @@
 import React, { useCallback, useMemo } from 'react';
 import { Input } from '@heroui/react';
 import { FilterChip, FilterOption } from '@/components/ui/FilterControls';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 import { Filter } from 'lucide-react';
 import { CATEGORY_VALUES } from '@/lib/inventory/types';
 import type { Product } from '@/lib/products/types';
@@ -388,7 +389,7 @@ export function InventoryFilterToggleButton({ t, isFiltersOpen, hasActiveFilters
   return (
     <button
       type="button"
-      className={`lg:hidden p-1.5 border border-divider rounded-xl transition-colors ${isFiltersOpen || hasActiveFilters ? 'border-secondary text-secondary' : ''}`}
+      className={`lg:hidden p-1.5 border border-divider rounded-xl transition-colors inline-flex items-center justify-center ${PHONE_TARGET} ${isFiltersOpen || hasActiveFilters ? 'border-secondary text-secondary' : ''}`}
       onClick={onToggle}
       aria-label={t('actions.filter')}
       aria-expanded={isFiltersOpen}

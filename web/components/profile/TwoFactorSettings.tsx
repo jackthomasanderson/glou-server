@@ -15,6 +15,7 @@ import { BackupCodesDialog } from '@/components/profile/BackupCodesDialog';
 import { authErrorMessage } from '@/lib/auth/error-message';
 import { secretBlocks } from '@/lib/auth/group-secret';
 import { copyText } from '@/lib/clipboard';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 /** #638: at or below this many codes left, the count is shown as a warning. */
 const LOW_BACKUP_CODES = 2;
@@ -142,11 +143,11 @@ export function TwoFactorSettings({ user }: { user: PublicUser }) {
             )}
           </div>
           {!user.isTwoFactorEnabled ? (
-            <Button color="primary" variant="solid" size="sm" onPress={handleStartEnable}>
+            <Button color="primary" variant="solid" size="sm" onPress={handleStartEnable} className={PHONE_TARGET}>
               {t('profile.twoFactor.enable')}
             </Button>
           ) : (
-            <Button color="danger" variant="bordered" size="sm" onPress={() => setIsTurnOffModalOpen(true)}>
+            <Button color="danger" variant="bordered" size="sm" onPress={() => setIsTurnOffModalOpen(true)} className={PHONE_TARGET}>
               {t('profile.twoFactor.disable')}
             </Button>
           )}
@@ -162,7 +163,7 @@ export function TwoFactorSettings({ user }: { user: PublicUser }) {
                 </p>
               )}
             </div>
-            <Button color="primary" variant="bordered" size="sm" onPress={() => { setErrorMsg(null); setIsRegenerateModalOpen(true); }}>
+            <Button color="primary" variant="bordered" size="sm" onPress={() => { setErrorMsg(null); setIsRegenerateModalOpen(true); }} className={PHONE_TARGET}>
               {t('profile.twoFactor.regenerate')}
             </Button>
           </div>
@@ -211,7 +212,7 @@ export function TwoFactorSettings({ user }: { user: PublicUser }) {
                         ))}
                       </code>
                     </p>
-                    <Button size="sm" variant="flat" startContent={<Copy size={14} />} onPress={handleCopySecret}>
+                    <Button size="sm" variant="flat" startContent={<Copy size={14} />} onPress={handleCopySecret} className={PHONE_TARGET}>
                       {t('profile.twoFactor.copySecret')}
                     </Button>
                     <p role="status" className="text-xs text-center text-foreground-500">

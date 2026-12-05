@@ -7,7 +7,7 @@ import { ClipboardCheck, Leaf, Wine } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { CATEGORY_TITLES } from '@/lib/inventory/category-titles';
 import { MainLayout } from '@/components/ui/MainLayout';
-import { PageHeader, PageTabs } from '@/components/ui/PageHeader';
+import { PageHeader, PageTabs, type PageCreateAction } from '@/components/ui/PageHeader';
 import { InventoryDashboard } from './InventoryDashboard';
 import { InventoryTrash } from './InventoryTrash';
 import { ImportFileDialog } from '@/components/import/ImportFileDialog';
@@ -50,6 +50,8 @@ function InventoryPageContent({ lockedCategories }: { lockedCategories: string[]
   // action. Only then: a list not read (still loading, in error) or the trash
   // keeps them, so "Comptage" never goes missing from a page that has bottles.
   const [pageEmpty, setPageEmpty] = useState<boolean | null>(null);
+  // #1084 (ux-ui.md §3.0): « Ajouter », handed over by the dashboard, ends the header's actions.
+  const [addAction, setAddAction] = useState<PageCreateAction>();
 
   return (
     <MainLayout crumb={tab === 'trash' ? t('inventory.tabs.trash') : undefined}>
@@ -65,8 +67,7 @@ function InventoryPageContent({ lockedCategories }: { lockedCategories: string[]
                 href="/inventory-count"
                 variant="bordered"
                 color="primary"
-                size="sm"
-                startContent={<ClipboardCheck size={14} />}
+                startContent={<ClipboardCheck size={16} />}
                 className="hidden sm:flex"
               >
                 {t('inventoryCount.accessButton')}
@@ -75,6 +76,7 @@ function InventoryPageContent({ lockedCategories }: { lockedCategories: string[]
               <PageMoreActionsMenu onImport={openImport} />
             </>
           ) : undefined}
+          create={pageEmpty !== true ? addAction : undefined}
         >
           <PageTabs
             selectedKey={tab}
@@ -89,7 +91,7 @@ function InventoryPageContent({ lockedCategories }: { lockedCategories: string[]
 
       {tab === 'items' ? (
         <Suspense fallback={null}>
-          <InventoryDashboard t={t} lockedCategories={lockedCategories} onImport={openImport} onEmptyChange={setPageEmpty} />
+          <InventoryDashboard t={t} lockedCategories={lockedCategories} onImport={openImport} onEmptyChange={setPageEmpty} onAddActionChange={setAddAction} />
         </Suspense>
       ) : (
         <div className="p-4 pb-24 sm:p-6">

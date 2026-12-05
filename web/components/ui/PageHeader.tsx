@@ -2,13 +2,17 @@
 import React from 'react';
 import { Button, Tabs, cn, type TabsProps } from '@heroui/react';
 import { Plus, type LucideIcon } from 'lucide-react';
+import { PHONE_TARGET } from './touchTarget';
 
 /** A page's "create" action (new cellar, new collection, …). */
 export interface PageCreateAction {
   /** Already translated, e.g. « Ajouter une cave ». */
   label: string;
   onPress: () => void;
-  /** Set on the labelled button only, so a test id never matches twice. */
+  /**
+   * Set on the labelled button; the round one below `sm` gets `<testId>-fab`,
+   * so a test id never matches twice.
+   */
   testId?: string;
   isDisabled?: boolean;
 }
@@ -31,6 +35,7 @@ export function CreateAction({ label, onPress, testId, isDisabled }: PageCreateA
         {label}
       </Button>
       <Button
+        data-testid={testId && `${testId}-fab`}
         color="primary"
         radius="full"
         size="lg"
@@ -109,8 +114,8 @@ export function PageTabs<T extends object>({ classNames, ...props }: TabsProps<T
       variant="underlined"
       color="primary"
       size="md"
-      // #1041: tabs wider than a phone scroll sideways; the shade says so.
-      classNames={{ base: 'max-w-full', tabList: 'scroll-cue-x', ...classNames }}
+      // #1041: tabs wider than a phone scroll sideways; the shade says so. #1084: 44 px high on a phone.
+      classNames={{ base: 'max-w-full', tabList: 'scroll-cue-x', tab: PHONE_TARGET, ...classNames }}
       {...props}
     />
   );
