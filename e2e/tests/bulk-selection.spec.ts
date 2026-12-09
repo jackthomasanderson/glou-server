@@ -81,8 +81,8 @@ test('bottles can be selected in list view, and a cancelled bulk action does not
     await dialog.getByRole('button', { name: 'Annuler', exact: true }).click();
     await expect(dialog).toBeHidden();
 
-    // Leave selection mode: the page stays up.
-    await page.getByRole('button', { name: 'Annuler', exact: true }).click();
+    // Leave selection mode (the bar's way out, FEAT-117): the page stays up.
+    await page.getByRole('region', { name: 'Vins sélectionnés' }).getByRole('button', { name: 'Annuler', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Sélectionner', exact: true })).toBeVisible();
     await expect(page.getByText('Une erreur est survenue')).toHaveCount(0);
     await expect(rows).toHaveCount(3);

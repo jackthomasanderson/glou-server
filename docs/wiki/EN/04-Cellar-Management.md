@@ -64,6 +64,8 @@ The wine's description (name, region, grapes, notes…) is edited **once for all
 ### Bulk actions on wines
 Select wines, then **Move**, **Mark as drunk** or **Move to trash**: the action applies to **every bottle in the cellar** of those wines, after a summary ("3 wines, 14 bottles"). For part of a wine, open it. **Mark as drunk** asks how many for each wine with several bottles (1 by default; starting with the opened one). Bulk-action templates that changed a state (opened, level, opening date) were deleted by the update. Bulk actions are unavailable offline.
 
+**Select all**: in selection mode, **Select all on this page** ticks every card shown (then **Unselect this page**). When more wines match the filters and the search on other pages, a line offers **Select the N matching the filters** (references on the Cigars page), then **Clear selection**. Changing a filter or the search after selecting everything clears the selection; cards ticked one by one stay ticked. There is no limit on the number of wines: a large action is processed in batches, with its progress ("1,200 / 3,000"); if it stops part way, Glou says how many wines are done and offers **Relaunch the rest**.
+
 ### The trash
 Trashing a line, bottles (bulk action) or a whole wine is **restorable** from the **Trash** tab until the end of the displayed delay ("N days left before permanent deletion"). At purge time:
 * if it is the **bottles** of a wine that go, the wine stays "No longer in the cellar" **only if it has tastings**; otherwise it disappears too;

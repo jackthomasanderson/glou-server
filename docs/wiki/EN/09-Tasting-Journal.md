@@ -77,6 +77,8 @@ On the card, click the **trash** icon. A confirmation dialog appears.
 > [!CAUTION]
 > Deleting a tasting note is permanent. No recycle bin or restore option is available.
 
+To delete several: **Select**, tick the cards, then **Delete** in the bar at the bottom. **Select all on this page** ticks the page; when the search finds tastings on other pages, **Select the N matching the filters** takes them all (changing the search afterwards clears that selection). There is no limit on the number: a large delete shows its progress and, if it stops part way, offers **Relaunch the rest**.
+
 ### 6. Navigate between pages
 
 If you have more than 20 notes, **<** and **>** buttons appear at the bottom of the list to paginate.
