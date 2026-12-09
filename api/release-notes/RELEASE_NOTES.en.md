@@ -20,6 +20,7 @@ One plain-text line per note, no Markdown. Releasing moves the upcoming notes un
 - Bottles, Cigars and each category: "Add" moves to the page header, last at the right after "Stock count" and "Import a file"; on a phone the buttons, tabs, menus, switches and check boxes of the main pages offer at least 44 px under the finger, and Profile no longer scrolls sideways.
 
 ### Fixed
+- The aromatic profile of a wine or sparkling wine can now be seen and corrected in the form, under Show more, with a limit of 500 characters; it only appeared for a spirit.
 - Bottles, Cigars and Collections: removing the last items of the last page now shows the new last page instead of a blank one.
 
 ## v2026.12.0

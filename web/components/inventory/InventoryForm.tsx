@@ -34,7 +34,7 @@ import { ParsedNumberInput, ParsedInput } from '@/components/ui/ParsedInput';
 import { isFormDirty, haveSameIds } from '@/lib/forms/dirtyState';
 import { buildEditPatch } from '@/lib/forms/editPatch';
 import { sentSources, tagSources, type FormSources } from '@/lib/enrichment/formSources';
-import type { EnrichmentFieldSource, SourceReadingsInput } from '@shared/enrichment';
+import { AROMATIC_PROFILE_MAX_LENGTH, type EnrichmentFieldSource, type SourceReadingsInput } from '@shared/enrichment';
 import { ReceivedMentions } from '@/components/enrichment/ReceivedMentions';
 import { EnrichmentSection } from '@/components/enrichment/EnrichmentSection';
 import type { ReviewApplied, ReviewCurrent } from '@/lib/enrichment/review';
@@ -346,7 +346,9 @@ export function InventoryForm({
     || (values.tags ?? []).some((tag) => tag.length > DESCRIPTION_LIMITS.tagLength);
   const missingRequired = !values.category || missingName || missingProducer || missingAlcoholDegree || missingQuantity || invalidBottleCount;
   const tagLimits = { max: DESCRIPTION_LIMITS.tags, length: DESCRIPTION_LIMITS.tagLength };
-  const canSave = !missingRequired && !peakWindowReversed && !invalidTags && !nameTooLong && !producerTooLong;
+  // FEAT-121 (AC15): a profile of more than 500 characters is refused, as the API does.
+  const aromaticProfileTooLong = (values.aromaticProfile?.length ?? 0) > AROMATIC_PROFILE_MAX_LENGTH;
+  const canSave = !missingRequired && !peakWindowReversed && !invalidTags && !nameTooLong && !producerTooLong && !aromaticProfileTooLong;
   // #657: the message goes once the fields are right or the form is closed.
   const notifyInvalid = useValidationNotice(canSave || !open);
 
@@ -377,8 +379,8 @@ export function InventoryForm({
       setSubmitAttempted(true);
       setPeakWindowChecked(true);
       notifyInvalid(missingRequired ? 'inventory.validation.missingFields'
-        : nameTooLong || producerTooLong ? 'inventory.validation.tooLong'
-          : invalidTags ? 'inventory.validation.tags' : 'inventory.validation.peakWindowOrder', nameTooLong || producerTooLong ? { max: NAME_MAX_LENGTH } : tagLimits);
+        : nameTooLong || producerTooLong || aromaticProfileTooLong ? 'inventory.validation.tooLong'
+          : invalidTags ? 'inventory.validation.tags' : 'inventory.validation.peakWindowOrder', nameTooLong || producerTooLong ? { max: NAME_MAX_LENGTH } : aromaticProfileTooLong ? { max: AROMATIC_PROFILE_MAX_LENGTH } : tagLimits);
       if (!missingRequired && invalidTags) {
         flushSync(() => setShowOptionals(true));
         tagsInput.current?.focus();
@@ -1193,6 +1195,21 @@ export function InventoryForm({
                           />
                         </div>
 
+                        {/* FEAT-121 (AC15): the aromatic profile is open to wines and sparkling too (a source's flavours are written there).
+                            A full row, before the half-width fields: it leaves no field beside a hole (#867). */}
+                        {isWineOrSparkling && (
+                          <div className="col-span-2 sm:col-span-4">
+                            <Input
+                              label={t('inventory.fields.aromaticProfile')}
+                              variant="bordered"
+                              size="sm"
+                              value={values.aromaticProfile ?? ''}
+                              onValueChange={(v) => setField('aromaticProfile', v)}
+                              isInvalid={aromaticProfileTooLong}
+                              errorMessage={aromaticProfileTooLong ? t('inventory.validation.tooLong', { max: AROMATIC_PROFILE_MAX_LENGTH }) : undefined}
+                            />
+                          </div>
+                        )}
                         {/* Wine/Sparkling optionals */}
                         {isWineOrSparkling && (
                           <>
@@ -1271,6 +1288,8 @@ export function InventoryForm({
                                 size="sm"
                                 value={values.aromaticProfile ?? ''}
                                 onValueChange={(v) => setField('aromaticProfile', v)}
+                                isInvalid={aromaticProfileTooLong}
+                                errorMessage={aromaticProfileTooLong ? t('inventory.validation.tooLong', { max: AROMATIC_PROFILE_MAX_LENGTH }) : undefined}
                               />
                             </div>
                             <div className="col-span-2">

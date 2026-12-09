@@ -112,6 +112,23 @@ describe('getAnalytics — aggregation invariants', () => {
     expect(stats.urgentDegustationCount).toBe(2); // peak + past
   });
 
+  it('FEAT-121-AC7: the price seen on a source never enters the valuation', async () => {
+    // The rows as the database gives them once a review applied the readings.
+    const withReadings = (row: ItemRow): ItemRow => ({
+      ...row,
+      product: { ...row.product, seenPrice: 18, seenPriceCurrency: 'EUR', vivinoRating: 4.2, vivinoRatingCount: 1234 },
+    } as ItemRow);
+    const plain = [item({ estimatedValue: 100 }), item({ purchasePrice: 40 }), item({ quantity: 2 })];
+    vi.mocked(prisma.inventoryItem.findMany).mockResolvedValue(plain as never);
+    const before = await getAnalytics();
+    vi.mocked(prisma.inventoryItem.findMany).mockResolvedValue(plain.map(withReadings) as never);
+    const after = await getAnalytics();
+
+    // 100 (estimated) + 40 (purchase) + nothing for a bottle worth nothing known: 18 € seen changes none of it.
+    expect(before.totalValuation).toBe(140);
+    expect(after.totalValuation).toBe(before.totalValuation);
+  });
+
   it('FEAT-119-AC9 counts a wine at its peak as urgent, never one only ready to drink', async () => {
     vi.mocked(prisma.inventoryItem.findMany).mockResolvedValue([
       // In its window this year, plateau: 100 %, at its peak.
