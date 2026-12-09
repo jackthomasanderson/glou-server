@@ -2,6 +2,7 @@
 import { Button } from '@heroui/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { PHONE_TARGET } from './touchTarget';
 
 interface PaginationBarProps {
   page: number;
@@ -37,6 +38,7 @@ export function PaginationBar({
           isIconOnly
           size="sm"
           variant="flat"
+          className={PHONE_TARGET}
           isDisabled={page <= 1}
           onPress={onPrev}
           aria-label={t('pagination.previous')}
@@ -50,6 +52,7 @@ export function PaginationBar({
           isIconOnly
           size="sm"
           variant="flat"
+          className={PHONE_TARGET}
           isDisabled={page >= totalPages}
           onPress={onNext}
           aria-label={t('pagination.next')}
