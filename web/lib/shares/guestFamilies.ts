@@ -8,6 +8,8 @@ import type { GuestItem } from './types';
 // and their bottles in the shared scope, with the card line and the lines of
 // a member's drawer. Pure: the page renders it, the tests read it.
 
+import type { SourceReadings } from '@/components/enrichment/SourceReadingsBlocks';
+
 /** A wine of the showcase: its description (read on any of its copies) and its copies in stock in the scope. */
 export interface GuestFamily {
   productId: string;
@@ -19,6 +21,8 @@ export interface GuestFamily {
   region: string | null;
   photoUrl: string | null;
   notes: string | null;
+  /** FEAT-121: what a source read, shown read only. */
+  readings: SourceReadings;
   /** Value of the copies in stock, null when the share hides prices or none is known. */
   value: number | null;
   items: ProductItem[];
@@ -79,6 +83,12 @@ export function guestFamilies(items: readonly GuestItem[]): GuestFamily[] {
         region: item.region ?? null,
         photoUrl: item.photoUrl ?? null,
         notes: item.notes ?? null,
+        readings: {
+          category: item.category, fieldSources: item.fieldSources ?? null,
+          vivinoRating: item.vivinoRating, vivinoRatingCount: item.vivinoRatingCount, vivinoRatingReadAt: item.vivinoRatingReadAt,
+          seenPrice: item.seenPrice, seenPriceCurrency: item.seenPriceCurrency, seenPriceReadAt: item.seenPriceReadAt,
+          vivinoTaste: item.vivinoTaste, vivinoTasteReadAt: item.vivinoTasteReadAt,
+        },
         value: null,
         items: [],
       };

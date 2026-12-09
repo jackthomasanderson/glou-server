@@ -34,7 +34,11 @@ import { ParsedNumberInput, ParsedInput } from '@/components/ui/ParsedInput';
 import { isFormDirty, haveSameIds } from '@/lib/forms/dirtyState';
 import { buildEditPatch } from '@/lib/forms/editPatch';
 import { sentSources, tagSources, type FormSources } from '@/lib/enrichment/formSources';
-import type { SourceReadingsInput } from '@shared/enrichment';
+import type { EnrichmentFieldSource, SourceReadingsInput } from '@shared/enrichment';
+import { EnrichmentSection } from '@/components/enrichment/EnrichmentSection';
+import type { ReviewApplied, ReviewCurrent } from '@/lib/enrichment/review';
+
+type ReviewValues = ReviewCurrent['values'];
 import { searchClient } from '@/lib/search/client';
 import { isAboutItem } from '@/lib/search/relevance';
 import { CurveGlyph } from '@/components/ui/CurveGlyph';
@@ -201,6 +205,8 @@ export function InventoryForm({
   // FEAT-05 / FEAT-121: the values not typed by hand (a curve from a maturity
   // reference), sent with their provenance as long as they are unchanged.
   const [sources, setSources] = useState<FormSources>({});
+  // FEAT-121: the readings of a source checked in its review (note, price seen, taste), sent with the entry.
+  const [readings, setReadings] = useState<{ input: SourceReadingsInput; sources: Record<string, EnrichmentFieldSource> }>({ input: {}, sources: {} });
   // FEAT-118: the cellar offered while the field is untouched (`undefined`
   // in the values), for the kind of the category shown — `undefined` when
   // nothing is remembered on this device (the field starts empty, as before).
@@ -240,6 +246,7 @@ export function InventoryForm({
       setJoining(null);
       setDistinctFrom([]);
       setSources({});
+      setReadings({ input: {}, sources: {} });
     }
   }
 
@@ -353,6 +360,16 @@ export function InventoryForm({
     isLocked: isSubmitting,
   });
 
+  // FEAT-121: the rows checked in a source's review, written into the form (saved with the usual « Ajouter »).
+  const applyEnrichment = (applied: ReviewApplied, photo: { path?: string }) => {
+    const written = { ...applied.values, ...(photo.path ? { photoUrl: photo.path } : {}) };
+    setValues((prev) => ({ ...prev, ...written }));
+    setSources((prev) => tagSources(prev, written, applied.origin));
+    const readingSources = Object.fromEntries(Object.keys(applied.readings).map((key) => [key, applied.origin]));
+    setReadings((prev) => ({ input: { ...prev.input, ...applied.readings }, sources: { ...prev.sources, ...readingSources } }));
+    if (photo.path) setPhotoSuggestion({ key: suggestionKey, results: [], index: 0 });
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!canSave) {
@@ -387,7 +404,9 @@ export function InventoryForm({
     const written = 'cellarId' in sent
       ? { ...sent, cellarId: sent.cellarId === ('none' as string) || sent.cellarId === '' ? null : sent.cellarId }
       : sent;
-    const patch = { ...written, ...sentSources(sources, values, written) };
+    const valueSources = sentSources(sources, values, written).fieldSources;
+    const allSources = { ...(valueSources ?? {}), ...readings.sources };
+    const patch = { ...written, ...(Object.keys(allSources).length > 0 ? { fieldSources: allSources } : {}), ...readings.input };
     onSubmit(toldApart.length > 0 ? { ...patch, distinctFrom: toldApart } : patch, selectedCollections.map(c => c.id));
   };
 
@@ -613,6 +632,23 @@ export function InventoryForm({
                       <p data-testid="known-wine-distinct-noted" className="mt-3 text-sm text-foreground-500">
                         {t(category === 'cigar' ? 'knownWine.distinctNotedCigar' : category === 'spirit' ? 'knownWine.distinctNotedSpirit' : 'knownWine.distinctNoted')}
                       </p>
+                    )}
+
+                    {/* FEAT-121 (ux-ui.md §10.16.2): complete the sheet from a source; the review writes into the form, saving stays the usual gesture. */}
+                    {!isEditing && (
+                      <div className="mt-3">
+                        <EnrichmentSection
+                          mode="form"
+                          category={String(category)}
+                          producer={values.producer}
+                          name={values.name}
+                          vintage={values.vintage}
+                          color={values.color}
+                          wineName={[values.producer, values.name].filter(Boolean).join(' ')}
+                          current={{ category: String(category), values: values as ReviewValues, vivinoRating: null, seenPrice: null, vivinoTaste: null }}
+                          onApply={applyEnrichment}
+                        />
+                      </div>
                     )}
 
                     {/* #471 (FEAT-92 c1, ux-ui.md §10.4.1): what is stored, with the

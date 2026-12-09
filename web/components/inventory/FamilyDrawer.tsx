@@ -10,7 +10,10 @@ import {
 import { isIntactItem, unitKind } from '@shared/units';
 import { useCellars, useRemoveSlot } from '@/hooks/useCellars';
 import { notifyError } from '@/lib/toast';
-import { useProductDetail, useProductMovements } from '@/hooks/useProducts';
+import { useProductDetail, useProductMovements, useUpdateProduct } from '@/hooks/useProducts';
+import { EnrichmentSection } from '@/components/enrichment/EnrichmentSection';
+import { SourceReadingsBlocks } from '@/components/enrichment/SourceReadingsBlocks';
+import type { ReviewApplied, ReviewCurrent } from '@/lib/enrichment/review';
 import { qk } from '@/lib/queryKeys';
 import { useQueryClient } from '@tanstack/react-query';
 import { useUpdateInventoryItem } from '@/hooks/useInventory';
@@ -146,6 +149,21 @@ export interface FamilyDrawerProps {
  * The state of a group of bottles is never set from here: only the level
  * of a bottle already opened (a single copy, nothing detached).
  */
+/** What the sheet holds now, as the review of a source shows it (« valeur actuelle »). */
+function enrichmentCurrent(p: ProductDetailView): ReviewCurrent {
+  return {
+    category: p.category,
+    values: {
+      name: p.name, producer: p.producer, vintage: p.vintage, color: p.color, grapeVarieties: p.grapeVarieties,
+      aromaticProfile: p.aromaticProfile, alcoholDegree: p.alcoholDegree, peakMaturityFrom: p.peakMaturityFrom,
+      peakMaturityTo: p.peakMaturityTo, region: p.region, appellation: p.appellation, photoUrl: p.photoUrl,
+    },
+    vivinoRating: p.vivinoRating != null ? { rating: p.vivinoRating, ratingCount: p.vivinoRatingCount ?? 0, readAt: p.vivinoRatingReadAt ?? '' } : null,
+    seenPrice: p.seenPrice != null && p.seenPriceCurrency ? { amount: p.seenPrice, currency: p.seenPriceCurrency, readAt: p.seenPriceReadAt ?? '' } : null,
+    vivinoTaste: p.vivinoTaste ? { ...p.vivinoTaste, readAt: p.vivinoTasteReadAt ?? '' } : null,
+  };
+}
+
 export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryAction, viewedCellarIds, slotContext }: FamilyDrawerProps) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
@@ -155,6 +173,21 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
   const movements = useProductMovements(productId);
   const { data: cellars } = useCellars();
   const updateItem = useUpdateInventoryItem();
+  const updateProduct = useUpdateProduct();
+  // FEAT-121: the rows checked in the review of a source, written once to the sheet (a photo first stored with Glou's).
+  const applyEnrichment = async (p: ProductDetailView, applied: ReviewApplied, photo: { path?: string }) => {
+    await updateProduct.mutateAsync({
+      id: p.id,
+      category: p.category,
+      expectedUpdatedAt: p.updatedAt,
+      patch: {
+        ...applied.values,
+        ...(photo.path ? { photoUrl: photo.path } : {}),
+        fieldSources: { ...applied.fieldSources, ...(photo.path ? { photoUrl: applied.origin } : {}) },
+        ...applied.readings,
+      },
+    });
+  };
   const queryClient = useQueryClient();
   const togglePause = useToggleAlertPause();
   const [tastingOpen, setTastingOpen] = useState(false);
@@ -428,6 +461,24 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
             </div>
           )}
           </>)}
+
+          {/* FEAT-121: « Sur Vivino » and « Goût selon Vivino », read only, then the buttons that complete the sheet (members only). */}
+          <div className={`flex flex-col gap-3 ${hasDescription ? 'mt-3' : ''}`}>
+            <SourceReadingsBlocks readings={p} />
+            {onEdit && (
+              <EnrichmentSection
+                mode="drawer"
+                category={p.category}
+                producer={p.producer}
+                name={p.name}
+                vintage={p.vintage}
+                color={p.color}
+                wineName={wineName(p)}
+                current={enrichmentCurrent(p)}
+                onApply={(applied, photo) => applyEnrichment(p, applied, photo)}
+              />
+            )}
+          </div>
 
           <div className={hasDescription ? 'mt-3' : undefined}>
             <SectionTitle icon={<BookMarked size={13} className="text-foreground-500" />}>{t('collections.title')}</SectionTitle>
