@@ -28,13 +28,21 @@ const cellarField = (dialog: Locator) => dialog.getByRole('button', { name: /Cav
  * while the list scrolled and redrew it. The list is virtualized past 50
  * items, so the typed option may not be in the DOM: the field's text, checked
  * after Enter, is the proof of the pick.
+ *
+ * Typing is lost when the list is still being filled or redrawn (the field
+ * then keeps "Aucune cave" and the test failed on CI): the whole gesture is
+ * retried until the field shows the cellar. The type-ahead buffer empties
+ * after a second, so each attempt waits longer than that before the next.
  */
 async function pickCellar(page: Page, dialog: Locator, name: string) {
-  await cellarField(dialog).click();
-  await expect(page.getByRole('listbox')).toBeVisible();
-  await page.keyboard.type(name);
-  await page.keyboard.press('Enter');
-  await expect(cellarField(dialog)).toContainText(name);
+  const field = cellarField(dialog);
+  await expect(async () => {
+    if (!(await page.getByRole('listbox').isVisible())) await field.click();
+    await expect(page.getByRole('listbox')).toBeVisible({ timeout: 2000 });
+    await page.keyboard.type(name);
+    await page.keyboard.press('Enter');
+    await expect(field).toContainText(name, { timeout: 2000 });
+  }).toPass({ intervals: [1100], timeout: 30_000 });
 }
 
 async function openAddForm(page: Page, path: '/bottles' | '/cigars') {
