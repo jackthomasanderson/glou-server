@@ -43,6 +43,9 @@ export const HISTORY_FIELDS: Record<string, HistoryFieldKind> = {
   publicUrl: 'text',
   // Sign-up
   registrationOpen: 'bool',
+  // Enrichment sources (FEAT-121)
+  enrichmentVivinoEnabled: 'bool',
+  enrichmentLinkEnabled: 'bool',
   // Removed settings, kept for older entries
   smtpSecure: 'bool', // TLS on or off, before the three modes of #924
   inAppEnabled: 'bool', // the in-app channel, before #671
@@ -52,7 +55,7 @@ export const HISTORY_FIELDS: Record<string, HistoryFieldKind> = {
 
 /** Sections with a title in `adminConfig.history.sections`; any other reads as "Settings". */
 export const HISTORY_SECTIONS = [
-  'smtp', 'gotify', 'notifications', 'retention', 'backup', 'network', 'registration',
+  'smtp', 'gotify', 'notifications', 'retention', 'backup', 'network', 'registration', 'enrichment',
 ] as const;
 
 /** A field the table does not know: a name ending in `Enc` is a secret, as on the API side. */

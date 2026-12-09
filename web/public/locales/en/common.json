@@ -2231,7 +2231,11 @@
       "network": "Password reset links are built from the public URL, so changing it is confirmed.",
       "retention": "Shorter delays permanently delete older data at the next cleanup, audit log entries included, so this change is confirmed.",
       "backup": "Turning automatic backups off, or keeping their files for fewer days, leaves fewer ways to recover the data, so this change is confirmed.",
-      "registration": "Opening sign-up lets anyone who reaches this instance create an account, so this change is confirmed."
+      "registration": "Opening sign-up lets anyone who reaches this instance create an account, so this change is confirmed.",
+      "enrichment": {
+        "vivino": "This source sends a wine's producer, name and vintage to Vivino: changing it is confirmed.",
+        "link": "This source opens the pages whose address members paste: changing it is confirmed."
+      }
     },
     "tabs": {
       "notifications": "Notifications",
@@ -2331,7 +2335,8 @@
         "retention": "Retention and cleanup",
         "backup": "Backups",
         "network": "Public URL and network",
-        "registration": "Sign-up"
+        "registration": "Sign-up",
+        "enrichment": "Complete records from websites"
       },
       "fields": {
         "smtpEnabled": "Email sending",
@@ -2355,7 +2360,9 @@
         "backupHourUtc": "Backup time (UTC)",
         "publicUrl": "Public URL",
         "accessMode": "Access mode",
-        "registrationOpen": "New account sign-up"
+        "registrationOpen": "New account sign-up",
+        "enrichmentVivinoEnabled": "Vivino source",
+        "enrichmentLinkEnabled": "“Paste a link” source"
       },
       "values": {
         "accessMode": {
@@ -2514,6 +2521,25 @@
       "description": "Once the first account (the instance's admin) exists, anonymous registration is closed by default. Turn it on to let new members sign up for themselves.",
       "enabled": "Allow new accounts to register",
       "saved": "Registration setting saved."
+    },
+    "enrichment": {
+      "title": "Complete records from websites",
+      "description": "Each source adds “Complete from…” buttons to the wines' records. The member checks each value before it is saved.",
+      "sources": {
+        "vivino": {
+          "name": "Vivino",
+          "explanation": "When a member completes a record, or types a name and a producer in the add form, your instance's server queries vivino.com with the wine's producer, name and vintage. Nothing else is sent: neither your cellars nor your members' names. The member checks each value before it is saved."
+        },
+        "link": {
+          "name": "Paste a link",
+          "explanation": "When a member pastes the address of a page, your instance's server opens that page and reads the information it publishes about the product. Only the pasted address is contacted."
+        }
+      },
+      "note": "Off by default. Vivino offers no official access and its terms of use do not allow this reading: you are responsible for the sources you switch on. Members are not warned individually: your choice stands for their consent. Switching a source off removes its buttons at once.",
+      "on": "On",
+      "off": "Off",
+      "switchLabel": "{{source}}, {{state}}",
+      "saved": "Sources saved."
     }
   },
   "onboarding": {

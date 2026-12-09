@@ -2233,7 +2233,11 @@
       "network": "Les liens de réinitialisation du mot de passe sont construits à partir de l'URL publique : sa modification est confirmée.",
       "retention": "Des délais plus courts suppriment définitivement les données plus anciennes au prochain nettoyage, entrées du journal d'audit comprises : cette modification est confirmée.",
       "backup": "Couper les sauvegardes automatiques, ou garder leurs fichiers moins de jours, laisse moins de moyens de récupérer les données : cette modification est confirmée.",
-      "registration": "Ouvrir l'inscription permet à quiconque atteint cette instance de créer un compte : cette modification est confirmée."
+      "registration": "Ouvrir l'inscription permet à quiconque atteint cette instance de créer un compte : cette modification est confirmée.",
+      "enrichment": {
+        "vivino": "Cette source envoie le producteur, le nom et le millésime d'un vin à Vivino : sa modification est confirmée.",
+        "link": "Cette source ouvre les pages dont les membres collent l'adresse : sa modification est confirmée."
+      }
     },
     "tabs": {
       "notifications": "Notifications",
@@ -2333,7 +2337,8 @@
         "retention": "Rétention et nettoyage",
         "backup": "Sauvegardes",
         "network": "URL publique et réseau",
-        "registration": "Inscription"
+        "registration": "Inscription",
+        "enrichment": "Compléter les fiches depuis des sites"
       },
       "fields": {
         "smtpEnabled": "Envoi d'e-mails",
@@ -2357,7 +2362,9 @@
         "backupHourUtc": "Heure de sauvegarde (UTC)",
         "publicUrl": "URL publique",
         "accessMode": "Mode d'accès",
-        "registrationOpen": "Inscription de nouveaux comptes"
+        "registrationOpen": "Inscription de nouveaux comptes",
+        "enrichmentVivinoEnabled": "Source Vivino",
+        "enrichmentLinkEnabled": "Source « Coller un lien »"
       },
       "values": {
         "accessMode": {
@@ -2516,6 +2523,25 @@
       "description": "Une fois le premier compte (l'admin de l'instance) créé, l'inscription anonyme est fermée par défaut. Activez-la pour permettre à de nouveaux membres de s'inscrire eux-mêmes.",
       "enabled": "Autoriser l'inscription de nouveaux comptes",
       "saved": "Paramètre d'inscription enregistré."
+    },
+    "enrichment": {
+      "title": "Compléter les fiches depuis des sites",
+      "description": "Chaque source ajoute aux fiches des vins des boutons « Compléter depuis… ». Le membre valide chaque valeur avant qu'elle soit enregistrée.",
+      "sources": {
+        "vivino": {
+          "name": "Vivino",
+          "explanation": "Quand un membre complète une fiche, ou saisit un nom et un producteur dans le formulaire d'ajout, le serveur de votre instance interroge vivino.com avec le producteur, le nom et le millésime du vin. Rien d'autre n'est envoyé : ni vos caves, ni les noms de vos membres. Le membre valide chaque valeur avant qu'elle soit enregistrée."
+        },
+        "link": {
+          "name": "Coller un lien",
+          "explanation": "Quand un membre colle l'adresse d'une page, le serveur de votre instance ouvre cette page et lit les informations qu'elle publie sur le produit. Seule l'adresse collée est contactée."
+        }
+      },
+      "note": "Désactivé par défaut. Vivino n'offre pas d'accès officiel et ses conditions d'utilisation n'autorisent pas cette lecture : vous êtes responsable des sources que vous activez. Les membres ne sont pas prévenus individuellement : votre choix vaut consentement. Éteindre une source retire ses boutons immédiatement.",
+      "on": "Activé",
+      "off": "Désactivé",
+      "switchLabel": "{{source}}, {{state}}",
+      "saved": "Sources enregistrées."
     }
   },
   "onboarding": {
