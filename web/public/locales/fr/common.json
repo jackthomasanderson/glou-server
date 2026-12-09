@@ -3659,7 +3659,11 @@
     "pending": "Recherche en cours…",
     "readOn": "lue le {{date}}",
     "announce": {
-      "searching": "Recherche Vivino en cours"
+      "searching": "Recherche Vivino en cours",
+      "applied_one": "{{count}} champ appliqué",
+      "applied_other": "{{count}} champs appliqués",
+      "applied_zero": "Aucun champ appliqué",
+      "ready": "Propositions prêtes"
     },
     "reason": {
       "producer": "Indiquez le producteur."
@@ -3731,11 +3735,13 @@
       "taste": "Goût selon Vivino",
       "apart": "Gardé à part, hors de la valeur de votre cave",
       "apartHint": "Ces informations ne comptent ni dans la valeur de votre cave ni dans vos dépenses.",
-      "count": "{{checked}} champs cochés sur {{total}}",
       "needOne": "Cochez au moins un champ pour appliquer.",
       "apply_one": "Appliquer {{count}} champ",
       "apply_other": "Appliquer {{count}} champs",
-      "apply_zero": "Appliquer"
+      "apply_zero": "Appliquer",
+      "count_one": "{{count}} champ coché sur {{total}}",
+      "count_other": "{{count}} champs cochés sur {{total}}",
+      "count_zero": "{{count}} champ coché sur {{total}}"
     },
     "onVivino": {
       "title": "Sur Vivino",
@@ -3792,6 +3798,11 @@
       "vegetal": "Végétal",
       "microbio": "Fermentation",
       "non_oak": "Sans bois"
+    },
+    "received": {
+      "title": "Reçu d'une source",
+      "hint": "Ces valeurs viennent d'un site ; modifiez-en une et sa mention disparaît.",
+      "photo": "Photo"
     }
   }
 }

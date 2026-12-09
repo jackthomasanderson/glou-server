@@ -65,7 +65,17 @@ function EnrichmentPanel({ mode, category, producer, name, vintage, color, curre
   const [linkNotice, setLinkNotice] = useState<Notice | null>(null);
   const [autoResult, setAuto] = useState<Auto | null>(null);
   const [disabledSources, setDisabledSources] = useState<Set<EnrichmentSourceId>>(new Set());
+  const [announcement, setAnnouncement] = useState('');
   const abort = useRef<AbortController | null>(null);
+  // Where the review was opened from: the focus goes back there when it closes (ux-ui §10.16.1).
+  const opener = useRef<HTMLElement | null>(null);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const rememberOpener = () => { opener.current = document.activeElement as HTMLElement | null; };
+  const returnFocus = () => requestAnimationFrame(() => {
+    const target = opener.current?.isConnected ? opener.current : sectionRef.current;
+    target?.focus();
+  });
+  const closeReview = () => { setProposal(null); returnFocus(); };
 
   const hasSource = (id: EnrichmentSourceId) => sources.has(id) && !disabledSources.has(id);
   const vivinoAllowed = hasSource('vivino') && (category === 'wine' || category === 'sparkling');
@@ -135,7 +145,7 @@ function EnrichmentPanel({ mode, category, producer, name, vintage, color, curre
       setAuto({ key: autoKey, state: 'searching' });
       try {
         const found = await enrichmentClient.lookup('vivino', vivinoQuery(), controller.signal);
-        if (!controller.signal.aborted) setAuto({ key: autoKey, state: 'found', proposal: found });
+        if (!controller.signal.aborted) { setAuto({ key: autoKey, state: 'found', proposal: found }); setAnnouncement(t('enrichment.announce.ready')); }
       } catch {
         if (!controller.signal.aborted) setAuto({ key: autoKey, state: 'none' });
       }
@@ -148,7 +158,9 @@ function EnrichmentPanel({ mode, category, producer, name, vintage, color, curre
 
   const applyReview = async (applied: ReviewApplied, photo: { path?: string; failed?: 'failed' | 'tooLarge' }) => {
     await onApply(applied, photo);
+    setAnnouncement(t('enrichment.announce.applied', { count: applied.checkedCount }));
     setProposal(null);
+    returnFocus();
     setAuto(null);
     setNotice(photo.failed
       ? { kind: 'warning', text: t(photo.failed === 'tooLarge' ? 'enrichment.message.photoTooLarge' : 'enrichment.message.photoFailed') }
@@ -162,7 +174,7 @@ function EnrichmentPanel({ mode, category, producer, name, vintage, color, curre
 
 
   return (
-    <section className="flex flex-col gap-2" aria-label={t('enrichment.section')} data-testid="enrichment-section">
+    <section ref={sectionRef} tabIndex={-1} className="flex flex-col gap-2 outline-none" aria-label={t('enrichment.section')} data-testid="enrichment-section">
       <h3 className="text-sm font-semibold">{t('enrichment.section')}</h3>
       <div className="flex flex-col gap-2 sm:flex-row">
         {vivinoAllowed && (
@@ -173,7 +185,7 @@ function EnrichmentPanel({ mode, category, producer, name, vintage, color, curre
             className="min-h-11 flex-1 whitespace-normal"
             startContent={pending === 'vivino' ? <Spinner size="sm" /> : <Wine className="size-5" aria-hidden="true" />}
             isDisabled={pending === 'vivino'}
-            onPress={() => { if (!vivinoReason) void lookup('vivino', vivinoQuery(), setNotice); }}
+            onPress={() => { if (!vivinoReason) { rememberOpener(); void lookup('vivino', vivinoQuery(), setNotice); } }}
           >
             {pending === 'vivino' ? t('enrichment.pending') : t('enrichment.fromVivino')}
           </OfflineBlockedButton>
@@ -185,7 +197,7 @@ function EnrichmentPanel({ mode, category, producer, name, vintage, color, curre
             variant="bordered"
             className="min-h-11 flex-1 whitespace-normal"
             startContent={<Globe className="size-5" aria-hidden="true" />}
-            onPress={() => { if (!linkReason) { setLinkNotice(null); setLinkOpen(true); } }}
+            onPress={() => { if (!linkReason) { rememberOpener(); setLinkNotice(null); setLinkOpen(true); } }}
           >
             {t('enrichment.fromLink')}
           </OfflineBlockedButton>
@@ -193,7 +205,7 @@ function EnrichmentPanel({ mode, category, producer, name, vintage, color, curre
       </div>
       {vivinoReason && vivinoAllowed && <p className="text-xs text-foreground-500">{vivinoReason}</p>}
       {!vivinoReason && linkReason && <p className="text-xs text-foreground-500">{linkReason}</p>}
-      <p className="sr-only" aria-live="polite">{pending === 'vivino' ? t('enrichment.announce.searching') : ''}</p>
+      <p className="sr-only" aria-live="polite" data-testid="enrichment-announce">{pending === 'vivino' ? t('enrichment.announce.searching') : announcement}</p>
       {notice && <NoticeLine value={notice} t={t} />}
 
       {showAutoLine && (
@@ -204,7 +216,7 @@ function EnrichmentPanel({ mode, category, producer, name, vintage, color, curre
           {autoShown && auto.state === 'found' && (
             <span className="flex flex-wrap items-center gap-1">
               {t('enrichment.auto.found')}
-              <Button size="sm" variant="light" color="primary" className="min-h-11" onPress={() => setProposal(auto.proposal ?? null)}>
+              <Button size="sm" variant="light" color="primary" className="min-h-11" onPress={() => { rememberOpener(); setProposal(auto.proposal ?? null); }}>
                 {t('enrichment.auto.see')}
               </Button>
             </span>
@@ -217,7 +229,7 @@ function EnrichmentPanel({ mode, category, producer, name, vintage, color, curre
         proposal={proposal}
         current={current}
         wineName={wineName}
-        onClose={() => setProposal(null)}
+        onClose={closeReview}
         onApply={applyReview}
         storePhoto={enrichmentClient.storePhoto}
       />

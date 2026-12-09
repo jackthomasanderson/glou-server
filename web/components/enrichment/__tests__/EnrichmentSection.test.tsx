@@ -91,6 +91,7 @@ describe('EnrichmentSection', () => {
     const [applied, photo] = onApply.mock.calls[0];
     expect(applied.values).toEqual({ appellation: 'Margaux' });
     expect(photo.path).toBe('/uploads/p.png');
+    expect(screen.getByTestId('enrichment-announce')).toHaveTextContent('enrichment.announce.applied');
   });
 
   it('FEAT-121-AC6: when the photo cannot be stored, the other fields are applied and a message stays', async () => {

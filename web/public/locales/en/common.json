@@ -3657,7 +3657,11 @@
     "pending": "Searching…",
     "readOn": "read on {{date}}",
     "announce": {
-      "searching": "Vivino search in progress"
+      "searching": "Vivino search in progress",
+      "applied_one": "{{count}} field applied",
+      "applied_other": "{{count}} fields applied",
+      "applied_zero": "No field applied",
+      "ready": "Proposals ready"
     },
     "reason": {
       "producer": "Enter the producer."
@@ -3729,11 +3733,13 @@
       "taste": "Taste according to Vivino",
       "apart": "Kept apart, outside your cellar's value",
       "apartHint": "This information counts neither in your cellar's value nor in your spending.",
-      "count": "{{checked}} fields checked of {{total}}",
       "needOne": "Check at least one field to apply.",
       "apply_one": "Apply {{count}} field",
       "apply_other": "Apply {{count}} fields",
-      "apply_zero": "Apply"
+      "apply_zero": "Apply",
+      "count_one": "{{count}} field checked of {{total}}",
+      "count_other": "{{count}} fields checked of {{total}}",
+      "count_zero": "{{count}} fields checked of {{total}}"
     },
     "onVivino": {
       "title": "On Vivino",
@@ -3790,6 +3796,11 @@
       "vegetal": "Vegetal",
       "microbio": "Fermentation",
       "non_oak": "Unoaked"
+    },
+    "received": {
+      "title": "Received from a source",
+      "hint": "These values come from a site; change one and its mention goes away.",
+      "photo": "Photo"
     }
   }
 }

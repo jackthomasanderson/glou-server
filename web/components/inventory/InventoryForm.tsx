@@ -35,6 +35,7 @@ import { isFormDirty, haveSameIds } from '@/lib/forms/dirtyState';
 import { buildEditPatch } from '@/lib/forms/editPatch';
 import { sentSources, tagSources, type FormSources } from '@/lib/enrichment/formSources';
 import type { EnrichmentFieldSource, SourceReadingsInput } from '@shared/enrichment';
+import { ReceivedMentions } from '@/components/enrichment/ReceivedMentions';
 import { EnrichmentSection } from '@/components/enrichment/EnrichmentSection';
 import type { ReviewApplied, ReviewCurrent } from '@/lib/enrichment/review';
 
@@ -635,6 +636,11 @@ export function InventoryForm({
                     )}
 
                     {/* FEAT-121 (ux-ui.md §10.16.2): complete the sheet from a source; the review writes into the form, saving stays the usual gesture. */}
+                    {isEditing && initialValues && (
+                      <div className="mt-3">
+                        <ReceivedMentions fieldSources={initialValues.fieldSources} initial={initialValues as Record<string, unknown>} values={values as Record<string, unknown>} />
+                      </div>
+                    )}
                     {!isEditing && (
                       <div className="mt-3">
                         <EnrichmentSection

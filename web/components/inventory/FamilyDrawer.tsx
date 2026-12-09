@@ -340,6 +340,9 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
               ? <img loading="lazy" decoding="async" src={p.photoUrl} alt={p.name} className="max-h-full max-w-full object-contain" />
               : <CategoryIcon category={p.category} size={64} className="opacity-20 text-white" />}
           </div>
+          {typeof p.fieldSources?.photoUrl === 'object' && p.photoUrl && (
+            <p className="-mt-1 mb-2" data-testid="photo-caption"><FieldSourceBadge source={p.fieldSources.photoUrl} t={t} /></p>
+          )}
           <p className="text-sm font-semibold" data-testid="family-drawer-stock" aria-label={[wineName(p), stock.spoken].join(', ')}>
             {keepNumbersWhole(stockText)}
             {stock.value > 0 && <span className="text-foreground-500 font-normal"> · {t('familyDrawer.value', { value: formatCurrency(stock.value, lang) })}</span>}

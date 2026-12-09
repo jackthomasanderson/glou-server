@@ -96,6 +96,8 @@ export interface ReviewApplied {
   /** The provenance of each field written, and of each reading. */
   fieldSources: Record<string, EnrichmentFieldSource>;
   readings: SourceReadingsInput;
+  /** How many boxes were checked (« 4 champs appliqués »). */
+  checkedCount: number;
   /** The photo to store with Glou's photos, when its row is checked. */
   photo?: { url: string };
 }
@@ -103,7 +105,7 @@ export interface ReviewApplied {
 export function applyReview(proposal: Proposal, rows: readonly ReviewRow[], checked: ReadonlySet<ReviewRowId>): ReviewApplied {
   const origin: EnrichmentFieldSource = { source: 'enrichment', provider: proposal.source, url: proposal.sourceUrl };
   const { fields } = proposal;
-  const applied: ReviewApplied = { origin, values: {}, fieldSources: {}, readings: {} };
+  const applied: ReviewApplied = { origin, values: {}, fieldSources: {}, readings: {}, checkedCount: rows.filter((row) => checked.has(row.id)).length };
   const put = (keys: Record<string, unknown>) => {
     for (const [key, value] of Object.entries(keys)) {
       applied.values[key] = value;

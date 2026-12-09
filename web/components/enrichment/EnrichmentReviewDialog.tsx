@@ -238,7 +238,7 @@ function ReviewScreen({ proposal, current, wineName, onClose, onApply, storePhot
         </ModalBody>
         <ModalFooter className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-sm">
-            <p aria-live="polite" data-testid="review-count">{t('enrichment.review.count', { checked: count, total: rows.length })}</p>
+            <p aria-live="polite" data-testid="review-count">{t('enrichment.review.count', { count, total: rows.length })}</p>
             {count === 0 && <p className="text-xs text-foreground-500">{t('enrichment.review.needOne')}</p>}
           </div>
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
