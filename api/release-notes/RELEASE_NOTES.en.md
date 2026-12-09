@@ -13,6 +13,7 @@ One plain-text line per note, no Markdown. Releasing moves the upcoming notes un
 - Tastings: select several tastings in the journal, across its pages and searches, and delete them at once after one confirmation. The stock does not change.
 - The add form remembers the last cellar chosen on this device, one for bottles and one for cigars, and offers it for the next add; the cellar of the page you add from still comes first.
 - Audit log: deleting a tasting is now noted there, with the member, the wine and the day tasted, and a bulk delete takes a single entry with the number of tastings deleted.
+- Complete a sheet from Vivino or from the address of a page: on a wine's drawer and in the add form, a review screen shows field by field what would change, and only the boxes you check are written, with the mention « according to Vivino »; the rating, the price seen and the taste according to Vivino are kept apart, outside your cellar's value. Each source is switched on in Administration → System configuration, off by default.
 
 ### Improved
 - Maturity: the same four words everywhere, "Too young", "Ready to drink", "At its peak" and "Past its best", based on your dates on the cards and based on your tasting in the journal ("At its best" becomes "Ready to drink"); a wine is "At its peak" from 90% of its curve, and the consumption plan and the tasting urgency counter now only keep the wines at their peak or past their best, so their figures may drop.

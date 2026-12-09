@@ -24,7 +24,7 @@ function unit(fields: Partial<StateItem> & { id: string; category?: string }): R
     purchasedAt: DAY, cigarsPerBox: null, cigarsLeft: null, parentItemId: null, writtenOffAt: null,
     needsReview: false, category: 'wine', location: null,
     purchasePrice: 20, estimatedValue: null, purchasePlace: null, bottleSize: '75cl', quantity: 1,
-    isOpened: false, fillLevel: null, openedAt: null, lockedFields: [], fieldSources: null,
+    isOpened: false, fillLevel: null, openedAt: null, fieldSources: null,
     deletedAt: null, createdAt: DAY, updatedAt: DAY, updatedBy: null, finishedAt: null, finishedBy: null,
     ...fields,
   };
@@ -178,7 +178,7 @@ const expectAppError = async (promise: Promise<unknown>, status: number, code: s
 
 describe('applyState — detach (FEAT-103)', () => {
   it('c1: opening one bottle of a group of 6 leaves a group of 5 and one opened bottle, 6 in stock', async () => {
-    const db = fakeDb([unit({ id: 'g', quantity: 6, lockedFields: ['purchasePrice'], location: 'A3' })], {
+    const db = fakeDb([unit({ id: 'g', quantity: 6, fieldSources: { purchasePrice: 'import_csv' }, location: 'A3' })], {
       slots: [slot({ itemId: 'g', column: 2, row: 3 })],
     });
 
@@ -196,7 +196,7 @@ describe('applyState — detach (FEAT-103)', () => {
       quantity: 1, isOpened: true, fillLevel: 60, openedAt: NOW, parentItemId: 'g',
       // The copy keeps what it was bought as.
       cellarId: 'c1', purchasePrice: 20, purchasedAt: DAY, bottleSize: '75cl',
-      location: 'A3', productId: 'p1', lockedFields: ['purchasePrice'], userId: 'member', needsReview: false,
+      location: 'A3', productId: 'p1', fieldSources: { purchasePrice: 'import_csv' }, userId: 'member', needsReview: false,
     });
     expect(result.changed.map((row) => row.id)).toEqual(['g']);
     expect(result.removedIds).toEqual([]);
@@ -709,7 +709,7 @@ describe('applyState — reattach (FEAT-106)', () => {
     const { db, subId } = await openedFromSix();
 
     await expectAppError(
-      apply(db, subId, { unit: { location: 'Rack B', lockedFields: ['location'] }, state: { isOpened: false, fillLevel: 100 } }),
+      apply(db, subId, { unit: { location: 'Rack B' }, state: { isOpened: false, fillLevel: 100 } }),
       400, 'FIELDS_WITH_REATTACH',
     );
     expect(db.items.has(subId)).toBe(true);

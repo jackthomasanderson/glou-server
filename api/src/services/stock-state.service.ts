@@ -405,8 +405,8 @@ async function slotsJoin(
   return mine.length === 0 || theirs.length === 0;
 }
 
-/** Written by the service itself (locks, sources, the finish stamp), not fields a member asked to change. */
-const REATTACH_BOOKKEEPING = new Set(['lockedFields', 'fieldSources', 'updatedBy', 'finishedAt', 'finishedBy']);
+/** Written by the service itself (sources, the finish stamp), not fields a member asked to change. */
+const REATTACH_BOOKKEEPING = new Set(['fieldSources', 'updatedBy', 'finishedAt', 'finishedBy']);
 
 /** The columns of `next` that differ from `item`: only what really changes is written. */
 function changedColumns(item: StateItem, next: StateItem): Partial<UnitColumns> {

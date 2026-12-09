@@ -17,6 +17,7 @@ import { RegistrationCard } from '@/components/admin/config/access/RegistrationC
 import { BackupsCard } from '@/components/admin/config/data/BackupsCard';
 import { RetentionCard } from '@/components/admin/config/data/RetentionCard';
 import { PurgeCard } from '@/components/admin/config/data/PurgeCard';
+import { EnrichmentSourcesCard } from '@/components/admin/config/data/EnrichmentSourcesCard';
 import { VersionCard } from '@/components/admin/config/system/VersionCard';
 import { ScanStatusCard } from '@/components/admin/config/system/ScanStatusCard';
 import { ConfigHistoryCard } from '@/components/admin/config/system/ConfigHistoryCard';
@@ -120,6 +121,7 @@ export function SystemConfigSection({ hasBackupProblem = false, selectedTab, onT
             {panel('data', <>
               <BackupsCard config={config} />
               <RetentionCard config={config} />
+              <EnrichmentSourcesCard config={config} />
               <PurgeCard />
             </>)}
           </Tab>

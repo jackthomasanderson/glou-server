@@ -62,7 +62,7 @@ function family(fields: Record<string, unknown> = {}) {
     // A family always has a category (#593: a wine's drinking window counts).
     category: 'wine',
     tags: [], grapeVarieties: [], alertsPaused: false, alertStatus: 'none',
-    lockedFields: [], fieldSources: null, collections: [],
+    fieldSources: null, collections: [],
     ...fields,
   };
 }
@@ -70,7 +70,7 @@ function family(fields: Record<string, unknown> = {}) {
 /** A unit row read with its family (`include: { product }`). */
 function unitRow(fields: Record<string, unknown> = {}, product: Record<string, unknown> = {}) {
   return {
-    id: 'b1', userId: 'u1', productId: 'p1', lockedFields: [], fieldSources: null, deletedAt: null,
+    id: 'b1', userId: 'u1', productId: 'p1', fieldSources: null, deletedAt: null,
     isOpened: false, fillLevel: null, ...fields, product: family(product),
   };
 }
@@ -292,41 +292,22 @@ describe('InventoryService', () => {
     expect(slots.rows.find((row) => row.itemId === 'b1')).toMatchObject({ deletedAt: data.deletedAt });
   });
 
-  it('updateItem - a manual edit overrides lockedFields (manual entry has priority)', async () => {
-    const existingItem = unitRow({}, { lockedFields: ['name', 'vintage'] });
+  // FEAT-121 (#1081): no lock any more — a value written by hand is the
+  // member's, its source (scan, import, a site) goes.
+  it('updateItem - a manual edit takes the source off the fields it writes (manual entry has priority)', async () => {
+    const existingItem = unitRow({}, {
+      fieldSources: { name: 'ocr', vintage: 'ocr', region: { source: 'enrichment', provider: 'vivino', url: 'https://www.vivino.com/w/1' } },
+    });
     vi.mocked(prisma.inventoryItem.findFirst).mockResolvedValue(existingItem as never);
 
-    // Default options → isManualEdit: true, matching the regular PATCH /:id
-    // and guest write routes: a locked field must still accept a fresh
-    // manual edit (e.g. re-editing quantity, or resetting fillLevel/isOpened
-    // back to "full" after it was previously set to "empty").
     await service.updateItem('u1', 'b1', {
       category: 'wine',
       name: 'New Name',
-      producer: 'New Producer',
+      region: 'Médoc',
     });
 
     // #471: the description is written on the family.
-    expect(productUpdateData()).toMatchObject({ name: 'New Name', producer: 'New Producer' });
-  });
-
-  it('updateItem - a non-manual (automated) update still respects lockedFields', async () => {
-    const existingItem = unitRow({}, { lockedFields: ['name', 'vintage'] });
-    vi.mocked(prisma.inventoryItem.findFirst).mockResolvedValue(existingItem as never);
-
-    await service.updateItem(
-      'u1',
-      'b1',
-      {
-        category: 'wine',
-        name: 'Should Not Change', // locked, and this call isn't manual → stripped
-        producer: 'New Producer',   // not locked → allowed
-      },
-      { isManualEdit: false }
-    );
-
-    expect(productUpdateData()?.name).toBeUndefined();
-    expect(productUpdateData()?.producer).toBe('New Producer');
+    expect(productUpdateData()).toMatchObject({ name: 'New Name', region: 'Médoc', fieldSources: { vintage: 'ocr' } });
   });
 
   // #706: a patch moving one end of the window is checked against the other.
@@ -458,11 +439,11 @@ describe('InventoryService', () => {
   });
 
   // #572: the edit form now sends only the changed fields. The other fields
-  // must keep their scan/import source and stay unlocked.
-  it('updateItem - a one-field manual edit locks that field only and keeps the other sources', async () => {
+  // must keep their scan/import source.
+  it('updateItem - a one-field manual edit keeps the other sources', async () => {
     const existingItem = unitRow(
-      { lockedFields: ['fillLevel'], fieldSources: { purchasePlace: 'import_csv' }, purchasePrice: 20 },
-      { lockedFields: ['notes'], fieldSources: { name: 'ocr', vintage: 'ocr', region: 'import_csv' } },
+      { fieldSources: { purchasePlace: 'import_csv' }, purchasePrice: 20 },
+      { fieldSources: { name: 'ocr', vintage: 'ocr', region: 'import_csv' } },
     );
     vi.mocked(prisma.inventoryItem.findFirst).mockResolvedValue(existingItem as never);
 
@@ -470,7 +451,6 @@ describe('InventoryService', () => {
 
     const updateData = vi.mocked(prisma.inventoryItem.update).mock.calls[0]?.[0] as { data: Record<string, unknown> };
     expect(updateData.data.purchasePrice).toBe(25);
-    expect(updateData.data.lockedFields).toEqual(['fillLevel', 'purchasePrice']);
     // Provenance untouched: the column is not even rewritten.
     expect(updateData.data.fieldSources).toBeUndefined();
     // #471: a unit-only edit leaves the family alone (no write, no updatedAt bump).
@@ -649,12 +629,12 @@ describe('InventoryService', () => {
 
       expect(prisma.product.update).toHaveBeenCalledWith({
         where: { id: 'p1' },
-        data: { region: 'Médoc', lockedFields: ['region'], updatedBy: 'u1' },
+        data: { region: 'Médoc', updatedBy: 'u1' },
       });
       // No copy of the description on the units any more (lot Z).
       expect(prisma.$executeRaw).not.toHaveBeenCalled();
       const unitData = vi.mocked(prisma.inventoryItem.update).mock.calls[0]?.[0] as { data: Record<string, unknown> };
-      expect(unitData.data).toMatchObject({ purchasePrice: 25, lockedFields: ['purchasePrice'], updatedBy: 'u1' });
+      expect(unitData.data).toMatchObject({ purchasePrice: 25, updatedBy: 'u1' });
       expect(unitData.data).not.toHaveProperty('region');
       // Family first, then the unit.
       expect(vi.mocked(prisma.product.update).mock.invocationCallOrder[0])
@@ -669,7 +649,7 @@ describe('InventoryService', () => {
         id, userId: 'u1', productId: 'p1', cellarId: 'garage', purchasePrice: 20, estimatedValue: null, bottleSize: null,
         cigarsPerBox: null, cigarsLeft: null, isOpened: false, fillLevel: null, openedAt: null, writtenOffAt: null,
         deletedAt: null, needsReview: false, parentItemId: null,
-        purchasePlace: null, location: null, lockedFields: [], fieldSources: null,
+        purchasePlace: null, location: null, fieldSources: null,
         createdAt: new Date('2026-01-01T00:00:00.000Z'), updatedAt: new Date('2026-10-02T00:00:00.000Z'), ...fields,
       });
       beforeEach(() => {
@@ -773,7 +753,7 @@ describe('InventoryService', () => {
 
     // #471 (F2 review): two members editing the family through two sibling
     // bottles — the family is locked and re-read in the transaction, so the
-    // first one's lock and window are not computed away by the second.
+    // first one's sources and window are not computed away by the second.
     describe('concurrent edits of one family through sibling bottles', () => {
       it('locks the family row before reading it, inside the transaction', async () => {
         vi.mocked(prisma.inventoryItem.findFirst).mockResolvedValue(unitRow() as never);
@@ -789,15 +769,18 @@ describe('InventoryService', () => {
           .toBeLessThan(vi.mocked(prisma.$queryRaw).mock.invocationCallOrder[0]);
       });
 
-      it("keeps the lock another member's edit just put on the family", async () => {
-        // Read before the other edit committed: no lock yet.
-        vi.mocked(prisma.inventoryItem.findFirst).mockResolvedValue(unitRow({ id: 'b2' }) as never);
-        // Once locked: the sibling bottle's edit of the colour is there.
-        vi.mocked(prisma.product.findUniqueOrThrow).mockResolvedValue(family({ color: 'red', lockedFields: ['color'] }) as never);
+      it("keeps the source another member's write just put on the family", async () => {
+        // Read before the other write committed: no source yet.
+        vi.mocked(prisma.inventoryItem.findFirst).mockResolvedValue(unitRow({ id: 'b2' }, { region: 'Bordeaux' }) as never);
+        // Once locked: the sibling's write of the colour, from Vivino, is there; the region still has its scan source.
+        const vivino = { source: 'enrichment', provider: 'vivino', url: 'https://www.vivino.com/w/1' };
+        vi.mocked(prisma.product.findUniqueOrThrow).mockResolvedValue(
+          family({ color: 'red', region: 'Bordeaux', fieldSources: { color: vivino, region: 'ocr' } }) as never,
+        );
 
         await service.updateItem('u1', 'b2', { region: 'Médoc' });
 
-        expect(productUpdateData()).toMatchObject({ region: 'Médoc', lockedFields: ['color', 'region'] });
+        expect(productUpdateData()).toMatchObject({ region: 'Médoc', fieldSources: { color: vivino } });
       });
 
       it('checks a drinking window end against the other end as stored once locked', async () => {
@@ -836,35 +819,33 @@ describe('InventoryService', () => {
       expect(prisma.product.update).not.toHaveBeenCalled();
     });
 
-    it('a non-manual update keeps the field sources on the side of each field', async () => {
+    it('a write tagged with its source keeps the field sources on the side of each field', async () => {
       vi.mocked(prisma.inventoryItem.findFirst).mockResolvedValue(unitRow() as never);
 
       await service.updateItem('u1', 'b1', { name: 'Talbot', bottleSize: '75cl' }, {
-        isManualEdit: false, fieldSources: { name: 'ocr', bottleSize: 'ocr' },
+        fieldSources: { name: 'ocr', bottleSize: 'ocr' },
       });
 
       expect(productUpdateData()).toMatchObject({ name: 'Talbot', fieldSources: { name: 'ocr' } });
-      expect(productUpdateData()).not.toHaveProperty('lockedFields');
       const unitData = vi.mocked(prisma.inventoryItem.update).mock.calls[0]?.[0] as { data: Record<string, unknown> };
       expect(unitData.data).toMatchObject({ bottleSize: '75cl', fieldSources: { bottleSize: 'ocr' } });
     });
 
-    it('answers with the flat record, its locks and sources merged from both sides', async () => {
+    it('answers with the flat record, its sources merged from both sides', async () => {
       vi.mocked(prisma.inventoryItem.findFirst).mockResolvedValue(unitRow() as never);
       vi.mocked(prisma.inventoryItem.update).mockResolvedValue(unitRow(
-        { region: 'stale', lockedFields: ['fillLevel', 'region'], fieldSources: { purchasePlace: 'import_csv', region: 'ocr' } },
-        { region: 'Médoc', lockedFields: ['region'], fieldSources: { name: 'ocr' } },
+        { region: 'stale', fieldSources: { purchasePlace: 'import_csv', region: 'ocr' } },
+        { region: 'Médoc', fieldSources: { name: 'ocr' } },
       ) as never);
 
       const result = await service.updateItem('u1', 'b1', { region: 'Médoc' });
 
       const item = result && 'item' in result ? result.item : null;
       expect(item).toMatchObject({ region: 'Médoc', fieldSources: { purchasePlace: 'import_csv', name: 'ocr' } });
-      expect([...(item?.lockedFields ?? [])].sort()).toEqual(['fillLevel', 'region']);
     });
   });
 
-  // ─── ISSUE_034: bulk actions must not be neutralised by lockedFields ──────
+  // ─── ISSUE_034: a bulk action is a user action ───────────────────────────
 
   /**
    * Wires the mocked `$transaction` to run its callback against a fake
@@ -912,9 +893,9 @@ describe('InventoryService', () => {
     expect(prisma.product.update).not.toHaveBeenCalled();
   });
 
-  it('bulkUpdate - applies the patch to locked fields (a bulk action is a user action)', async () => {
+  it('bulkUpdate - applies the patch (a bulk action is a user action)', async () => {
     vi.mocked(prisma.inventoryItem.findMany).mockResolvedValue([
-      unitRow({ lockedFields: ['location'], location: 'Rack A' }),
+      unitRow({ location: 'Rack A' }),
     ] as never);
     const txUpdate = mockTransactionClient();
 
@@ -1566,10 +1547,10 @@ describe('InventoryService', () => {
       const update = vi.spyOn(service, 'updateItem').mockResolvedValue({ item: { id: 'b1' }, changes: [] } as never);
 
       expect(await service.rollbackField('u1', 'b1', 'region', 'Bordeaux')).toMatchObject({ status: 'success' });
-      expect(update).toHaveBeenCalledWith('u1', 'b1', { region: 'Bordeaux' }, { isManualEdit: true, bypassFieldLock: true, slotChoice: 'auto' });
+      expect(update).toHaveBeenCalledWith('u1', 'b1', { region: 'Bordeaux' }, { slotChoice: 'auto' });
     });
 
-    it('drops the former ownership flag of an older client from an edit, without locking it', async () => {
+    it('drops the former ownership flag of an older client from an edit', async () => {
       vi.mocked(prisma.inventoryItem.findFirst).mockResolvedValue(unitRow({ quantity: 1 }) as never);
 
       await service.updateItem('u1', 'b1', { isOwned: true, location: 'Rack C' } as never);
@@ -1577,7 +1558,6 @@ describe('InventoryService', () => {
       const written = vi.mocked(prisma.inventoryItem.update).mock.calls[0]?.[0] as { data: Record<string, unknown> };
       expect(written.data).toMatchObject({ location: 'Rack C' });
       expect(written.data).not.toHaveProperty('isOwned');
-      expect(written.data.lockedFields).not.toContain('isOwned');
     });
 
     it('still restores a value of the line\'s own history', async () => {
@@ -1586,7 +1566,7 @@ describe('InventoryService', () => {
       const update = vi.spyOn(service, 'updateItem').mockResolvedValue({ item: { id: 'b1' }, changes: [] } as never);
 
       expect(await service.rollbackField('u1', 'b1', 'location', 'Rack A')).toMatchObject({ status: 'success' });
-      expect(update).toHaveBeenCalledWith('u1', 'b1', { location: 'Rack A' }, { isManualEdit: true, bypassFieldLock: true, slotChoice: 'auto' });
+      expect(update).toHaveBeenCalledWith('u1', 'b1', { location: 'Rack A' }, { slotChoice: 'auto' });
     });
   });
 
@@ -1902,7 +1882,7 @@ describe('InventoryService', () => {
     const wine = {
       category: 'wine', name: 'Talbot', producer: 'Château Talbot', vintage: 2015, region: 'Bordeaux',
       notes: 'Gift', tags: ['gift'], purchasePrice: 20, cellarId: 'c1', bottleSize: '75cl',
-      grapeVarieties: [], isOpened: false, alertStatus: 'none', lockedFields: [],
+      grapeVarieties: [], isOpened: false, alertStatus: 'none',
     };
     const created = () => vi.mocked(prisma.inventoryItem.create).mock.calls[0]?.[0]?.data as Record<string, any>;
 
@@ -2007,7 +1987,7 @@ describe('InventoryService', () => {
 
     // #471 (FEAT-95 c1-c2): a cigar group is N boxes of M cigars, or N single cigars.
     it('creates a group of closed boxes, the box size on the unit only', async () => {
-      const cigar = { category: 'cigar', name: 'Robusto', producer: 'Partagás', format: 'Robusto', tags: [], isOpened: false, alertStatus: 'none', lockedFields: [] };
+      const cigar = { category: 'cigar', name: 'Robusto', producer: 'Partagás', format: 'Robusto', tags: [], isOpened: false, alertStatus: 'none' };
       await service.createItem('u1', { ...cigar, quantity: 3, cigarsPerBox: 25, purchasePrice: 200 } as never);
 
       expect(created()).toMatchObject({ quantity: 3, cigarsPerBox: 25, purchasePrice: 200 });
@@ -2017,7 +1997,7 @@ describe('InventoryService', () => {
     });
 
     it('creates one opened box with the cigars left in it', async () => {
-      const cigar = { category: 'cigar', name: 'Robusto', producer: 'Partagás', tags: [], alertStatus: 'none', lockedFields: [] };
+      const cigar = { category: 'cigar', name: 'Robusto', producer: 'Partagás', tags: [], alertStatus: 'none' };
       await service.createItem('u1', { ...cigar, quantity: 1, cigarsPerBox: 25, isOpened: true, cigarsLeft: 10 } as never);
 
       expect(created()).toMatchObject({ quantity: 1, cigarsPerBox: 25, isOpened: true, cigarsLeft: 10 });
@@ -2047,17 +2027,25 @@ describe('InventoryService', () => {
       expect(view.purchasedAt).toBe('2026-01-15');
     });
 
-    it('splits field sources and locks between the family and the unit', async () => {
-      await service.createItem(
-        'u1', { ...wine, lockedFields: ['name', 'purchasePrice'] } as never, undefined,
-        { name: 'import_csv', purchasePrice: 'import_csv' },
-      );
+    it('FEAT-121-AC4: writes the readings of a review applied in the add form on the new wine, with their source', async () => {
+      const vivino = { source: 'enrichment' as const, provider: 'vivino' as const, url: 'https://www.vivino.com/w/1' };
+      const readAt = '2026-12-04T10:00:00.000Z';
+      await service.createItem('u1', wine as never, undefined, { region: vivino, vivinoRating: vivino, purchasePrice: 'import_csv' }, {
+        vivinoRating: { rating: 4.2, ratingCount: 1234, readAt },
+      });
 
       expect(created().product.create).toMatchObject({
-        fieldSources: { name: 'import_csv' }, lockedFields: ['name'],
+        vivinoRating: 4.2, vivinoRatingCount: 1234, vivinoRatingReadAt: new Date(readAt),
+        fieldSources: { region: vivino, vivinoRating: vivino },
       });
       expect(created().fieldSources).toEqual({ purchasePrice: 'import_csv' });
-      expect(created().lockedFields).toEqual(['purchasePrice']);
+    });
+
+    it('splits field sources between the family and the unit', async () => {
+      await service.createItem('u1', wine as never, undefined, { name: 'import_csv', purchasePrice: 'import_csv' });
+
+      expect(created().product.create).toMatchObject({ fieldSources: { name: 'import_csv' } });
+      expect(created().fieldSources).toEqual({ purchasePrice: 'import_csv' });
     });
   });
 });

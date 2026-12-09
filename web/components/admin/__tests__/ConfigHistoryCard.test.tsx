@@ -97,14 +97,14 @@ describe('ConfigHistoryCard (#760)', () => {
   it('shows an entry written before #760 (whole form, no previous value) without raw JSON', () => {
     entries = [
       entry('gotify', null, { gotifyEnabled: true, gotifyUrl: 'https://g.example', gotifyTokenEnc: '••••••••' }, 1),
-      entry('integrations', null, {}, 2),
+      entry('network', null, {}, 2),
       { ...entry('smtp', null, null, 3), maskedNewVal: 'not json' },
     ];
     render(<ConfigHistoryCard />);
     expect(screen.getByText('Gotify notifications: on')).toBeInTheDocument();
     expect(screen.getByText('Gotify URL: https://g.example')).toBeInTheDocument();
     expect(screen.getByText('Gotify token: saved, not shown')).toBeInTheDocument();
-    expect(screen.getByText('Integrations')).toBeInTheDocument();
+    expect(screen.getByText('Public URL and network')).toBeInTheDocument();
     expect(screen.getAllByText('Saved, no details recorded.')).toHaveLength(2);
     expect(screen.queryByText(/••••|\{/)).toBeNull();
   });

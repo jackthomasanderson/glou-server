@@ -93,6 +93,7 @@ export const CONFIG = {
   gotifyEnabled: false, gotifyUrl: null, gotifyTokenMasked: null,
   logRetentionDays: 90, sessionRetentionDays: 30, guestShareRetentionDays: 30,
   publicUrl: null, effectivePublicUrl: 'http://localhost:3000',
-  registrationOpen: false, backupEnabled: true, backupRetentionDays: 7, backupHour: 3, timeZone: 'UTC',
+  registrationOpen: false, enrichmentVivinoEnabled: false, enrichmentLinkEnabled: false,
+  backupEnabled: true, backupRetentionDays: 7, backupHour: 3, timeZone: 'UTC',
   updatedAt: null, updatedBy: null,
 };

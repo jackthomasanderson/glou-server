@@ -11,6 +11,7 @@ import { useAddProductsToCollection, useRemoveProductFromCollection } from '@/ho
 import { applyCollectionChanges } from '@/lib/collections/sync';
 import { notifySuccess } from '@/lib/toast';
 import { InventoryForm } from './InventoryForm';
+import type { SourceWrite } from '@/lib/enrichment/formSources';
 
 interface EditWineDialogProps {
   /** The wine whose description is edited; null keeps the form closed. */
@@ -38,7 +39,8 @@ export function EditWineDialog({ product, onClose, onSaved }: EditWineDialogProp
 
   const save = async (entry: Partial<InventoryItem>, collectionIds: string[]) => {
     if (!product) return;
-    const patch = descriptionPatch(entry);
+    // FEAT-05 / FEAT-121: the provenance of the values written (a curve from a maturity reference…).
+    const patch = { ...descriptionPatch(entry), ...(entry.fieldSources ? { fieldSources: entry.fieldSources as SourceWrite['fieldSources'] } : {}) };
     try {
       // Only the collections changed: no PATCH, which would bump the version for nothing.
       if (Object.keys(patch).length > 0) {

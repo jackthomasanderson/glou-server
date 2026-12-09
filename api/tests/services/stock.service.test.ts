@@ -29,7 +29,7 @@ function family(fields: Record<string, unknown> = {}) {
     ...Object.fromEntries(PRODUCT_FIELDS.map((field) => [field, null])),
     category: 'wine', name: 'Cuvée X', producer: 'Domaine Y', region: 'Bordeaux',
     tags: [], grapeVarieties: [], otherPhotoUrls: [], alertsPaused: false, alertStatus: 'none',
-    lockedFields: [], fieldSources: null, deletedAt: null,
+    fieldSources: null, deletedAt: null,
     createdAt: new Date('2026-01-01T00:00:00Z'), updatedAt: new Date('2026-10-01T10:00:00Z'),
     ...fields,
   };
@@ -42,7 +42,7 @@ function unit(fields: Record<string, unknown> = {}) {
     location: null, purchasePrice: 20, estimatedValue: null, purchasePlace: null,
     purchasedAt: new Date('2026-01-15T00:00:00Z'), bottleSize: null, quantity: 6, cigarsPerBox: null, cigarsLeft: null,
     isOpened: false, fillLevel: null, openedAt: null, parentItemId: null, writtenOffAt: null, needsReview: false,
-    fieldSources: null, lockedFields: [], deletedAt: null,
+    fieldSources: null, deletedAt: null,
     createdAt: new Date('2026-01-15T09:00:00Z'), updatedAt: new Date('2026-01-15T09:00:00Z'),
     // Transitional mirror of the description.
     category: 'wine', name: 'Cuvée X', producer: 'Domaine Y', region: 'Bordeaux',

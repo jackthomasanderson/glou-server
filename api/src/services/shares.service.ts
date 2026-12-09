@@ -1,9 +1,11 @@
 import crypto from 'crypto';
-import { GuestShare, type Prisma } from '@prisma/client';
+import { GuestShare, type Prisma, type Product } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { ShareCreateInput } from '../schemas/shares.schema';
 import { IN_STOCK_ITEM_FILTER } from '../lib/finished-item';
 import type { GuestUndoMarker } from '../lib/guest-write';
+import { fieldSourcesOf, type SourceReadingColumn } from '../lib/product-fields';
+import { readingsOf } from '../lib/source-readings';
 import type { AdminGuestShare } from '../../../shared/shares';
 
 function isShareValid(share: { expiresAt: Date | null; revokedAt: Date | null }): boolean {
@@ -120,14 +122,53 @@ function buildShareItemSelect(hidePrices: boolean, hideNotes: boolean) {
         notes: !hideNotes,
         vintage: true,
         region: true,
+        // FEAT-121: what a source read (« Sur Vivino », « Goût selon Vivino »),
+        // read-only for the guest; a price seen is a price, hidden with them.
+        // `fieldSources` gives the mentions « selon Vivino » of what the guest sees.
+        fieldSources: true,
+        vivinoRating: true,
+        vivinoRatingCount: true,
+        vivinoRatingReadAt: true,
+        seenPrice: !hidePrices,
+        seenPriceCurrency: !hidePrices,
+        seenPriceReadAt: !hidePrices,
+        vivinoTaste: true,
+        vivinoTasteReadAt: true,
       },
     },
   } as const satisfies Prisma.InventoryItemSelect;
 }
 
-/** A shared line as the guest reads it: the unit with its family's description, flat. */
-function servedLine<T extends { product: Record<string, unknown> }>({ product, ...unit }: T) {
-  return { ...unit, ...product } as Omit<T, 'product'> & T['product'];
+/** FEAT-121: the values a guest sees whose mention « selon <site> » they read (a price seen only with the prices). */
+const GUEST_SOURCED_KEYS = ['region', 'photoUrl', 'vivinoRating', 'vivinoTaste'] as const;
+
+/**
+ * A shared line as the guest reads it: the unit with its family's description,
+ * flat; the readings of a source and their mentions only when there are some.
+ */
+function servedLine<T extends { product: Record<string, unknown> }>(
+  { product, ...unit }: T,
+  hidePrices = true,
+) {
+  const {
+    fieldSources, vivinoRating, vivinoRatingCount, vivinoRatingReadAt, seenPrice, seenPriceCurrency, seenPriceReadAt,
+    vivinoTaste, vivinoTasteReadAt, ...description
+  } = product ?? {};
+  const readings = readingsOf({
+    vivinoRating, vivinoRatingCount, vivinoRatingReadAt, seenPrice, seenPriceCurrency, seenPriceReadAt, vivinoTaste, vivinoTasteReadAt,
+  } as Pick<Product, SourceReadingColumn>);
+  const shown = Object.fromEntries(Object.entries(readings).filter(([key, value]) =>
+    value !== null && (!hidePrices || !key.startsWith('seenPrice'))));
+  const sources = fieldSourcesOf((fieldSources ?? null) as Prisma.JsonValue);
+  const keys: readonly string[] = hidePrices ? GUEST_SOURCED_KEYS : [...GUEST_SOURCED_KEYS, 'seenPrice'];
+  const mentions = Object.fromEntries(Object.entries(sources).filter(([key, source]) =>
+    keys.includes(key) && typeof source === 'object'));
+  return {
+    ...unit,
+    ...description,
+    ...shown,
+    ...(Object.keys(mentions).length > 0 ? { fieldSources: mentions } : {}),
+  } as Omit<T, 'product'> & T['product'];
 }
 
 /**
@@ -297,7 +338,7 @@ export const sharesService = {
       where: buildShareWhere(share, SHOWCASE_SCOPE),
       select: buildShareItemSelect(share.hidePrices, share.hideNotes),
     });
-    return redactPrices(items.map(servedLine), share.hidePrices);
+    return redactPrices(items.map((item) => servedLine(item, share.hidePrices)), share.hidePrices);
   },
 
   /**
@@ -320,7 +361,7 @@ export const sharesService = {
       where: { ...where, id: itemId },
       select: buildShareItemSelect(share.hidePrices, share.hideNotes),
     });
-    return item ? redactPrices([servedLine(item)], share.hidePrices)[0] : item;
+    return item ? redactPrices([servedLine(item, share.hidePrices)], share.hidePrices)[0] : item;
   },
 
   /**

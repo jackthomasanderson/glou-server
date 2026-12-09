@@ -28,7 +28,7 @@ function family(fields: Record<string, unknown> = {}) {
     ...Object.fromEntries(PRODUCT_FIELDS.map((field) => [field, null])),
     category: 'wine', name: 'Cuvée X', producer: 'Domaine Y',
     tags: [], grapeVarieties: [], otherPhotoUrls: [], alertsPaused: false, alertStatus: 'none',
-    lockedFields: [], fieldSources: null, deletedAt: null,
+    fieldSources: null, deletedAt: null,
     createdAt: new Date('2026-01-01T00:00:00Z'), updatedAt: new Date('2026-10-01T10:00:00Z'),
     ...fields,
   };
@@ -41,7 +41,7 @@ function unit(fields: Record<string, unknown> = {}) {
     location: null, purchasePrice: 20, estimatedValue: null, purchasePlace: 'Caviste',
     purchasedAt: new Date('2026-01-15T00:00:00Z'), bottleSize: null, quantity: 6, cigarsPerBox: null, cigarsLeft: null,
     isOpened: false, fillLevel: null, openedAt: null, parentItemId: null, writtenOffAt: null, needsReview: false,
-    fieldSources: null, lockedFields: [], deletedAt: null,
+    fieldSources: null, deletedAt: null,
     createdAt: new Date('2026-01-15T09:00:00Z'), updatedAt: new Date('2026-01-15T09:00:00Z'),
     category: 'wine', name: 'Cuvée X', producer: 'Domaine Y',
     ...fields,
@@ -210,7 +210,7 @@ describe('stockSplitService.moveUnits (FEAT-98 c1-c4)', () => {
       {
         where: { id: 'k1' },
         // What the kitchen line left empty, the copies bring (nothing lost).
-        data: { quantity: 3, purchasePlace: 'Caviste', location: null, lockedFields: [], fieldSources: Prisma.DbNull, updatedBy: 'u2' },
+        data: { quantity: 3, purchasePlace: 'Caviste', location: null, fieldSources: Prisma.DbNull, updatedBy: 'u2' },
       },
     ]);
     // D15: an inventory entry that counted the kitchen line keeps the number it found.
@@ -352,10 +352,10 @@ describe('stockSplitService.moveUnits (FEAT-98 c1-c4)', () => {
     expect(prisma.cellar.findUnique).not.toHaveBeenCalled();
   });
 
-  it('a whole group joining an identical one loses nothing of its own: place, location, locks, sources, number to review', async () => {
+  it('a whole group joining an identical one loses nothing of its own: place, location, sources, number to review', async () => {
     rows = [
-      unit({ needsReview: true, location: 'Rack B', lockedFields: ['purchasePrice'], fieldSources: { purchasePrice: 'manual', location: 'import_csv' } }),
-      unit({ id: 'k1', cellarId: 'kitchen', quantity: 1, purchasePlace: ' ', lockedFields: ['location'], fieldSources: { location: 'manual' } }),
+      unit({ needsReview: true, location: 'Rack B', fieldSources: { purchasePrice: 'manual', location: 'import_csv' } }),
+      unit({ id: 'k1', cellarId: 'kitchen', quantity: 1, purchasePlace: ' ', fieldSources: { location: 'manual' } }),
     ];
 
     await stockSplitService.moveUnits('u2', 'g1', { count: 6, cellarId: 'kitchen' });
@@ -363,7 +363,7 @@ describe('stockSplitService.moveUnits (FEAT-98 c1-c4)', () => {
     expect(updates()).toEqual([{
       where: { id: 'k1' },
       data: {
-        quantity: 7, purchasePlace: 'Caviste', location: 'Rack B', lockedFields: ['location', 'purchasePrice'],
+        quantity: 7, purchasePlace: 'Caviste', location: 'Rack B',
         fieldSources: { purchasePrice: 'manual', location: 'manual' }, needsReview: true, updatedBy: 'u2',
       },
     }]);

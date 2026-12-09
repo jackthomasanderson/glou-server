@@ -27,5 +27,11 @@ export const gotifyConfigSchema = z.object({
   gotifyToken: z.string().optional().nullable(),
 });
 
+/** FEAT-121: the enrichment sources' switches, saved together (both are sent). */
+export const enrichmentConfigSchema = z.object({
+  enrichmentVivinoEnabled: z.boolean(),
+  enrichmentLinkEnabled: z.boolean(),
+});
+
 export type SmtpConfigInput = z.infer<typeof smtpConfigSchema>;
 export type GotifyConfigInput = z.infer<typeof gotifyConfigSchema>;

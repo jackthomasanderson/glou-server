@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { PRODUCT_FIELDS, type ProductField } from '../lib/product-fields';
 import { inventoryPatchObject, peakWindowInOrder, PEAK_WINDOW_ORDER } from './inventory.schema';
 import { CATEGORY_VALUES } from '../../../shared/inventory';
+import { checkSourcesWritten, clientFieldSourcesSchema, sourceReadingsShape } from './enrichment.schema';
 
 type PatchField = keyof typeof inventoryPatchObject.shape;
 /** A description field a member may write: `alertStatus` is always derived from the drinking window. */
@@ -22,9 +23,15 @@ const DESCRIPTION_MASK = Object.fromEntries(
  */
 export const productPatchSchema = inventoryPatchObject
   .pick(DESCRIPTION_MASK)
-  .extend({ expectedUpdatedAt: z.string().datetime().optional() })
+  .extend({
+    expectedUpdatedAt: z.string().datetime().optional(),
+    // FEAT-121: the provenance of the values a review applied, and the readings it checked.
+    fieldSources: clientFieldSourcesSchema.optional(),
+    ...sourceReadingsShape,
+  })
   .strict()
-  .refine(peakWindowInOrder, PEAK_WINDOW_ORDER);
+  .refine(peakWindowInOrder, PEAK_WINDOW_ORDER)
+  .superRefine(checkSourcesWritten);
 
 export type ProductPatch = z.infer<typeof productPatchSchema>;
 

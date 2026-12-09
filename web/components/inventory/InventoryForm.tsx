@@ -33,6 +33,13 @@ import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
 import { ParsedNumberInput, ParsedInput } from '@/components/ui/ParsedInput';
 import { isFormDirty, haveSameIds } from '@/lib/forms/dirtyState';
 import { buildEditPatch } from '@/lib/forms/editPatch';
+import { sentSources, tagSources, type FormSources } from '@/lib/enrichment/formSources';
+import type { EnrichmentFieldSource, SourceReadingsInput } from '@shared/enrichment';
+import { ReceivedMentions } from '@/components/enrichment/ReceivedMentions';
+import { EnrichmentSection } from '@/components/enrichment/EnrichmentSection';
+import type { ReviewApplied, ReviewCurrent } from '@/lib/enrichment/review';
+
+type ReviewValues = ReviewCurrent['values'];
 import { searchClient } from '@/lib/search/client';
 import { isAboutItem } from '@/lib/search/relevance';
 import { CurveGlyph } from '@/components/ui/CurveGlyph';
@@ -70,7 +77,8 @@ const cx = (...names: (string | undefined)[]) => names.filter(Boolean).join(' ')
  * What a new entry sends. `distinctFrom` (#471, FEAT-97 c5): the wines of the
  * same name the member answered "C'est un autre vin" to.
  */
-export type InventoryEntry = Partial<InventoryItem> & { distinctFrom?: string[] };
+/** FEAT-121: an entry carries the provenance of the values not typed by hand, and the readings of a source checked. */
+export type InventoryEntry = Partial<InventoryItem> & SourceReadingsInput & { distinctFrom?: string[] };
 
 interface InventoryFormProps {
   open: boolean;
@@ -195,6 +203,11 @@ export function InventoryForm({
   // shown, and the wines answered "C'est un autre vin".
   const [joining, setJoining] = useState<Product | null>(null);
   const [distinctFrom, setDistinctFrom] = useState<string[]>([]);
+  // FEAT-05 / FEAT-121: the values not typed by hand (a curve from a maturity
+  // reference), sent with their provenance as long as they are unchanged.
+  const [sources, setSources] = useState<FormSources>({});
+  // FEAT-121: the readings of a source checked in its review (note, price seen, taste), sent with the entry.
+  const [readings, setReadings] = useState<{ input: SourceReadingsInput; sources: Record<string, EnrichmentFieldSource> }>({ input: {}, sources: {} });
   // FEAT-118: the cellar offered while the field is untouched (`undefined`
   // in the values), for the kind of the category shown — `undefined` when
   // nothing is remembered on this device (the field starts empty, as before).
@@ -233,6 +246,8 @@ export function InventoryForm({
       setPhotoSuggestion(null);
       setJoining(null);
       setDistinctFrom([]);
+      setSources({});
+      setReadings({ input: {}, sources: {} });
     }
   }
 
@@ -346,6 +361,16 @@ export function InventoryForm({
     isLocked: isSubmitting,
   });
 
+  // FEAT-121: the rows checked in a source's review, written into the form (saved with the usual « Ajouter »).
+  const applyEnrichment = (applied: ReviewApplied, photo: { path?: string }) => {
+    const written = { ...applied.values, ...(photo.path ? { photoUrl: photo.path } : {}) };
+    setValues((prev) => ({ ...prev, ...written }));
+    setSources((prev) => tagSources(prev, written, applied.origin));
+    const readingSources = Object.fromEntries(Object.keys(applied.readings).map((key) => [key, applied.origin]));
+    setReadings((prev) => ({ input: { ...prev.input, ...applied.readings }, sources: { ...prev.sources, ...readingSources } }));
+    if (photo.path) setPhotoSuggestion({ key: suggestionKey, results: [], index: 0 });
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!canSave) {
@@ -362,13 +387,10 @@ export function InventoryForm({
     }
     // alertStatus is recomputed server-side from peakMaturity — never send it as-is.
     // readiness (FEAT-86) is a server-computed, read-only projection — drop it too.
-    // lockedFields (ISSUE_031) is internal bookkeeping the server itself
-    // maintains on every manual edit — round-tripping it unchanged used to
-    // disable that very auto-lock (the API now strips it either way, but the
-    // form has no legitimate reason to send it).
     // cellarId 'none' is a UI sentinel → null.
+    // fieldSources: what the server tells; the form sends only the provenance it gave (sentSources).
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { alertStatus: _drop, readiness: _drop2, lockedFields: _drop3, ...rest } = values;
+    const { alertStatus: _drop, readiness: _drop2, fieldSources: _drop3, ...rest } = values;
     // #572: an edit sends only the fields the user changed (emptied ones as null).
     const sent: Partial<InventoryItem> = isEditing && initialValues ? buildEditPatch(initialValues, rest) : rest;
     if (createsCigars) {
@@ -380,9 +402,12 @@ export function InventoryForm({
         : { isOpened: false, cigarsLeft: null, openedAt: null });
     }
     if (sent.cellarId === undefined && lastCellarId !== undefined) sent.cellarId = lastCellarId;
-    const patch = 'cellarId' in sent
+    const written = 'cellarId' in sent
       ? { ...sent, cellarId: sent.cellarId === ('none' as string) || sent.cellarId === '' ? null : sent.cellarId }
       : sent;
+    const valueSources = sentSources(sources, values, written).fieldSources;
+    const allSources = { ...(valueSources ?? {}), ...readings.sources };
+    const patch = { ...written, ...(Object.keys(allSources).length > 0 ? { fieldSources: allSources } : {}), ...readings.input };
     onSubmit(toldApart.length > 0 ? { ...patch, distinctFrom: toldApart } : patch, selectedCollections.map(c => c.id));
   };
 
@@ -608,6 +633,28 @@ export function InventoryForm({
                       <p data-testid="known-wine-distinct-noted" className="mt-3 text-sm text-foreground-500">
                         {t(category === 'cigar' ? 'knownWine.distinctNotedCigar' : category === 'spirit' ? 'knownWine.distinctNotedSpirit' : 'knownWine.distinctNoted')}
                       </p>
+                    )}
+
+                    {/* FEAT-121 (ux-ui.md §10.16.2): complete the sheet from a source; the review writes into the form, saving stays the usual gesture. */}
+                    {isEditing && initialValues && (
+                      <div className="mt-3">
+                        <ReceivedMentions fieldSources={initialValues.fieldSources} initial={initialValues as Record<string, unknown>} values={values as Record<string, unknown>} />
+                      </div>
+                    )}
+                    {!isEditing && (
+                      <div className="mt-3">
+                        <EnrichmentSection
+                          mode="form"
+                          category={String(category)}
+                          producer={values.producer}
+                          name={values.name}
+                          vintage={values.vintage}
+                          color={values.color}
+                          wineName={[values.producer, values.name].filter(Boolean).join(' ')}
+                          current={{ category: String(category), values: values as ReviewValues, vivinoRating: null, seenPrice: null, vivinoTaste: null }}
+                          onApply={applyEnrichment}
+                        />
+                      </div>
                     )}
 
                     {/* #471 (FEAT-92 c1, ux-ui.md §10.4.1): what is stored, with the
@@ -953,14 +1000,16 @@ export function InventoryForm({
                       color={values.color}
                       producer={values.producer}
                       vintage={values.vintage}
-                      onApply={(from, to, curveShape) =>
+                      onApply={(from, to, curveShape) => {
                         setValues((prev) => ({
                           ...prev,
                           peakMaturityFrom: from ?? prev.peakMaturityFrom,
                           peakMaturityTo: to ?? prev.peakMaturityTo,
                           curveShape: curveShape ?? prev.curveShape,
-                        }))
-                      }
+                        }));
+                        // #1081: the drawer tells a curve from a maturity reference ("référence de cave").
+                        if (curveShape) setSources((prev) => tagSources(prev, { curveShape }, 'maturity_reference'));
+                      }}
                     />
                   </div>
 

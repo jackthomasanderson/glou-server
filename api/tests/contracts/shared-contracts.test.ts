@@ -12,6 +12,7 @@ import type { DateFormat, Language, TempUnit, Theme } from '../../../shared/auth
 import type { CsvImportRow } from '../../../shared/import';
 import { SMTP_SECURITY_MODES, type SmtpSecurity } from '../../../shared/admin-config';
 import type { csvImportRowSchema } from '../../src/schemas/import.schema';
+import type { VivinoTaste } from '../../../shared/enrichment';
 import {
   HISTORY_FIELDS, RESTORABLE_DESCRIPTION_FIELDS, TASTING_READINESS, type ItemView, type ProductCollection, type ProductTasting, type ProductView, type TastingReadiness,
 } from '../../../shared/product';
@@ -65,15 +66,19 @@ describe('shared/product.ts matches the Prisma schema (#471)', () => {
   type Converted = 'purchasedAt' | 'fieldSources' | 'purchasePrice' | 'estimatedValue';
 
   it('serves a family with exactly its columns', () => {
-    expectTypeOf<Omit<ProductView, 'readiness' | 'lastActivityAt' | 'collections' | 'items' | 'fieldSources'>>()
-      .toEqualTypeOf<Omit<Product, 'fieldSources'>>();
+    /** FEAT-121: the price seen as a number, the taste as its shape. */
+    type ConvertedReading = 'seenPrice' | 'vivinoTaste';
+    expectTypeOf<Omit<ProductView, 'readiness' | 'lastActivityAt' | 'collections' | 'items' | 'fieldSources' | ConvertedReading>>()
+      .toEqualTypeOf<Omit<Product, 'fieldSources' | ConvertedReading>>();
+    expectTypeOf<ProductView['seenPrice']>().toEqualTypeOf<number | null>();
+    expectTypeOf<ProductView['vivinoTaste']>().toEqualTypeOf<VivinoTaste | null>();
     expectTypeOf<ProductCollection>().toEqualTypeOf<Pick<Collection, 'id' | 'name' | 'color' | 'icon'>>();
   });
 
-  it('serves a unit with its own columns only: no description (mirror), no locks, no FEAT-87 flag, no finish stamp', () => {
+  it('serves a unit with its own columns only: no description (mirror), no FEAT-87 flag, no finish stamp', () => {
     // #589: `finishedAt`/`finishedBy` date the consumption figures (analytics, goal); no screen shows them.
     expectTypeOf<Omit<ItemView, Converted | 'slots'>>()
-      .toEqualTypeOf<Omit<InventoryItem, ProductField | 'lockedFields' | 'isOwned' | 'finishedAt' | 'finishedBy' | Converted>>();
+      .toEqualTypeOf<Omit<InventoryItem, ProductField | 'isOwned' | 'finishedAt' | 'finishedBy' | Converted>>();
     // FEAT-93: its live cells, as item_slots holds them.
     expectTypeOf<ItemView['slots'][number]>().toEqualTypeOf<Pick<ItemSlot, 'id' | 'column' | 'row'>>();
     expectTypeOf<ItemView['purchasedAt']>().toEqualTypeOf<string | null>();
@@ -101,6 +106,9 @@ describe('shared/product.ts lists every field the history can name', () => {
     'smokeOne', 'keepTastings', 'tastingId', 'fromSlotId', 'fromUnplaced', 'placeAt', 'expectedUpdatedAt',
     // #589: stamped with the state that finishes the unit, which the history tells.
     'finishedAt', 'finishedBy',
+    // FEAT-121: what a source read, beside the description; a reading is not told in the history.
+    'vivinoRating', 'vivinoRatingCount', 'vivinoRatingReadAt', 'seenPrice', 'seenPriceCurrency', 'seenPriceReadAt',
+    'vivinoTaste', 'vivinoTasteReadAt',
   ]);
   const recorded = [
     ...Object.values(Prisma.InventoryItemScalarFieldEnum),

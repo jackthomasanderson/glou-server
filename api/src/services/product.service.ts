@@ -3,9 +3,10 @@ import { prisma, type PrismaClientOrTx } from '../lib/prisma';
 import { FINISHED_ITEM_STATE, IN_STOCK_ITEM_FILTER, unitKind } from '../lib/finished-item';
 import { namesSameWine } from '../../../shared/units';
 import {
-  fieldSourcesOf, isProductField, lockFamily, nextLocksAndSources, toUnitView, UNIT_SLOTS, writeProductFields,
+  fieldSourcesOf, isProductField, lockFamily, nextSources, toUnitView, UNIT_SLOTS, writeProductFields,
   type ProductField, type ProductWrite, type UnitRow,
 } from '../lib/product-fields';
+import { readingColumns, readingsOf } from '../lib/source-readings';
 import { fitSlotsTo, reviveSlots, slotsFreed, trashSlots } from '../lib/slots';
 import { UNIT_COUNT_SELECT } from '../lib/stock-units';
 import { recordMovements, trashMovements } from './stock-movement.service';
@@ -13,10 +14,11 @@ import { peakWindowSchema } from '../schemas/inventory.schema';
 import type { ProductMatchQuery, ProductPatch } from '../schemas/product.schema';
 import { computeReadiness, familyAlertStatus } from './alert.service';
 import { readFieldHistory } from './audit.service';
-import { DRINKING_WINDOW_FIELDS, hasDrinkingWindow, TRASH_RETENTION_DAYS, type FieldSource } from '../../../shared/inventory';
+import { DRINKING_WINDOW_FIELDS, hasDrinkingWindow, TRASH_RETENTION_DAYS } from '../../../shared/inventory';
+import { SOURCE_READING_KEYS, type SourceReadingsInput } from '../../../shared/enrichment';
 import {
   PRODUCT_LIST_LIMIT,
-  type FieldChange, type ItemView, type ProductCollection, type ProductDetail, type ProductList,
+  type FieldChange, type FieldSources, type ItemView, type ProductCollection, type ProductDetail, type ProductList,
   type ProductView, type TrashedProductView,
 } from '../../../shared/product';
 
@@ -43,6 +45,8 @@ function toProductView(row: ProductRow, items: ItemView[], lastActivityAt: Date 
   const sources = fieldSourcesOf(fieldSources);
   return {
     ...family,
+    // FEAT-121: a price as a number, the taste as its shape (an unreadable one is none).
+    ...readingsOf(row),
     fieldSources: Object.keys(sources).length > 0 ? sources : null,
     readiness: computeReadiness(row.curveShape, row.peakMaturityFrom, row.peakMaturityTo),
     lastActivityAt,
@@ -90,13 +94,16 @@ async function toProductViews<R extends ProductRow & { items: UnitRow[] }>(
 
 export interface FamilyWriteOptions {
   userId: string;
-  /** Fields the caller touched (FEAT-05 auto-lock and source reset); defaults to the patch's own. */
+  /** Fields the caller touched (FEAT-05: their provenance goes); defaults to the patch's own. */
   touched?: string[];
-  fieldSources?: Partial<Record<string, FieldSource>>;
-  isManualEdit: boolean;
-  autoLock: boolean;
-  /** An automated update (OCR) leaves the family's locked fields alone. */
-  respectLocks: boolean;
+  /**
+   * The provenance of fields of this write (FEAT-121: a value received from a
+   * source and checked in the review, a curve from a maturity reference),
+   * kept instead of being cleared; also that of the readings written.
+   */
+  fieldSources?: Partial<FieldSources>;
+  /** FEAT-121: what a source read about the wine, checked in the review: each reading a block, or cleared. */
+  readings?: SourceReadingsInput;
   /** Write only the fields whose value moves (a bulk action), not every field sent. */
   onlyChanged?: boolean;
   /**
@@ -111,13 +118,17 @@ export interface FamilyWriteOptions {
 /** #593: a field of the drinking window, which a spirit or a cigar does not have. */
 const isWindowField = (field: string) => (DRINKING_WINDOW_FIELDS as readonly string[]).includes(field);
 
+/** FEAT-121: a key of `fieldSources` the family carries — a description field, or a reading of a source. */
+const isFamilySourceKey = (key: string) => isProductField(key) || (SOURCE_READING_KEYS as readonly string[]).includes(key);
+
 /**
  * #471: writes description fields of a family inside the caller's
  * transaction, from the family as it is once locked (see {@link lockFamily}):
- * FEAT-05 locks and sources, the drinking window checked against its stored
- * other end (#706, throws a ZodError → 400), the derived `alertStatus`. The
- * family is written only when something of it changes; `changes` lists the
- * fields whose value moves.
+ * FEAT-05 sources, the drinking window checked against its stored other end
+ * (#706, throws a ZodError → 400), the derived `alertStatus`, and (FEAT-121)
+ * the readings of a source checked in the review. The family is written only
+ * when something of it changes; `changes` lists the description fields whose
+ * value moves (a reading is not told in the history).
  */
 export async function writeFamilyDescription(
   tx: PrismaClientOrTx,
@@ -128,14 +139,12 @@ export async function writeFamilyDescription(
   await lockFamily(tx, productId);
   const current = await tx.product.findUniqueOrThrow({ where: { id: productId } });
   const fields = Object.fromEntries(
-    Object.entries(patch).filter(([field, value]) =>
-      value !== undefined && isProductField(field) && field !== 'alertStatus'
-      && !(options.respectLocks && current.lockedFields.includes(field))),
+    Object.entries(patch).filter(([field, value]) => value !== undefined && isProductField(field) && field !== 'alertStatus'),
   ) as Partial<Record<ProductField, unknown>>;
 
   // #593: a spirit or a cigar has no drinking window (the form offers none):
   // the one a wine had is cleared when it becomes one, and none is written
-  // on it, nor locked or tagged with a source. Its bottles, their number
+  // on it, nor tagged with a source. Its bottles, their number
   // included, are left as they are.
   const category = (fields.category ?? current.category) as Product['category'];
   const windowless = !hasDrinkingWindow(category);
@@ -154,20 +163,22 @@ export async function writeFamilyDescription(
   const data = (options.onlyChanged
     ? Object.fromEntries(changes.map(({ field, to }) => [field, to]))
     : { ...fields }) as ProductWrite;
-  Object.assign(data, nextLocksAndSources(current, isProductField, {
-    touched: (options.touched ?? Object.keys(patch)).filter((field) => !(windowless && isWindowField(field))),
-    fieldSources: options.fieldSources,
-    isManualEdit: options.isManualEdit,
-    autoLock: options.autoLock,
+  // FEAT-121: the readings checked in the review, each written or emptied as a block.
+  Object.assign(data, options.readings ? readingColumns(options.readings) : {});
+  const readingKeys = SOURCE_READING_KEYS.filter((key) => options.readings?.[key] !== undefined);
+  const windowSources = Object.fromEntries(
+    Object.entries(options.fieldSources ?? {}).filter(([field]) => !(windowless && isWindowField(field))),
+  );
+  Object.assign(data, nextSources(current, isFamilySourceKey, {
+    // A bulk action (`onlyChanged`) takes the provenance off the values it moves only.
+    touched: [...(options.touched ?? (options.onlyChanged ? changes.map(({ field }) => field) : Object.keys(patch))), ...readingKeys].filter((field) => !(windowless && isWindowField(field))),
+    fieldSources: windowSources,
   }));
   if (windowless) {
-    // A stale lock would keep a lock-respecting writer off the window if the
-    // family became a wine again; a stale source would mislabel it.
-    const locks = data.lockedFields as string[] | undefined ?? current.lockedFields;
-    if (locks.some(isWindowField)) data.lockedFields = locks.filter((field) => !isWindowField(field));
-    const sources = (data.fieldSources as Record<string, string> | undefined) ?? fieldSourcesOf(current.fieldSources);
+    // A stale source would mislabel the window if the family became a wine again.
+    const sources = (data.fieldSources as FieldSources | undefined) ?? fieldSourcesOf(current.fieldSources);
     if (Object.keys(sources).some(isWindowField)) {
-      data.fieldSources = Object.fromEntries(Object.entries(sources).filter(([field]) => !isWindowField(field)));
+      data.fieldSources = Object.fromEntries(Object.entries(sources).filter(([field]) => !isWindowField(field))) as Prisma.InputJsonObject;
     }
   }
 
@@ -269,7 +280,9 @@ export const productService = {
    * (D22).
    */
   async updateDescription(userId: string, id: string, rawPatch: ProductPatch): Promise<UpdateDescriptionResult | null> {
-    const { expectedUpdatedAt, ...patch } = rawPatch;
+    // FEAT-121: the provenance and the readings of a review applied come with the description.
+    const { expectedUpdatedAt, fieldSources, vivinoRating, seenPrice, vivinoTaste, ...description } = rawPatch;
+    const readings = { vivinoRating, seenPrice, vivinoTaste };
     const outcome = await prisma.$transaction(async (tx) => {
       await lockFamily(tx, id);
       const current = await tx.product.findFirst({ where: { id, deletedAt: null } });
@@ -277,8 +290,8 @@ export const productService = {
       if (expectedUpdatedAt !== undefined && new Date(expectedUpdatedAt).getTime() !== current.updatedAt.getTime()) {
         return { conflict: true as const };
       }
-      const { changes, unitSlotChanges } = await writeFamilyDescription(tx, id, patch, {
-        userId, isManualEdit: true, autoLock: true, respectLocks: false,
+      const { changes, unitSlotChanges } = await writeFamilyDescription(tx, id, description, {
+        userId, fieldSources, readings,
       });
       return { changes, unitSlotChanges };
     });

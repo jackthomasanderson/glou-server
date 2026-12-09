@@ -121,6 +121,8 @@ export const qk = {
   bulkPresets: ['bulk-presets'],
   appVersion: ['app-version'],
   connectivity: ['connectivity'],
+  /** FEAT-121: the enrichment sources switched on. */
+  enrichmentStatus: ['enrichment', 'status'],
   notificationPrefs: ['notification_prefs'],
 } as const;
 

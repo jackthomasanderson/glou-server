@@ -6,12 +6,14 @@ import { isRecordNotFound } from '../lib/errors';
 import { InventoryPatch, InventoryInput, InventoryDraft } from '../schemas/inventory.schema';
 import { computeReadiness, familyAlertStatus } from './alert.service';
 import { readFieldHistory } from './audit.service';
-import type { FieldChange, ItemView, ProductHistoryEntry } from '../../../shared/product';
+import type { FieldChange, FieldSources, ItemView, ProductHistoryEntry } from '../../../shared/product';
+import { SOURCE_READING_KEYS, type SourceReadingsInput } from '../../../shared/enrichment';
+import { readingColumns } from '../lib/source-readings';
 import { finishedStamp, isGroupableItem, itemUnits, unitKind, type UnitKind } from '../lib/finished-item';
 import { v4 as uuidv4 } from 'uuid';
 import { INVENTORY_LIST_LIMIT, TRASH_RETENTION_DAYS, type FieldSource } from '../../../shared/inventory';
 import {
-  compareFamilyIds, isProductField, lockFamilies, lockFamily, nextLocksAndSources, pickProductFields, purchaseDayFromInput,
+  compareFamilyIds, isProductField, lockFamilies, lockFamily, nextSources, pickProductFields, purchaseDayFromInput,
   toItemView, toUnitView, UNIT_SLOTS_INCLUDE,
   type FlatItemView, type ProductField,
 } from '../lib/product-fields';
@@ -160,7 +162,7 @@ type InventoryItem = Awaited<ReturnType<typeof prisma.inventoryItem.findFirst>> 
  */
 const RESTORABLE_UNIT_FIELDS: ReadonlySet<string> = new Set(
   Object.values(Prisma.InventoryItemScalarFieldEnum).filter((field) => ![
-    'id', 'userId', 'productId', 'createdAt', 'updatedAt', 'deletedAt', 'updatedBy', 'lockedFields', 'fieldSources',
+    'id', 'userId', 'productId', 'createdAt', 'updatedAt', 'deletedAt', 'updatedBy', 'fieldSources',
     // #589: stamped by the write that finishes the unit, never restored on their own.
     'finishedAt', 'finishedBy',
   ].includes(field)),
@@ -288,10 +290,11 @@ export class InventoryService {
     userId: string,
     data: InventoryInput,
     distinctFrom: string[],
-    fieldSources?: Partial<Record<string, FieldSource>>,
+    fieldSources?: Partial<FieldSources>,
+    readings?: SourceReadingsInput,
   ): Promise<WithReadiness<InventoryItemView>> {
     return prisma.$transaction(async (tx) => {
-      const created = await this.createItem(userId, data, tx, fieldSources);
+      const created = await this.createItem(userId, data, tx, fieldSources, readings);
       await rememberDistinct(tx, created.productId, distinctFrom);
       return created;
     });
@@ -308,12 +311,15 @@ export class InventoryService {
    * NOT come from manual entry (e.g. `{ name: 'import_csv' }`). Leaving a
    * field out of the map keeps it implicitly 'manual', which stays honest
    * for the overwhelming majority of records created via the add form.
+   * FEAT-121: `readings` are what a review applied in the add form checked
+   * (a rating, a price seen, a taste), written on the new family.
    */
   async createItem(
     userId: string,
     data: InventoryDraft,
     client: PrismaClientOrTx = prisma,
-    fieldSources?: Partial<Record<string, FieldSource>>,
+    fieldSources?: Partial<FieldSources>,
+    readings?: SourceReadingsInput,
   ): Promise<WithReadiness<InventoryItemView>> {
     // InventoryInput (a per-category discriminated union with some required
     // fields) is a structural subset of InventoryPatch (the same fields, all
@@ -325,27 +331,28 @@ export class InventoryService {
       category: data.category, peakMaturityFrom: patch.peakMaturityFrom, peakMaturityTo: patch.peakMaturityTo,
     });
     const extra: Record<string, unknown> = {};
-    const unitSources = Object.fromEntries(Object.entries(fieldSources ?? {}).filter(([key]) => !isProductField(key)));
+    // A source tags the family's field or reading (FEAT-121), else the unit's own field.
+    const isFamilyKey = (key: string) => isProductField(key) || (SOURCE_READING_KEYS as readonly string[]).includes(key);
+    const unitSources = Object.fromEntries(Object.entries(fieldSources ?? {}).filter(([key]) => !isFamilyKey(key)));
     if (Object.keys(unitSources).length > 0) {
       extra.fieldSources = unitSources;
     }
 
     // #471: the unit is created with its own family, in the same write. The
-    // description goes to the family only; each keeps its own locks and
-    // sources. The purchase day is the group's (D5), stored as a day (D6).
+    // description goes to the family only; each keeps its own sources. The
+    // purchase day is the group's (D5), stored as a day (D6).
     const { cellarId, purchasedAt: _day, ...rest } = dbData as typeof dbData & { purchasedAt?: string | null };
-    const itemData = Object.fromEntries(Object.entries(rest).filter(([key]) => !isProductField(key) && key !== 'lockedFields'));
-    const unitLocks = (data.lockedFields ?? []).filter((field) => !isProductField(field));
+    const itemData = Object.fromEntries(Object.entries(rest).filter(([key]) => !isProductField(key)));
     const { category, name, producer } = data;
-    const productSources = pickProductFields(fieldSources ?? {});
+    const productSources = Object.fromEntries(Object.entries(fieldSources ?? {}).filter(([key]) => isFamilyKey(key)));
     const product = {
       userId,
       ...pickProductFields({ ...dbData, alertStatus }),
       category,
       name,
       producer,
-      lockedFields: (data.lockedFields ?? []).filter(isProductField),
-      ...(Object.keys(productSources).length > 0 ? { fieldSources: productSources } : {}),
+      ...(readings ? readingColumns(readings) : {}),
+      ...(Object.keys(productSources).length > 0 ? { fieldSources: productSources as Prisma.InputJsonObject } : {}),
     };
     // #589: a bottle recorded already drunk (or a box already smoked) is finished now, by its author.
     const { finishedAt, finishedBy } = finishedStamp(
@@ -360,7 +367,6 @@ export class InventoryService {
           purchasedAt: purchaseDayFromInput(data.purchasedAt),
           ...extra,
           ...(finishedBy ? { finishedAt, finishedByUser: { connect: { id: finishedBy } } } : {}),
-          ...(unitLocks.length > 0 ? { lockedFields: unitLocks } : {}),
           user: { connect: { id: userId } },
           ...(cellarId ? { cellar: { connect: { id: cellarId } } } : {}),
           product: { create: product },
@@ -376,35 +382,16 @@ export class InventoryService {
   }
 
   /**
-   * `options.fieldSources` tags the (non-manual) origin of specific fields
-   * in this patch — used by the FEAT-04 OCR scan pipeline and CSV import.
-   * `options.isManualEdit` (default `true`) governs the FEAT-05 "manual
-   * entry has absolute priority" guarantee:
-   *  - `true` (the regular user-facing PATCH /:id and the guest write-access
-   *    route, both driven by an explicit form/detail-sheet edit): every
-   *    touched field is added to `lockedFields` so a later automated update
-   *    can never silently overwrite it again, and any stale non-manual
-   *    `fieldSources` tag on that field is cleared back to the implicit
-   *    'manual' default.
-   *  - `false` (the OCR scan pipeline calling this same method): fields are
-   *    populated without being locked, so the user can still let a later
-   *    automated pass complete them.
+   * FEAT-05: a field written here is the member's — any non-manual
+   * `fieldSources` tag on it goes back to the implicit 'manual' default,
+   * unless `options.fieldSources` tags this very write's origin.
    */
   async updateItem(
     userId: string,
     id: string,
     rawPatch: InventoryPatch,
     options?: {
-      fieldSources?: Partial<Record<string, FieldSource>>;
-      isManualEdit?: boolean;
-      /**
-       * Internal escape hatch used only by `rollbackField`: a rollback must
-       * be able to restore a field even if that very field is currently in
-       * `lockedFields` (e.g. it was locked by an earlier manual edit) —
-       * otherwise the standard lock filter below would silently drop it and
-       * the rollback would be a no-op. Never set this from a route handler.
-       */
-      bypassFieldLock?: boolean;
+      fieldSources?: Partial<FieldSources>;
       /**
        * #471 (FEAT-109): a check of the write against the unit as read under
        * its family's lock, with the outcome the detach rule plans for it —
@@ -424,11 +411,11 @@ export class InventoryService {
       guest?: MovementActor['guest'];
     },
   ): Promise<UpdateItemResult | null> {
-    const { fieldSources, isManualEdit = true, bypassFieldLock = false } = options ?? {};
+    const fieldSources = options?.fieldSources;
     // `expectedUpdatedAt` (FEAT-16/23) is a sync-protocol field, not a real
     // InventoryItem column — strip it before it reaches `mapInputToDb`/Prisma.
     // `alertStatus` is always derived from the drinking window (below), never
-    // taken from a patch, so it is neither written, locked nor logged from it.
+    // taken from a patch, so it is neither written nor logged from it.
     // #471: `smokeOne` and `keepTastings` are instructions to the detach /
     // reattach rule (stock-state.service.ts), not columns either; nor is
     // `tastingId`, the tasting that follows a detached copy (FEAT-107).
@@ -468,37 +455,19 @@ export class InventoryService {
       return { conflict: true, serverItem: attachReadiness(existing) };
     }
 
-    // `lockedFields` exists to stop a *later automated* update (OCR scan)
-    // from silently overwriting a manual edit — it must never block the user
-    // from manually editing that same field again (e.g. bumping the quantity
-    // of an already-locked duplicate, or resetting a bottle from "empty" back
-    // to "full"). Only a non-manual caller is filtered against it. #471: the
-    // unit's own locks here; the family's are read once it is locked, in the
-    // transaction (writeFamilyDescription).
-    const respectLocks = !bypassFieldLock && !isManualEdit;
-    const safePatch = respectLocks
-      ? (Object.fromEntries(
-          Object.entries(patch).filter(([key]) => isProductField(key) || !row.lockedFields.includes(key))
-        ) as InventoryPatch)
-      : patch;
-
     // #471: the family's fields go to the family, the rest
-    // to the unit — each with its own locks and field sources (D1). FEAT-93:
+    // to the unit — each with its own field sources (D1). FEAT-93:
     // the cells of the cellar plan are not columns of the unit (routes of
     // slot.service.ts); the detach rule frees them when the unit is finished
     // (#573) or changes cellar (#798), and records which in the changes.
-    const dbData = this.mapInputToDb(safePatch);
+    const dbData = this.mapInputToDb(patch);
     const familyPatch = pickProductFields(dbData);
     const itemData = Object.fromEntries(Object.entries(dbData).filter(([key]) => !isProductField(key)));
 
-    // ─── FEAT-05: auto-lock manually-edited fields + reconcile fieldSources ──
-    // `lockedFields` can already be set explicitly in the patch (a future
-    // "unlock this field" UI action) — that explicit intent always wins over
-    // the automatic append.
-    const touched = Object.keys(safePatch).filter((key) => key !== 'lockedFields');
-    const autoLock = isManualEdit && !Object.prototype.hasOwnProperty.call(safePatch, 'lockedFields');
+    // ─── FEAT-05: a field written by hand loses its non-manual source ──────
+    const touched = Object.keys(patch);
     const isUnitField = (key: string) => !isProductField(key);
-    const unitWrite = { ...itemData, ...nextLocksAndSources(row, isUnitField, { touched, fieldSources, isManualEdit, autoLock }) };
+    const unitWrite = { ...itemData, ...nextSources(row, isUnitField, { touched, fieldSources }) };
     const state = Object.fromEntries(Object.entries(unitWrite).filter(([key]) => isStateField(key))) as StatePatch;
     const unit = Object.fromEntries(Object.entries(unitWrite).filter(([key]) => !isStateField(key)));
 
@@ -512,7 +481,7 @@ export class InventoryService {
       const fresh = await tx.inventoryItem.findUnique({ where: { id } });
       if (!fresh || fresh.deletedAt) return null;
       if (isStale(fresh.updatedAt)) return { conflict: true as const };
-      const kind = unitKind(safePatch.category ?? row.product.category);
+      const kind = unitKind(patch.category ?? row.product.category);
       options?.guard?.(fresh as StateItem, () =>
         planState(fresh as StateItem, { unit, state, smokeOne, keepTastings }, kind).outcome, kind);
       // FEAT-93 (lot S2): a number lowered below the line's cells is refused
@@ -524,7 +493,7 @@ export class InventoryService {
       // fitted to a new category are judged on the unit as this patch
       // leaves it (a box size written with the category).
       const family = await writeFamilyDescription(tx, row.productId, familyPatch, {
-        userId, touched, fieldSources, isManualEdit, autoLock, respectLocks, unitPatch: { ids: [id], columns: unit },
+        userId, touched, fieldSources, unitPatch: { ids: [id], columns: unit },
       });
       familyChanges = new Map(family.changes.map((change) => [change.field, change]));
       familySlots = family.unitSlotChanges;
@@ -620,8 +589,7 @@ export class InventoryService {
    *
    * A rollback IS a manual action (the user is explicitly choosing which
    * historical value should win), so it goes through the same `updateItem`
-   * path with `isManualEdit: true` — the field gets locked and its
-   * `fieldSources` tag (if any) reverts to implicit 'manual', exactly like
+   * path — its `fieldSources` tag (if any) reverts to implicit 'manual', exactly like
    * any other hand edit. The caller (the router) logs this under the
    * dedicated `RESTORE_FIELD` audit action instead of `UPDATE`, so the
    * history UI can render "value restored" rather than "modified".
@@ -657,12 +625,12 @@ export class InventoryService {
     // `field` is a runtime string (not a literal key), so its shape can't be
     // statically checked here — but unlike the previous `as unknown as`, this
     // is validated at runtime just above against the item's real change
-    // history, and `updateItem` re-filters by `lockedFields`/known columns.
+    // history, and `updateItem` re-filters by known columns.
     const patch = { [field]: toValue } as InventoryPatch;
     // A state restored on a group takes its copy by the automatic rule (no
     // cell can be chosen from the history); a number restored below the
     // line's cells is refused all the same (assertNumberHoldsSlots).
-    const result = await this.updateItem(userId, itemId, patch, { isManualEdit: true, bypassFieldLock: true, slotChoice: 'auto' });
+    const result = await this.updateItem(userId, itemId, patch, { slotChoice: 'auto' });
     if (!result) return { status: 'not_found' };
     if ('conflict' in result) {
       // Defensive narrowing only: rollbackField never sets `expectedUpdatedAt`
@@ -718,11 +686,8 @@ export class InventoryService {
           const family = Object.keys(familyPatch).length > 0
             ? await writeFamilyDescription(tx, row.productId, familyPatch, {
               // A bulk action is an explicit user action, exactly like the regular
-              // single-item PATCH: `lockedFields` only shields a field from a later
-              // *automated* pass (see `updateItem`), never from the user. Filtering
-              // the patch here silently turned a bulk edit into a no-op on every
-              // field once adjusted by hand — and still counted it (ISSUE_034).
-              userId, isManualEdit: false, autoLock: false, respectLocks: false, onlyChanged: true,
+              // single-item PATCH (ISSUE_034): every field sent is written.
+              userId, onlyChanged: true,
               // FEAT-93: the selection's cells fitted to what this edit makes of them.
               unitPatch: { ids, columns: unitPatch },
             })

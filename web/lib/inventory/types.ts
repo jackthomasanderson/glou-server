@@ -107,7 +107,6 @@ export interface InventoryItem {
   // server-side from `curveShape` + the window. null when there is no window.
   readiness?: number | null;
   alertsPaused?: boolean;
-  lockedFields: string[];
   // Per-field source tag (FEAT-05) — absent field = implicit 'manual'
   fieldSources?: Partial<Record<string, FieldSource>> | null;
   deletedAt?: string | null;

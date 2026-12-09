@@ -295,7 +295,6 @@
       "slotRow": "Rangée",
       "alertsPaused": "Alertes de fenêtre de dégustation en pause",
       "consumptionPostponedUntil": "Reportée jusqu'au",
-      "lockedFields": "Champs verrouillés",
       "isOpened_box": "Boîte entamée",
       "isOpened_cigar": "Cigare entamé",
       "openedAt_cigar": "Entamé le",
@@ -2234,7 +2233,11 @@
       "network": "Les liens de réinitialisation du mot de passe sont construits à partir de l'URL publique : sa modification est confirmée.",
       "retention": "Des délais plus courts suppriment définitivement les données plus anciennes au prochain nettoyage, entrées du journal d'audit comprises : cette modification est confirmée.",
       "backup": "Couper les sauvegardes automatiques, ou garder leurs fichiers moins de jours, laisse moins de moyens de récupérer les données : cette modification est confirmée.",
-      "registration": "Ouvrir l'inscription permet à quiconque atteint cette instance de créer un compte : cette modification est confirmée."
+      "registration": "Ouvrir l'inscription permet à quiconque atteint cette instance de créer un compte : cette modification est confirmée.",
+      "enrichment": {
+        "vivino": "Cette source envoie le producteur, le nom et le millésime d'un vin à Vivino : sa modification est confirmée.",
+        "link": "Cette source ouvre les pages dont les membres collent l'adresse : sa modification est confirmée."
+      }
     },
     "tabs": {
       "notifications": "Notifications",
@@ -2335,7 +2338,7 @@
         "backup": "Sauvegardes",
         "network": "URL publique et réseau",
         "registration": "Inscription",
-        "integrations": "Intégrations"
+        "enrichment": "Compléter les fiches depuis des sites"
       },
       "fields": {
         "smtpEnabled": "Envoi d'e-mails",
@@ -2360,8 +2363,8 @@
         "publicUrl": "URL publique",
         "accessMode": "Mode d'accès",
         "registrationOpen": "Inscription de nouveaux comptes",
-        "vivinoKeyEnc": "Clé API Vivino",
-        "whiskybaseKeyEnc": "Clé API Whiskybase"
+        "enrichmentVivinoEnabled": "Source Vivino",
+        "enrichmentLinkEnabled": "Source « Coller un lien »"
       },
       "values": {
         "accessMode": {
@@ -2520,6 +2523,25 @@
       "description": "Une fois le premier compte (l'admin de l'instance) créé, l'inscription anonyme est fermée par défaut. Activez-la pour permettre à de nouveaux membres de s'inscrire eux-mêmes.",
       "enabled": "Autoriser l'inscription de nouveaux comptes",
       "saved": "Paramètre d'inscription enregistré."
+    },
+    "enrichment": {
+      "title": "Compléter les fiches depuis des sites",
+      "description": "Chaque source ajoute aux fiches des vins des boutons « Compléter depuis… ». Le membre valide chaque valeur avant qu'elle soit enregistrée.",
+      "sources": {
+        "vivino": {
+          "name": "Vivino",
+          "explanation": "Quand un membre complète une fiche, ou saisit un nom et un producteur dans le formulaire d'ajout, le serveur de votre instance interroge vivino.com avec le producteur, le nom et le millésime du vin. Rien d'autre n'est envoyé : ni vos caves, ni les noms de vos membres. Le membre valide chaque valeur avant qu'elle soit enregistrée."
+        },
+        "link": {
+          "name": "Coller un lien",
+          "explanation": "Quand un membre colle l'adresse d'une page, le serveur de votre instance ouvre cette page et lit les informations qu'elle publie sur le produit. Seule l'adresse collée est contactée."
+        }
+      },
+      "note": "Désactivé par défaut. Vivino n'offre pas d'accès officiel et ses conditions d'utilisation n'autorisent pas cette lecture : vous êtes responsable des sources que vous activez. Les membres ne sont pas prévenus individuellement : votre choix vaut consentement. Éteindre une source retire ses boutons immédiatement.",
+      "on": "Activé",
+      "off": "Désactivé",
+      "switchLabel": "{{source}}, {{state}}",
+      "saved": "Sources enregistrées."
     }
   },
   "onboarding": {
@@ -2894,7 +2916,8 @@
       "rejected": "Non enregistré : le serveur a refusé cette valeur.",
       "changed": "Non enregistré : la ligne a changé entre-temps.",
       "slotChoice": "Non enregistré : cette ligne est rangée dans des cases du plan. Refaites le geste depuis la fiche du vin pour dire de quelle case vient la bouteille."
-    }
+    },
+    "blockedSearch": "Cette recherche a besoin du réseau"
   },
   "scan": {
     "launchButton": "Scanner une étiquette",
@@ -3624,5 +3647,162 @@
     "emptyHint": "Vous venez d'une autre application ? Importez l'export de CellarTracker, de Vivino ou d'un tableur.",
     "emptyHintCigars": "Importez votre fichier, par exemple depuis un tableur.",
     "emptyHintCellars": "Votre fichier peut nommer vos caves : Glou les crée à l'import."
+  },
+  "enrichment": {
+    "mention": {
+      "text": "selon {{site}}",
+      "label": "selon {{site}}, voir la page d'origine (nouvel onglet)"
+    },
+    "section": "Compléter la fiche",
+    "fromVivino": "Compléter depuis Vivino",
+    "fromLink": "Compléter depuis un lien",
+    "pending": "Recherche en cours…",
+    "readOn": "lue le {{date}}",
+    "announce": {
+      "searching": "Recherche Vivino en cours",
+      "applied_one": "{{count}} champ appliqué",
+      "applied_other": "{{count}} champs appliqués",
+      "applied_zero": "Aucun champ appliqué",
+      "ready": "Propositions prêtes"
+    },
+    "reason": {
+      "producer": "Indiquez le producteur."
+    },
+    "auto": {
+      "searching": "Recherche d'une fiche Vivino…",
+      "found": "Une fiche Vivino correspond.",
+      "see": "Voir les propositions",
+      "none": "Aucune proposition de Vivino pour l'instant."
+    },
+    "link": {
+      "title": "Compléter depuis un lien",
+      "address": "Adresse de la page",
+      "invalid": "Cette adresse n'est pas valide.",
+      "search": "Chercher",
+      "needAddress": "Collez l'adresse de la page pour chercher."
+    },
+    "message": {
+      "noMatch": "Aucune fiche Vivino ne correspond assez à ce vin.",
+      "noMatchHint": "Vérifiez le producteur, le nom et le millésime.",
+      "otherColor": "Vivino ne connaît ce producteur qu'en une autre couleur.",
+      "changed": "Vivino a changé ses pages, cette source est momentanément inutilisable.",
+      "unavailable": "Vivino est indisponible, réessayez dans quelques minutes.",
+      "tooMany": "Trop de recherches, réessayez dans quelques minutes.",
+      "noData": "Cette page ne publie aucune donnée lisible sur le vin.",
+      "linkUnreachable": "Cette page ne répond pas. Vérifiez l'adresse ou réessayez dans quelques minutes.",
+      "tooLarge": "Cette page est trop volumineuse pour être lue.",
+      "disabled": "Cette source a été désactivée par l'administrateur.",
+      "photoFailed": "Les champs cochés sont appliqués. La photo n'a pas pu être récupérée.",
+      "photoTooLarge": "Les champs cochés sont appliqués. La photo est trop lourde.",
+      "unchanged": "La fiche n'a pas changé."
+    },
+    "value": {
+      "rating_one": "{{rating}} / 5 · {{formattedCount}} avis",
+      "rating_other": "{{rating}} / 5 · {{formattedCount}} avis",
+      "rating_zero": "{{rating}} / 5 · {{formattedCount}} avis",
+      "window": "{{from}} à {{to}}",
+      "windowFrom": "à partir de {{from}}",
+      "windowTo": "jusqu'en {{to}}"
+    },
+    "review": {
+      "title": "Compléter depuis {{site}}",
+      "proposals": "Propositions selon {{site}}",
+      "seePage": "Voir la page",
+      "seePageLabel": "Voir la page sur {{site}} (nouvel onglet)",
+      "columns": {
+        "field": "Champ",
+        "current": "Valeur actuelle",
+        "proposed": "Valeur proposée",
+        "box": "Case"
+      },
+      "currentShort": "Actuelle :",
+      "proposedShort": "Proposée :",
+      "notSet": "Non renseigné",
+      "add": "Ajouter",
+      "replace": "Remplacer",
+      "boxAdd": "{{field}} : ajouter « {{to}} », selon {{site}}",
+      "boxReplace": "{{field}} : remplacer « {{from}} » par « {{to}} », selon {{site}}",
+      "photo": "Photo",
+      "noPhoto": "Aucune photo",
+      "photoKept": "Photo actuelle",
+      "usePhoto": "Utiliser cette photo",
+      "photoAlt": "Photo proposée par {{site}} pour {{name}}",
+      "photoStored": "Glou la télécharge et la range avec vos photos.",
+      "previewUnavailable": "Aperçu de la photo indisponible",
+      "rating": "Note Vivino",
+      "seenPrice": "Prix vu",
+      "seenPriceVivino": "Prix vu sur Vivino",
+      "taste": "Goût selon Vivino",
+      "apart": "Gardé à part, hors de la valeur de votre cave",
+      "apartHint": "Ces informations ne comptent ni dans la valeur de votre cave ni dans vos dépenses.",
+      "needOne": "Cochez au moins un champ pour appliquer.",
+      "apply_one": "Appliquer {{count}} champ",
+      "apply_other": "Appliquer {{count}} champs",
+      "apply_zero": "Appliquer",
+      "count_one": "{{count}} champ coché sur {{total}}",
+      "count_other": "{{count}} champs cochés sur {{total}}",
+      "count_zero": "{{count}} champ coché sur {{total}}"
+    },
+    "onVivino": {
+      "title": "Sur Vivino",
+      "notCounted": "Ne compte pas dans la valeur de votre cave."
+    },
+    "tasteBlock": {
+      "title": "Goût selon Vivino",
+      "aromas": "Arômes les plus cités"
+    },
+    "taste": {
+      "balanced": "équilibré",
+      "between": ", entre {{low}} et {{high}}",
+      "step": {
+        "very": "très {{pole}}",
+        "rather": "plutôt {{pole}}"
+      },
+      "intensity": {
+        "name": "Corps",
+        "low": "léger",
+        "high": "puissant"
+      },
+      "sweetness": {
+        "name": "Sucrosité",
+        "low": "sec",
+        "high": "doux"
+      },
+      "tannin": {
+        "name": "Tanins",
+        "low": "souple",
+        "high": "tannique"
+      },
+      "acidity": {
+        "name": "Acidité",
+        "low": "douce",
+        "high": "vive"
+      },
+      "fizziness": {
+        "name": "Effervescence",
+        "low": "fine",
+        "high": "vive"
+      }
+    },
+    "flavor": {
+      "black_fruit": "Fruits noirs",
+      "red_fruit": "Fruits rouges",
+      "citrus_fruit": "Agrumes",
+      "tree_fruit": "Fruits à pépins ou à noyau",
+      "tropical_fruit": "Fruits tropicaux",
+      "dried_fruit": "Fruits secs",
+      "oak": "Boisé",
+      "earth": "Terre",
+      "spices": "Épices",
+      "floral": "Floral",
+      "vegetal": "Végétal",
+      "microbio": "Fermentation",
+      "non_oak": "Sans bois"
+    },
+    "received": {
+      "title": "Reçu d'une source",
+      "hint": "Ces valeurs viennent d'un site ; modifiez-en une et sa mention disparaît.",
+      "photo": "Photo"
+    }
   }
 }

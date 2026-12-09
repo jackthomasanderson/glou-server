@@ -59,7 +59,7 @@ export function productsFromFlatItems(items: readonly InventoryItem[]): Product[
 
 /** Fields of a wine that are not its description: never copied from a bottle. */
 const NOT_DESCRIPTION = new Set([
-  'id', 'userId', 'updatedBy', 'lockedFields', 'fieldSources', 'deletedAt', 'createdAt', 'updatedAt', 'lastActivityAt', 'items',
+  'id', 'userId', 'updatedBy', 'fieldSources', 'deletedAt', 'createdAt', 'updatedAt', 'lastActivityAt', 'items',
 ]);
 
 /**

@@ -4,7 +4,8 @@
 // typed as the API builds them (Date); the web reads Wire<T>. An API test
 // checks each type against the Prisma models. Import only from shared/.
 
-import type { AlertStatus, CurveShape, InventoryCategory } from './inventory';
+import type { AlertStatus, CurveShape, FieldSource, InventoryCategory } from './inventory';
+import type { VivinoTaste } from './enrichment';
 
 /** Everything that describes the wine, true of every one of its bottles (design.md, "Où vit une donnée"). */
 export interface ProductDescription {
@@ -82,8 +83,29 @@ const RESTORABLE_DESCRIPTION_FIELD_SET: ReadonlySet<string> = new Set(RESTORABLE
 
 export const isRestorableDescriptionField = (field: string): boolean => RESTORABLE_DESCRIPTION_FIELD_SET.has(field);
 
-/** Per-field source tag of a table's own columns (FEAT-05); a field absent is 'manual'. */
-export type FieldSources = Record<string, string>;
+/** Per-field source tag of a table's own columns (FEAT-05, FEAT-121); a field absent is 'manual'. */
+export type FieldSources = Record<string, FieldSource>;
+
+/**
+ * FEAT-121: what a source read about the wine, kept apart from the member's
+ * own data (purchase price, estimated value, tastings) and never part of the
+ * cellar's value nor of the spending. Each reading is written or cleared as
+ * one block, with the day it was read; its link of origin is the entry of
+ * the same name in `fieldSources`.
+ */
+export interface ProductSourceReadings {
+  /** The community rating on Vivino, out of 5, and its number of ratings. */
+  vivinoRating: number | null;
+  vivinoRatingCount: number | null;
+  vivinoRatingReadAt: Date | null;
+  /** A price seen on a source, in its currency (ISO 4217), never converted. */
+  seenPrice: number | null;
+  seenPriceCurrency: string | null;
+  seenPriceReadAt: Date | null;
+  /** « Goût selon Vivino ». */
+  vivinoTaste: VivinoTaste | null;
+  vivinoTasteReadAt: Date | null;
+}
 
 /** FEAT-93: one cell of the cellar plan (1-based) held by one copy of a unit. */
 export interface ItemSlotView {
@@ -147,8 +169,7 @@ export interface SlotsOutsideGridDetails {
 /**
  * A unit of a family: a group of identical intact copies, a sub-record with a
  * state of its own (opened, finished), or a write-off. No description field
- * at all (D9) and no `lockedFields` (D1: automated enrichment only writes
- * description).
+ * at all (D9).
  */
 export interface ItemView {
   id: string;
@@ -203,12 +224,11 @@ export interface ProductCollection {
  * `items` is empty for a wine known without bottle (FEAT-101); the card line
  * is computed by the client with `summarizeStock` (shared/units.ts).
  */
-export interface ProductView extends ProductDescription {
+export interface ProductView extends ProductDescription, ProductSourceReadings {
   id: string;
   /** Audit field (creator), never an access filter. */
   userId: string;
   updatedBy: string | null;
-  lockedFields: string[];
   fieldSources: FieldSources | null;
   /** Whole-family trash (D10); always empty in the list. */
   deletedAt: Date | null;
@@ -254,7 +274,7 @@ export const HISTORY_FIELDS = [
   ...RESTORABLE_DESCRIPTION_FIELDS, 'alertStatus', 'consumptionPostponedUntil',
   'cellarId', 'location', 'purchasedAt', 'purchasePrice', 'purchasePlace', 'estimatedValue', 'bottleSize',
   'quantity', 'cigarsPerBox', 'isOpened', 'fillLevel', 'openedAt', 'cigarsLeft',
-  'parentItemId', 'writtenOffAt', 'needsReview', 'lockedFields',
+  'parentItemId', 'writtenOffAt', 'needsReview',
   'slot', 'slotColumn', 'slotRow', 'isOwned',
 ] as const;
 

@@ -12,6 +12,7 @@ import { getAllQueuedMutations, getCachedInventory, type QueuedMutation } from '
 import { overlayChanges, unitInStock, type UnitLike } from '@/lib/offline/optimistic';
 import { notifyError, notifySuccess } from '@/lib/toast';
 import { invalidateAfterInventoryChange, qk } from '@/lib/queryKeys';
+import type { SourceWrite } from '@/lib/enrichment/formSources';
 
 const PRODUCTS_KEY = qk.products.list;
 
@@ -227,7 +228,7 @@ export function useBulkWines() {
 
 export interface UpdateProductVariables {
   id: string;
-  patch: Partial<ProductDescription>;
+  patch: Partial<ProductDescription> & SourceWrite;
   /** The wine's version the form started from (#572). */
   expectedUpdatedAt?: string;
   /** Its category, for the words of a refusal (« ce cigare »); else read from the cached list. */

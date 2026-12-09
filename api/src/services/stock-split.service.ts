@@ -75,8 +75,8 @@ const given = (value: string | null) => (value != null && value.trim() !== '' ? 
 /**
  * The group `target` once completed to `quantity` copies by copies of
  * `group`: nothing of them is lost — what the target leaves empty (place
- * of purchase, location), the group fills; locks and field sources are
- * united, the target's first (as the review merge, J1).
+ * of purchase, location), the group fills; field sources are united, the
+ * target's first (as the review merge, J1).
  */
 function completion(target: UnitRecord, group: UnitRecord, quantity: number) {
   const sources = { ...fieldSourcesOf(group.fieldSources), ...fieldSourcesOf(target.fieldSources) };
@@ -84,7 +84,6 @@ function completion(target: UnitRecord, group: UnitRecord, quantity: number) {
     quantity,
     purchasePlace: given(target.purchasePlace) ?? given(group.purchasePlace),
     location: given(target.location) ?? given(group.location),
-    lockedFields: [...new Set([...target.lockedFields, ...group.lockedFields])].sort(),
     fieldSources: Object.keys(sources).length > 0 ? (sources as Prisma.InputJsonValue) : Prisma.DbNull,
   };
 }

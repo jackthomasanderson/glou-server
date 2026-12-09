@@ -545,7 +545,6 @@ function toInventoryInputForFound(
     isOpened: false,
     alertStatus: 'none' as const,
     cellarId,
-    lockedFields: [] as string[],
     // Every category's unit carries a number of copies; only the cigar's
     // input declares it so far (lot E1 adds it to the others).
     quantity: entry.newItemQuantity ?? 1,
@@ -701,14 +700,6 @@ async function applyCorrectionsInternal(
       // Same semantics as the existing FEAT-77 stock-update flow (see
       // consumption-plan.service.ts header): isOpened=true, fillLevel=0, and
       // the bottle gives its grid slot back (#573, see lib/finished-item.ts).
-      //
-      // `lockedFields` is deliberately NOT consulted: closing a count session
-      // is an explicit user decision, and the lock only exists to stop a later
-      // *automated* pass from overwriting a manual value (see
-      // inventory.service.ts#updateItem). Honouring it here made the
-      // correction a silent no-op on every bottle whose level had once been
-      // adjusted by hand, so those items came back as "missing" at every
-      // subsequent count (ISSUE_034).
       //
       // #471 (FEAT-100, FEAT-103): only the missing copies of a group are
       // finished, each one through the detach rule (a finished sub-record,

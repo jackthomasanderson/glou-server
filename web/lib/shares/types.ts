@@ -78,6 +78,16 @@ export interface GuestItem {
   region?: string | null;
   photoUrl?: string | null;
   notes?: string | null;
+  // FEAT-121: what a source read, shown to a guest read only (prices hidden by the share are absent).
+  fieldSources?: Partial<Record<string, unknown>> | null;
+  vivinoRating?: number | null;
+  vivinoRatingCount?: number | null;
+  vivinoRatingReadAt?: string | null;
+  seenPrice?: number | null;
+  seenPriceCurrency?: string | null;
+  seenPriceReadAt?: string | null;
+  vivinoTaste?: import('@shared/enrichment').VivinoTaste | null;
+  vivinoTasteReadAt?: string | null;
   location?: string | null;
   bottleSize?: string | null;
   purchasePrice?: number | null;

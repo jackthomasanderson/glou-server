@@ -1,6 +1,8 @@
 import { Router, Request, Response } from 'express';
 import { ZodError } from 'zod';
 import { productListQuerySchema, productMatchQuerySchema, productPatchSchema, productRollbackSchema } from '../schemas/product.schema';
+import { providersOf } from '../schemas/enrichment.schema';
+import { assertSourcesOn } from '../services/enrichment/switches';
 import { isRestorableDescriptionField } from '../../../shared/product';
 import { productService, type UnitSlotChanges } from '../services/product.service';
 import { inventoryService } from '../services/inventory.service';
@@ -70,6 +72,8 @@ router.patch('/:id', async (req: Request, res: Response): Promise<void> => {
   const id = routeParam(req.params.id);
   const ip = getClientIp(req);
   const patch = productPatchSchema.parse(req.body);
+  // FEAT-121: a value received from a source names a source switched on.
+  await assertSourcesOn(providersOf(patch.fieldSources));
   const result = await productService.updateDescription(req.userId, id, patch);
   if (!result) throw notFound('PRODUCT_NOT_FOUND');
   if ('conflict' in result) {

@@ -149,8 +149,8 @@ test('after the level of an opened bottle set in its drawer, editing the wine se
 
     const wine = await getWine(api, productId);
     expect(wine.region).toBe('Médoc');
-    // Set by hand: the region; the untouched fields keep their origin.
-    expect(wine.lockedFields).toEqual(['region']);
+    // #1081: no field is locked any more — the region is simply the member's.
+    expect(wine).not.toHaveProperty('lockedFields');
     const item = await getBottle(api, id);
     expect(item.isOpened).toBe(true);
     expect(item.fillLevel).toBe(75);

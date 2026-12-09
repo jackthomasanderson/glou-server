@@ -19,7 +19,7 @@ function unit(fields: Partial<StateItem> = {}): StateItem {
     purchasedAt: DAY, cigarsPerBox: null, cigarsLeft: null, parentItemId: null, writtenOffAt: null,
     needsReview: false, location: null,
     purchasePrice: 20, estimatedValue: null, purchasePlace: null, bottleSize: '75cl', quantity: 1,
-    isOpened: false, fillLevel: null, openedAt: null, lockedFields: [], fieldSources: null,
+    isOpened: false, fillLevel: null, openedAt: null, fieldSources: null,
     deletedAt: null, createdAt: DAY, updatedAt: DAY, updatedBy: null,
     ...fields,
   } as unknown as StateItem;

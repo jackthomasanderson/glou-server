@@ -32,7 +32,6 @@ export function descriptionValues(product: Product): Partial<InventoryItem> {
     ...values,
     id: product.id,
     collections: product.collections,
-    lockedFields: product.lockedFields,
   } as Partial<InventoryItem>;
 }
 

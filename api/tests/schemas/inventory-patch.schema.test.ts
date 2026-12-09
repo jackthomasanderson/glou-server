@@ -37,7 +37,7 @@ describe('inventoryPatchSchema', () => {
     expect(res.success).toBe(true);
   });
 
-  it('strips lockedFields: internal bookkeeping the client has no reason to set (ISSUE_031)', () => {
+  it('strips lockedFields, which an older client may still send (ISSUE_031, gone since #1081)', () => {
     const res = inventoryPatchSchema.safeParse({ name: 'Pétrus', lockedFields: ['fillLevel', 'isOpened'] });
     expect(res.success).toBe(true);
     if (res.success) expect(res.data).not.toHaveProperty('lockedFields');
