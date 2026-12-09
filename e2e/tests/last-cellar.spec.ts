@@ -25,16 +25,24 @@ const cellarField = (dialog: Locator) => dialog.getByRole('button', { name: /Cav
 /**
  * Picks by typing the name in the open list, then Enter: the shared instance
  * has many cellars, and a click on an option far down the list missed it
- * while the list scrolled and redrew it. The list is virtualized past 50
- * items, so the typed option may not be in the DOM: the field's text, checked
+ * while the list scrolled and redrew it. Enter validates the option that has
+ * the focus when it is pressed, so each step waits for the focus: the list
+ * must have it before the name is typed (keys typed earlier are lost), and the
+ * typed option must have it before Enter (else the list closes on the option
+ * already selected, "Aucune cave"). On a slow machine one of the two can fail:
+ * the pick starts again from a closed list, and the field's text, checked
  * after Enter, is the proof of the pick.
  */
 async function pickCellar(page: Page, dialog: Locator, name: string) {
-  await cellarField(dialog).click();
-  await expect(page.getByRole('listbox')).toBeVisible();
-  await page.keyboard.type(name);
-  await page.keyboard.press('Enter');
-  await expect(cellarField(dialog)).toContainText(name);
+  const focusedOption = page.locator('[role="listbox"] [role="option"]:focus');
+  await expect(async () => {
+    if (!(await page.getByRole('listbox').isVisible())) await cellarField(dialog).click();
+    await expect(focusedOption).toHaveCount(1, { timeout: 3_000 });
+    await page.keyboard.type(name);
+    await expect(focusedOption).toContainText(name, { timeout: 3_000 });
+    await page.keyboard.press('Enter');
+    await expect(cellarField(dialog)).toContainText(name, { timeout: 3_000 });
+  }).toPass({ timeout: 40_000 });
 }
 
 async function openAddForm(page: Page, path: '/bottles' | '/cigars') {
@@ -47,9 +55,12 @@ async function openAddForm(page: Page, path: '/bottles' | '/cigars') {
 
 /** Adds one wine through the full form, in the cellar shown (or `pick`): answers the line saved. */
 async function addWine(page: Page, dialog: Locator, name: string, pick?: string): Promise<Unit> {
+  // The cellar first: once the producer is typed, its suggestions open when
+  // the server answers (late on a slow machine), keep the focus and take the
+  // keys typed for the cellar's list.
+  if (pick) await pickCellar(page, dialog, pick);
   await dialog.getByTestId('inventory-name-input').fill(name);
   await dialog.getByTestId('inventory-producer-input').fill('E2E Domaine FEAT-118');
-  if (pick) await pickCellar(page, dialog, pick);
   const created = page.waitForResponse((r) => /\/api\/inventory\/?$/.test(r.url()) && r.request().method() === 'POST');
   await dialog.getByTestId('inventory-form-submit').click();
   const res = await created;
@@ -202,11 +213,11 @@ test.describe('FEAT-118 — the last cellar, remembered on this device', () => {
 
     // A cigar in the humidor.
     dialog = await openAddForm(page, '/cigars');
+    await pickCellar(page, dialog, humidor.name);
     await dialog.getByTestId('inventory-name-input').fill(`E2E Last cellar Robusto ${s}`);
     await dialog.getByTestId('inventory-producer-input').fill('E2E Habanos');
     await dialog.getByTestId('cigar-quantity-input').fill('1');
     await dialog.getByTestId('cigars-per-box-input').fill('10');
-    await pickCellar(page, dialog, humidor.name);
     const created = page.waitForResponse((r) => /\/api\/inventory\/?$/.test(r.url()) && r.request().method() === 'POST');
     await dialog.getByTestId('inventory-form-submit').click();
     const res = await created;
