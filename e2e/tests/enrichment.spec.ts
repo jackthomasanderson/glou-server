@@ -1,4 +1,5 @@
-import { test, expect, type APIResponse, type Page, type Route } from '@playwright/test';
+import { test, expect, type APIRequestContext, type APIResponse, type Page, type Route } from '@playwright/test';
+import { creds } from './_helpers';
 
 /**
  * FEAT-121 (ux-ui.md §10.16): completing a sheet from a source. The lookups
@@ -26,10 +27,8 @@ const proposal = (withPhoto = false) => ({
   vivinoTaste: { structure: { intensity: 0.9 }, flavorGroups: ['oak', 'red_fruit'] },
 });
 
-/** Vivino switched on, answering `body` (or the error code) to every lookup. */
+/** Vivino answering `body` (or the error code) to every lookup. */
 async function stubVivino(page: Page, answer: { data: unknown } | { error: string; status: number }) {
-  await page.route('**/api/enrichment/status', (route: Route) =>
-    route.fulfill({ json: { data: { sources: ['vivino', 'link'] } } }));
   await page.route('**/api/enrichment/vivino/lookup', (route: Route) =>
     'error' in answer
       ? route.fulfill({ status: answer.status, json: { error: answer.error } })
@@ -53,6 +52,21 @@ const reviewOf = (page: Page) => page.getByRole('dialog').filter({ has: page.get
 
 test.describe('FEAT-121 — complete a sheet from a source', () => {
   const products: string[] = [];
+
+  // The administrator's switches (off on a new instance) are really turned on: the
+  // server refuses a value tagged with a source that is off. Restored at the end.
+  const setSources = (api: APIRequestContext, on: boolean) =>
+    api.put('/api/admin/config/enrichment', { data: { enrichmentVivinoEnabled: on, enrichmentLinkEnabled: on, password: creds().password } });
+  test.beforeAll(async ({ playwright, baseURL }) => {
+    const api = await playwright.request.newContext({ baseURL, storageState: './.auth/user.json' });
+    await okData(await setSources(api, true));
+    await api.dispose();
+  });
+  test.afterAll(async ({ playwright, baseURL }) => {
+    const api = await playwright.request.newContext({ baseURL, storageState: './.auth/user.json' });
+    await setSources(api, false);
+    await api.dispose();
+  });
   test.afterEach(async ({ context }) => {
     for (const id of products.splice(0)) await context.request.delete(`/api/products/${id}`).catch(() => {});
   });
