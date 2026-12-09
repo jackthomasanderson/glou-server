@@ -3,7 +3,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import en from '../../public/locales/en/common.json';
 import fr from '../../public/locales/fr/common.json';
-import { ALERT_STATUSES, CATEGORY_VALUES, SPARKLING_TYPES, SUGAR_LEVELS, WINE_COLORS } from '@shared/inventory';
+import { CATEGORY_VALUES, SPARKLING_TYPES, SUGAR_LEVELS, WINE_COLORS } from '@shared/inventory';
+import { MATURITY_STEPS } from '@shared/maturity';
 import { CORRECTION_REASONS, TASTING_READINESS } from '@shared/product';
 import { NOTIFICATION_CATEGORIES } from '@shared/notifications';
 import { EXPORT_CATEGORIES } from '@shared/auth';
@@ -63,7 +64,7 @@ function lacksCount(rest: string): boolean {
 const built: Record<string, readonly string[]> = {
   'categories.%': CATEGORY_VALUES,
   'inventory.color.%': WINE_COLORS,
-  'inventory.alertStatus.%': ALERT_STATUSES,
+  'maturity.steps.%': MATURITY_STEPS,
   'inventory.sparklingTypes.%': SPARKLING_TYPES,
   'inventory.sugarLevels.%': SUGAR_LEVELS,
   'tastings.readiness.%': TASTING_READINESS,

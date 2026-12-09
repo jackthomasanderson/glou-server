@@ -122,8 +122,8 @@ describe('getSuggestions', () => {
   it('orders peak-window items by urgency weight, then by readiness within the same weight (nominal)', async () => {
     vi.mocked(getAlerts).mockResolvedValue([
       { id: 'past1', productId: 'p-past1', alertStatus: 'past', readiness: 10 },
-      { id: 'peak1', productId: 'p-peak1', alertStatus: 'peak', readiness: 50 },
-      { id: 'peak2', productId: 'p-peak2', alertStatus: 'peak', readiness: 90 },
+      { id: 'peak1', productId: 'p-peak1', alertStatus: 'peak', readiness: 92 },
+      { id: 'peak2', productId: 'p-peak2', alertStatus: 'peak', readiness: 100 },
     ] as never);
     mockFindManyByShape({
       alertExtra: [
@@ -137,15 +137,38 @@ describe('getSuggestions', () => {
 
     const result = await getSuggestions(10);
 
-    // past (weight 0) first, then the two 'peak' items (weight 1) with the
-    // higher-readiness one surfaced first as the tie-break.
+    // past (weight 0) first, then the two wines at their peak (weight 1) with
+    // the higher-readiness one surfaced first as the tie-break.
     expect(result.map((r) => r.id)).toEqual(['past1', 'peak2', 'peak1']);
     expect(result.every((r) => r.reason === 'peak_window')).toBe(true);
   });
 
+  it('FEAT-119-AC9 suggests a wine for its drinking window only at its peak (curve ≥ 90 %) or past it, never one only ready to drink or too young', async () => {
+    vi.mocked(getAlerts).mockResolvedValue([
+      { id: 'past', productId: 'p-past', alertStatus: 'past', readiness: 30 },
+      { id: 'at-peak', productId: 'p-at-peak', alertStatus: 'peak', readiness: 90 },
+      { id: 'ready', productId: 'p-ready', alertStatus: 'peak', readiness: 89 },
+      { id: 'too-young', productId: 'p-too-young', alertStatus: 'approaching', readiness: 40 },
+    ] as never);
+    mockFindManyByShape({
+      alertExtra: [
+        sourceItem({ id: 'past', name: 'Past wine' }),
+        sourceItem({ id: 'at-peak', name: 'At its peak' }),
+        sourceItem({ id: 'ready', name: 'Ready to drink' }),
+        sourceItem({ id: 'too-young', name: 'Too young' }),
+      ],
+      opened: [],
+      rotation: [],
+    });
+
+    const result = await getSuggestions(10);
+
+    expect(result.map((r) => r.id)).toEqual(['past', 'at-peak']);
+  });
+
   it('excludes items whose consumptionPostponedUntil is still in the future, from both the alert and opened sources', async () => {
     vi.mocked(getAlerts).mockResolvedValue([
-      { id: 'postponed-alert', productId: 'p-postponed-alert', alertStatus: 'peak', readiness: 50 },
+      { id: 'postponed-alert', productId: 'p-postponed-alert', alertStatus: 'peak', readiness: 95 },
     ] as never);
     mockFindManyByShape({
       alertExtra: [
@@ -165,7 +188,7 @@ describe('getSuggestions', () => {
 
   it('adds opened items not already surfaced by the alert source, ranked below any peak/past item', async () => {
     vi.mocked(getAlerts).mockResolvedValue([
-      { id: 'peak1', productId: 'p-peak1', alertStatus: 'peak', readiness: 50 },
+      { id: 'peak1', productId: 'p-peak1', alertStatus: 'peak', readiness: 95 },
     ] as never);
     mockFindManyByShape({
       alertExtra: [sourceItem({ id: 'peak1' })],
@@ -224,7 +247,7 @@ describe('getSuggestions', () => {
 
   it('does not enumerate alert ids in the opened-items query, and excludes them in memory instead (#162)', async () => {
     vi.mocked(getAlerts).mockResolvedValue([
-      { id: 'peak1', productId: 'p-peak1', alertStatus: 'peak', readiness: 50 },
+      { id: 'peak1', productId: 'p-peak1', alertStatus: 'peak', readiness: 95 },
     ] as never);
     mockFindManyByShape({
       alertExtra: [sourceItem({ id: 'peak1' })],
@@ -258,7 +281,7 @@ describe('getSuggestions', () => {
 
   it('over-fetches the rotation candidates rather than enumerating excluded ids, and filters/truncates in memory (#162)', async () => {
     vi.mocked(getAlerts).mockResolvedValue([
-      { id: 'peak1', productId: 'p-peak1', alertStatus: 'peak', readiness: 50 },
+      { id: 'peak1', productId: 'p-peak1', alertStatus: 'peak', readiness: 95 },
     ] as never);
     mockFindManyByShape({
       alertExtra: [sourceItem({ id: 'peak1' })],
@@ -304,7 +327,7 @@ describe('getSuggestions', () => {
   // #471 (FEAT-96 c4): a wine of 9 bottles in 3 groups is one line.
   it('lists a wine once, whatever its number of groups and opened bottles', async () => {
     vi.mocked(getAlerts).mockResolvedValue([
-      { id: 'garage-x4', productId: 'p-cuvee', alertStatus: 'peak', readiness: 50 },
+      { id: 'garage-x4', productId: 'p-cuvee', alertStatus: 'peak', readiness: 95 },
     ] as never);
     mockFindManyByShape({
       alertExtra: [sourceItem({ id: 'garage-x4', productId: 'p-cuvee' })],
@@ -346,7 +369,7 @@ describe('getSuggestions', () => {
   // #471 (FEAT-105 c3): a wine with an opened bottle proposes to finish it first.
   it('a wine at its peak with an opened bottle is suggested through that bottle, to finish it first', async () => {
     vi.mocked(getAlerts).mockResolvedValue([
-      { id: 'garage-x5', productId: 'p-cuvee', alertStatus: 'peak', readiness: 50 },
+      { id: 'garage-x5', productId: 'p-cuvee', alertStatus: 'peak', readiness: 95 },
     ] as never);
     mockFindManyByShape({
       alertExtra: [sourceItem({ id: 'garage-x5', productId: 'p-cuvee' })],
@@ -374,7 +397,7 @@ describe('getSuggestions', () => {
   // #471 (FEAT-104): the plan starts on the line "J'en ouvre une" would preselect.
   it('a full wine of several lines is suggested through the line bought first, else the cheapest, else the largest', async () => {
     vi.mocked(getAlerts).mockResolvedValue([
-      { id: 'kitchen', productId: 'p-cuvee', alertStatus: 'peak', readiness: 50 },
+      { id: 'kitchen', productId: 'p-cuvee', alertStatus: 'peak', readiness: 95 },
     ] as never);
     const line = (over: Record<string, unknown>) => ({
       productId: 'p-cuvee', cellarId: 'c1', purchasePrice: 20, purchasedAt: null, quantity: 1, isOpened: false,

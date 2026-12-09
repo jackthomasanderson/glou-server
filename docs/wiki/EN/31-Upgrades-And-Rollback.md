@@ -45,7 +45,7 @@ What changes in your data:
 
 ### To check after the update
 What Glou could not settle on its own is listed under **To check after the update**, behind a banner on the wine list (**View** / **Later**; **Later** postpones it to your next sign-in). A point settled by one member disappears for everyone.
-* **Merge?**: wines of the same name kept apart because their descriptions contradicted each other (region, colour, peak…). Only the fields in disagreement are shown side by side, already ticked on the most recent wine: tick the value to keep then **Merge** (final), or **It's another wine**: the two wines will never be suggested together again. Notes over 2,000 characters or more than 20 tags are kept but must be shortened before the description is edited.
+* **Merge?**: wines of the same name kept apart because their descriptions contradicted each other (region, colour, drinking window…). Only the fields in disagreement are shown side by side, already ticked on the most recent wine: tick the value to keep then **Merge** (final), or **It's another wine**: the two wines will never be suggested together again. Notes over 2,000 characters or more than 20 tags are kept but must be shortened before the description is edited.
 * **Numbers to check**: a line split as best as possible, with what it was before the update ("Before the update: 3 bottles, opened. Glou counted 1 opened + 2 full"). **That's right** confirms, **Correct the number** adjusts.
 Nothing is lost if you do nothing: wines stay separate, numbers stay what Glou counted. The **movement journal** of each wine (its **Movements** section) starts later, at the update that brings it, with one line "Update: N in the cellar"; the history of earlier changes remains viewable on each wine.
 

@@ -6,7 +6,8 @@ import { IN_STOCK_ITEM_FILTER } from '../lib/finished-item';
 import { escapeHtml } from '../lib/html';
 import { systemConfigService } from './system-config.service';
 import { lockFamily, writeAlertStatus, writeProductFields } from '../lib/product-fields';
-import { ALERT_URGENCY_ORDER, DRINKING_WINDOW_CATEGORIES, hasDrinkingWindow } from '../../../shared/inventory';
+import { DRINKING_WINDOW_CATEGORIES, hasDrinkingWindow } from '../../../shared/inventory';
+import { maturityUrgency } from '../../../shared/maturity';
 
 export type AlertStatus = 'none' | 'approaching' | 'peak' | 'past';
 
@@ -92,7 +93,8 @@ const HAS_STOCK = { items: { some: IN_STOCK_ITEM_FILTER } } satisfies Prisma.Pro
 /**
  * Returns the families with a unit in stock and a computed alert status,
  * excluding paused alerts and 'none' status — one row per family.
- * Sorted by urgency: past → peak → approaching.
+ * Sorted by tasting urgency (FEAT-119, shared/maturity.ts): past → at its
+ * peak → ready to drink → too young.
  * Each row also carries a FEAT-86 `readiness` percentage (null when the curve
  * model has nothing to work with).
  *
@@ -142,7 +144,7 @@ export async function getAlerts() {
       readiness: computeReadiness(family.curveShape, family.peakMaturityFrom, family.peakMaturityTo),
     }))
     .filter((alert) => alert.alertStatus !== 'none')
-    .sort((a, b) => ALERT_URGENCY_ORDER[a.alertStatus] - ALERT_URGENCY_ORDER[b.alertStatus]);
+    .sort((a, b) => maturityUrgency(a.alertStatus, a.readiness) - maturityUrgency(b.alertStatus, b.readiness));
 }
 
 export interface AlertStatusRecomputeResult {
@@ -212,7 +214,7 @@ export async function recomputeAlertStatuses(): Promise<AlertStatusRecomputeResu
   // dozens. Each member now gets one digest for the run.
   if (reachedPeak.length > 0) {
     void notifyPeakReached(reachedPeak).catch((err) => {
-      console.error('[alert] Failed to send peak-maturity notification:', err);
+      console.error('[alert] Failed to send drinking-window notification:', err);
     });
   }
 
@@ -250,11 +252,13 @@ async function notifyPeakReached(items: PeakItem[]): Promise<void> {
       return notificationService.send({
         userId: user.id,
         category: 'peak',
-        subject: isEn ? `At peak maturity: ${label}` : `À son apogée : ${label}`,
+        // FEAT-119 (ux-ui.md §10.14): the alert says the window opens, never
+        // "at its peak" — the peak may come later in the window, unannounced.
+        subject: isEn ? `${label} enters its drinking window` : `${label} entre dans sa fenêtre de dégustation`,
         htmlBody: isEn
-          ? `<p><strong>${safeLabel}</strong> has reached its optimal drinking window. This may be a good time to open it.</p>`
+          ? `<p><strong>${safeLabel}</strong> enters its drinking window. This may be a good time to open it.</p>`
             + `<p><a href="${link}">See it in Glou</a></p>`
-          : `<p><strong>${safeLabel}</strong> est entrée dans sa fenêtre optimale de consommation. C'est peut-être le bon moment pour l'ouvrir.</p>`
+          : `<p><strong>${safeLabel}</strong> entre dans sa fenêtre de dégustation. C'est peut-être le bon moment pour l'ouvrir.</p>`
             + `<p><a href="${link}">La voir dans Glou</a></p>`,
       });
     }));
@@ -274,7 +278,7 @@ async function notifyPeakReached(items: PeakItem[]): Promise<void> {
         ? `${items.length} wines reach their drinking window`
         : `${items.length} vins entrent dans leur fenêtre de dégustation`,
       htmlBody: [
-        `<p>${isEn ? 'These wines have reached their optimal drinking window:' : 'Ces vins sont entrés dans leur fenêtre optimale de consommation :'}</p>`,
+        `<p>${isEn ? 'These wines enter their drinking window:' : 'Ces vins entrent dans leur fenêtre de dégustation :'}</p>`,
         `<ul>${listed}</ul>`,
         more,
         `<p><a href="${link}">${isEn ? 'See them in Glou' : 'Les voir dans Glou'}</a></p>`,

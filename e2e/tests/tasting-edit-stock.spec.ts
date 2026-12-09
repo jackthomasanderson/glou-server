@@ -87,7 +87,8 @@ test('editing a tasting keeps its perceived maturity and expert grid', async ({ 
     await expect(dialog.getByLabel('Tanin (1-5)')).toHaveValue('4');
     await expect(dialog.getByLabel('Acidité (1-5)')).toHaveValue('3');
     await expect(dialog.getByLabel('Longueur en bouche')).toHaveValue('12');
-    await expect(dialog.locator('[data-slot="value"]', { hasText: 'À point' })).toBeVisible();
+    // FEAT-119-AC3/AC4: a tasting stored « PERFECT » (once « À point ») reads « À boire », with its source.
+    await expect(dialog.locator('[data-slot="value"]', { hasText: 'À boire · selon votre dégustation' })).toBeVisible();
 
     // Saved untouched: everything stays.
     const saved = page.waitForResponse(

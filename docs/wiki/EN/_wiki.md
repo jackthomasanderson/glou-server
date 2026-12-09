@@ -8,7 +8,7 @@ This documentation covers setup, configuration, and troubleshooting.
 3. [Troubleshooting](./03-Troubleshooting.md)
 4. [Cellars, Wines & Bottles](./04-Cellar-Management.md)
 5. [Add Bottles](./05-Bottle-Addition.md)
-6. [Peak Maturity Alerts](./06-Peak-Maturity-Alerts.md)
+6. [Drinking Window Alerts](./06-Peak-Maturity-Alerts.md)
 7. [Global Search](./07-Global-Search.md)
 8. [Autocomplete & Image Search](./08-Autocomplete-Image.md)
 9. [Tasting Journal](./09-Tasting-Journal.md)

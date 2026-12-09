@@ -15,6 +15,9 @@ d'une version range les notes à venir sous le nouveau titre `## vYYYY.MM[.PATCH
 - Le formulaire d'ajout retient la dernière cave choisie sur cet appareil, une pour les bouteilles et une pour les cigares, et la propose au prochain ajout ; la cave de la page d'où vous ajoutez reste prioritaire.
 - Journal d'audit : la suppression d'une dégustation y est notée, avec le membre, le vin et la date de dégustation, et une suppression groupée y tient en une seule entrée avec le nombre de dégustations supprimées.
 
+### Améliorations
+- Maturité : les mêmes quatre mots partout, « Trop jeune », « À boire », « À l'apogée » et « Passé », selon vos dates sur les cartes et selon votre dégustation dans le journal (« À point » devient « À boire ») ; un vin est « À l'apogée » à partir de 90 % de sa courbe, et le plan de consommation comme le compteur d'urgence de dégustation ne retiennent plus que les vins à l'apogée ou passés, leurs chiffres peuvent donc baisser.
+
 ### Corrections
 - Bouteilles, Cigares et Collections : retirer les derniers éléments de la dernière page affiche désormais la nouvelle dernière page, au lieu d'une page vide.
 

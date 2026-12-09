@@ -6,7 +6,8 @@ import { Search, Utensils, Wine } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useInventory } from '@/hooks/useInventory';
 import { inStockItems } from '@/lib/inventory/inStock';
-import { alertUrgency, InventoryItem } from '@/lib/inventory/types';
+import { InventoryItem } from '@/lib/inventory/types';
+import { maturityUrgency } from '@shared/maturity';
 import { matchDishToPairings, pickBestPairingLabel } from '@/lib/tastings/pairingEngine';
 import { getRecommendations, type PairingKey } from '@/lib/tastings/recommendations';
 import { TastingForm } from './TastingForm';
@@ -91,7 +92,7 @@ export function PairingExplorer() {
       // Consumption-rotation priority (FEAT-08): among bottles that pair
       // equally well, the ones that most need drinking first (#644: the one
       // urgency order), then opened bottles (finish what's started).
-      const urgencyDiff = alertUrgency(a.item.alertStatus) - alertUrgency(b.item.alertStatus);
+      const urgencyDiff = maturityUrgency(a.item.alertStatus, a.item.readiness) - maturityUrgency(b.item.alertStatus, b.item.readiness);
       if (urgencyDiff !== 0) return urgencyDiff;
       if (a.item.isOpened !== b.item.isOpened) return a.item.isOpened ? -1 : 1;
       return a.item.name.localeCompare(b.item.name);
