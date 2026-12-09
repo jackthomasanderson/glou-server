@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { inventoryAddButton } from './_helpers';
 
 /**
  * #657: in a real browser, a Save clicked with a required field empty must
@@ -9,7 +10,7 @@ test('the bottle form and "Add a wish" flag an empty name on Save', async ({ pag
   const required = 'Ce champ est obligatoire';
 
   await page.goto('/bottles');
-  await page.getByTestId('inventory-add-button').click();
+  await inventoryAddButton(page).click();
   const bottle = page.getByRole('dialog');
   await bottle.getByTestId('inventory-form-submit').click();
   await expect(bottle.getByText(required).first()).toBeVisible();

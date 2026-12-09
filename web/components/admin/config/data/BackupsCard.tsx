@@ -16,6 +16,7 @@ import { notifyError, notifySuccess } from '@/lib/toast';
 import { ConfigCard, QueryList, SaveBar, configErrorKey, useConfigForm, useConfigSaved } from '../shared';
 import { useGuardedSave } from '../useGuardedSave';
 import { backupFailureInfo } from '../../backupFailure';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 /**
  * Restore refusals the dialog explains (nothing was restored): the safety copy
@@ -251,10 +252,10 @@ export function BackupsCard({ config }: { config: SystemConfigPublic }) {
                     {run.durationMs != null && <p className="text-xs text-foreground-400">{run.durationMs} ms</p>}
                     {run.success && (
                       <div className="flex gap-1 mt-1">
-                        <Button size="sm" variant="light" isIconOnly aria-label={t('adminConfig.backup.history.download')} onPress={() => stepUp.ask(t('adminConfig.backup.download.body'), (reauth) => download(run, reauth))}>
+                        <Button size="sm" variant="light" isIconOnly aria-label={t('adminConfig.backup.history.download')} onPress={() => stepUp.ask(t('adminConfig.backup.download.body'), (reauth) => download(run, reauth))} className={PHONE_TARGET}>
                           <Download size={14} />
                         </Button>
-                        <Button size="sm" variant="light" color="danger" isIconOnly aria-label={t('adminConfig.backup.history.restore')} onPress={() => setRestoreTarget(run)}>
+                        <Button size="sm" variant="light" color="danger" isIconOnly aria-label={t('adminConfig.backup.history.restore')} onPress={() => setRestoreTarget(run)} className={PHONE_TARGET}>
                           <RotateCcw size={14} />
                         </Button>
                       </div>

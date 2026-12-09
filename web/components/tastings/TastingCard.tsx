@@ -10,6 +10,7 @@ import { formatDate } from '@/lib/format';
 import { guestSignature } from '@/lib/shares/guestSignature';
 import { TASTING_MATURITY_STEP } from '@shared/maturity';
 import { MaturityStepChip } from '@/components/inventory/MaturityStep';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 interface TastingCardProps {
   note: TastingNote;
@@ -133,6 +134,7 @@ export function TastingCard({ note, onView, onEdit, onDelete, selection }: Tasti
             variant="light"
             aria-label={t('actions.edit')}
             onPress={() => onEdit(note)}
+            className={PHONE_TARGET}
           >
             <Pencil size={16} />
           </Button>
@@ -145,6 +147,7 @@ export function TastingCard({ note, onView, onEdit, onDelete, selection }: Tasti
             color="danger"
             aria-label={t('actions.delete')}
             onPress={() => onDelete(note)}
+            className={PHONE_TARGET}
           >
             <Trash2 size={16} />
           </Button>

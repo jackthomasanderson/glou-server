@@ -16,6 +16,7 @@ One plain-text line per note, no Markdown. Releasing moves the upcoming notes un
 
 ### Improved
 - Maturity: the same four words everywhere, "Too young", "Ready to drink", "At its peak" and "Past its best", based on your dates on the cards and based on your tasting in the journal ("At its best" becomes "Ready to drink"); a wine is "At its peak" from 90% of its curve, and the consumption plan and the tasting urgency counter now only keep the wines at their peak or past their best, so their figures may drop.
+- Bottles, Cigars and each category: "Add" moves to the page header, last at the right after "Stock count" and "Import a file"; on a phone the buttons, tabs, menus, switches and check boxes of the main pages offer at least 44 px under the finger, and Profile no longer scrolls sideways.
 
 ### Fixed
 - Bottles, Cigars and Collections: removing the last items of the last page now shows the new last page instead of a blank one.

@@ -25,9 +25,19 @@ vi.mock('next/navigation', () => ({
 // FEAT-116: the dashboard says whether the page shows its empty state.
 // null: the list was not read (loading, in error), so the dashboard says nothing.
 const page = vi.hoisted(() => ({ empty: false as boolean | null }));
+// #1084: the dashboard hands « Ajouter » over to the header.
+const add = vi.hoisted(() => ({ onPress: vi.fn(), isDisabled: false }));
 vi.mock('../InventoryDashboard', () => ({
-  InventoryDashboard: ({ onEmptyChange, onImport }: { onEmptyChange?: (empty: boolean) => void; onImport?: () => void }) => {
+  InventoryDashboard: ({ onEmptyChange, onImport, onAddActionChange }: {
+    onEmptyChange?: (empty: boolean) => void;
+    onImport?: () => void;
+    onAddActionChange?: (action: { label: string; onPress: () => void; testId?: string; isDisabled?: boolean } | undefined) => void;
+  }) => {
     useEffect(() => { if (page.empty !== null) onEmptyChange?.(page.empty); }, [onEmptyChange]);
+    useEffect(() => {
+      onAddActionChange?.({ label: 'Ajouter', onPress: add.onPress, testId: 'inventory-add-button', isDisabled: add.isDisabled });
+      return () => onAddActionChange?.(undefined);
+    }, [onAddActionChange]);
     return <div data-testid="dashboard"><button type="button" onClick={onImport}>empty-state import</button></div>;
   },
 }));
@@ -137,5 +147,50 @@ describe('InventoryPage header — « Importer un fichier » (FEAT-116)', () => 
     fireEvent.click(button);
     expect(screen.queryByTestId('import-dialog')).toBeNull();
     network.reachable = true;
+  });
+});
+
+// #1084 (ux-ui.md §3.0): « Ajouter » is the header's last action, at its right
+// edge — a labelled button from `sm`, the round one below — and leaves the toolbar.
+describe('InventoryPage header — « Ajouter » (#1084)', () => {
+  it.each([[['wine', 'sparkling', 'spirit']], [['cigar']]])('is the last action of the header (%s)', async (locked) => {
+    page.empty = false;
+    render(<InventoryPage lockedCategories={locked} />);
+    const addButton = await screen.findByTestId('inventory-add-button');
+    const fab = screen.getByTestId('inventory-add-button-fab');
+    const actions = addButton.parentElement!;
+    expect(actions.lastElementChild).toBe(fab);
+    expect(addButton.nextElementSibling).toBe(fab);
+    // After « Inventaire physique » and « Importer un fichier ».
+    const importButton = screen.getByTestId('import-file-header');
+    expect(importButton.compareDocumentPosition(addButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText(t('inventoryCount.accessButton')).compareDocumentPosition(addButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(addButton);
+    expect(add.onPress).toHaveBeenCalledTimes(1);
+    add.onPress.mockClear();
+  });
+
+  it('is labelled from sm up, round below', async () => {
+    page.empty = false;
+    render(<InventoryPage lockedCategories={['wine', 'sparkling', 'spirit']} />);
+    expect(await screen.findByTestId('inventory-add-button')).toHaveClass('hidden', 'sm:flex');
+    expect(screen.getByTestId('inventory-add-button-fab')).toHaveClass('sm:hidden');
+    expect(screen.getByTestId('inventory-add-button-fab')).toHaveAttribute('aria-label', 'Ajouter');
+  });
+
+  it('is absent while the page shows its empty state, whose own « Ajouter » is the only one', () => {
+    page.empty = true;
+    render(<InventoryPage lockedCategories={['wine', 'sparkling', 'spirit']} />);
+    expect(screen.queryByTestId('inventory-add-button')).toBeNull();
+    expect(screen.queryByTestId('inventory-add-button-fab')).toBeNull();
+    page.empty = false;
+  });
+
+  it('is absent from the trash tab', async () => {
+    page.empty = false;
+    render(<InventoryPage lockedCategories={['wine', 'sparkling', 'spirit']} />);
+    await screen.findByTestId('inventory-add-button');
+    fireEvent.click(screen.getByRole('tab', { name: t('inventory.tabs.trash') }));
+    await waitFor(() => expect(screen.queryByTestId('inventory-add-button')).toBeNull());
   });
 });

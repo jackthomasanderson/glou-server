@@ -19,6 +19,7 @@ import { usePageSize } from '@/hooks/usePageSize';
 import { PaginationBar } from '@/components/ui/PaginationBar';
 import { PageSizeToggle } from '@/components/ui/PageSizeToggle';
 import { CreateAction } from '@/components/ui/PageHeader';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 import { ErrorState } from '@/components/ui/ErrorState';
 
 export function TastingsDashboard() {
@@ -180,6 +181,7 @@ export function TastingsDashboard() {
             variant="solid"
             startContent={<Plus size={16} />}
             onPress={() => setFormOpen(true)}
+            className={PHONE_TARGET}
           >
             {t('tastings.create')}
           </Button>
