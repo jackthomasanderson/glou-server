@@ -83,7 +83,7 @@ export function jsonLdNodes(html: string): Record<string, unknown>[] {
     }
   };
   for (const [, body] of html.matchAll(JSON_LD_SCRIPT)) {
-    const text = body.trim().replace(/^<!--/, '').replace(/-->$/, '').replace(/^\s*(?:\/\/)?\s*<!\[CDATA\[/, '').replace(/(?:\/\/)?\s*\]\]>\s*$/, '');
+    const text = body.trim().replace(/^<!--/, '').replace(/--!?>$/, '').replace(/^\s*(?:\/\/)?\s*<!\[CDATA\[/, '').replace(/(?:\/\/)?\s*\]\]>\s*$/, '');
     try {
       collect(JSON.parse(text), 0);
     } catch {
