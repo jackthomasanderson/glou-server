@@ -10,6 +10,9 @@ Entries start with the pull request that introduced them where there is one.
 
 ## Unreleased
 
+### Changed
+- Wiki: a new page, **Complete from Vivino or a link** (EN/FR, page 33), explains how to switch the sources on, the review screen, the "according to Vivino" mentions and what each message means. Installation lists the sources' switches under **Data**, the field source page now describes the **Scan (OCR)** badge and the mentions instead of calling them future, and the README moves completing a sheet from "Next up" to "Recently added" (#1114).
+
 ### Security
 - `glob`, used by the service worker generator when the web app is built, goes to 14.0.9 (GHSA-c6wh-w8c3-cv3g): an absolute `ignore` pattern was silently skipped when the build path contained braces. The Workbox packages behind the offline mode move together from 7.1 to 7.4.1 (#1113).
 
