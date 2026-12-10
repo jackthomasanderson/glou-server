@@ -29,6 +29,17 @@ router.get('/', async (req: Request, res: Response) => {
   res.json({ data: result });
 });
 
+// FEAT-117: the ids of every tasting matching the journal's filters, for
+// "Sélectionner les N qui correspondent aux filtres" (same filters as GET /).
+router.get('/ids', async (req: Request, res: Response) => {
+  const result = await tastingsService.matchingIds(
+    firstStr(req.query.itemId),
+    firstStr(req.query.search),
+    firstStr(req.query.productId),
+  );
+  res.json({ data: result });
+});
+
 router.post('/', async (req: Request, res: Response) => {
   const userId = req.userId!;
   const validation = tastingCreateSchema.safeParse(req.body);

@@ -12,6 +12,7 @@ import type { ProductDetailView, ProductItem } from '@/lib/products/types';
 import { useStockMoveFlow } from './StockMoveFlow';
 import type { MoveDone } from '@/hooks/useStockMove';
 import { isProvisional } from '@/lib/offline/optimistic';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 const ICONS: Record<StockMove, React.ReactElement> = {
   open: <Wine size={15} />,
@@ -80,6 +81,7 @@ export function StockMoveActions({ product, ctx, viewedCellarIds, onFinishOpened
               else if (!isIntactItem(line) && move === 'open') start(move, items);
               else startFromCell(move, line, slotId);
             }}
+            className={PHONE_TARGET}
           >
             {t(move === 'finish' ? 'openedReminder.open.finish' : `openDrink.actions.${move}`)}
           </Button>
@@ -104,6 +106,7 @@ export function StockMoveActions({ product, ctx, viewedCellarIds, onFinishOpened
           startContent={ICONS[move]}
           isDisabled={isPending}
           onPress={() => start(move, items)}
+          className={PHONE_TARGET}
         >
           {t(`openDrink.actions.${move}`)}
         </Button>

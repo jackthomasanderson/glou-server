@@ -8,7 +8,7 @@ Cette documentation couvre l'installation, la configuration et le dépannage.
 3. [Dépannage](./03-Depannage.md)
 4. [Caves, Vins & Bouteilles](./04-Gestion-Des-Caves.md)
 5. [Ajouter des Bouteilles](./05-Ajout-Bouteille.md)
-6. [Alertes d'apogée](./06-Alertes-Apogee.md)
+6. [Alertes de fenêtre de dégustation](./06-Alertes-Apogee.md)
 7. [Recherche Globale](./07-Recherche-Globale.md)
 8. [Autocomplétion & Recherche d'Image](./08-Autocompletion-Image.md)
 9. [Journal de Dégustation](./09-Journal-Degustation.md)
@@ -35,3 +35,4 @@ Cette documentation couvre l'installation, la configuration et le dépannage.
 30. [Reprise après sinistre](./30-Reprise-Apres-Sinistre.md)
 31. [Mettre à jour & revenir en arrière](./31-Mises-A-Jour-Et-Retour-Arriere.md)
 32. [Téléphone perdu avec la 2FA](./32-Telephone-Perdu-2FA.md)
+33. [Compléter depuis Vivino ou un lien](./33-Completer-Depuis-Vivino-Ou-Un-Lien.md)

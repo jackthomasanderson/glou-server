@@ -6,12 +6,13 @@ import { ClipboardCheck, MoreVertical, Plus, Upload } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { OfflineBlockedButton, useOfflineBlocked } from '@/components/offline/OfflineBlockedButton';
 import { ACCESSIBLE_POPOVER } from '@/components/ui/accessiblePopover';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 // FEAT-116 (ux-ui.md §3.0, §9.3, §10.12.2): where « Importer un fichier » is
 // found outside Profile → Data. Offline, each entry stays in view, unavailable,
 // with « L'import a besoin du réseau ». A guest never reaches these pages.
 
-/** On a computer (from `sm`): next to « Inventaire physique », same weight. */
+/** On a computer (from `sm`): next to « Inventaire physique », same weight and height as « Ajouter » (#1084). */
 export function ImportFileHeaderButton({ onPress }: { onPress: () => void }) {
   const { t } = useTranslation();
   const offline = useOfflineBlocked();
@@ -21,7 +22,6 @@ export function ImportFileHeaderButton({ onPress }: { onPress: () => void }) {
       reason={t('importFile.offline')}
       variant="bordered"
       color="primary"
-      size="sm"
       startContent={<Upload className="size-5" aria-hidden="true" />}
       className="hidden sm:flex"
       data-testid="import-file-header"
@@ -44,7 +44,7 @@ export function PageMoreActionsMenu({ onImport }: { onImport: () => void }) {
   return (
     <Dropdown placement="bottom-end" {...ACCESSIBLE_POPOVER}>
       <DropdownTrigger>
-        <Button isIconOnly radius="full" variant="bordered" color="primary" className="sm:hidden" aria-label={t('importFile.moreActions')} data-testid="page-more-actions">
+        <Button isIconOnly radius="full" variant="bordered" color="primary" className={`sm:hidden ${PHONE_TARGET}`} aria-label={t('importFile.moreActions')} data-testid="page-more-actions">
           <MoreVertical size={20} aria-hidden="true" />
         </Button>
       </DropdownTrigger>
@@ -99,14 +99,14 @@ export function EmptyStateImportActions({ createLabel, onCreate, onImport, hint,
   return (
     <div className="flex w-full flex-col items-center gap-3">
       <div className="flex w-full max-w-sm flex-col gap-3 sm:w-auto sm:max-w-none sm:flex-row sm:justify-center">
-        <Button color="primary" variant="solid" startContent={<Plus size={16} aria-hidden="true" />} onPress={onCreate} className="w-full sm:w-auto">
+        <Button color="primary" variant="solid" startContent={<Plus size={16} aria-hidden="true" />} onPress={onCreate} className={`w-full sm:w-auto ${PHONE_TARGET}`}>
           {createLabel}
         </Button>
         <Button
           color="primary"
           variant="bordered"
           startContent={<Upload className="size-5" aria-hidden="true" />}
-          className={`w-full sm:w-auto ${offline ? 'opacity-disabled cursor-not-allowed' : ''}`}
+          className={`w-full sm:w-auto ${PHONE_TARGET} ${offline ? 'opacity-disabled cursor-not-allowed' : ''}`}
           aria-disabled={offline || undefined}
           aria-describedby={reasonId}
           data-testid="import-file-empty"

@@ -31,6 +31,10 @@ interface BulkActionDialogProps {
   wineSelection?: boolean;
   /** Replaces the default "N items" subtitle ("3 vins, 14 bouteilles"). */
   subtitle?: string;
+  /** FEAT-117: the progress of an edit sent in batches (BatchProgress), under the fields. */
+  progress?: React.ReactNode;
+  /** FEAT-117: the edit stopped part way — "Relancer le reste" in `progress` replaces "Appliquer". */
+  isInterrupted?: boolean;
 }
 
 const NO_FIELDS_ENABLED = {
@@ -61,6 +65,8 @@ export function BulkActionDialog({
   t,
   wineSelection = false,
   subtitle,
+  progress,
+  isInterrupted = false,
 }: BulkActionDialogProps) {
   // FEAT-108 (§10.8): the bulk edit is written at once, never queued.
   const offline = useOfflineBlocked();
@@ -387,15 +393,16 @@ export function BulkActionDialog({
                   )}
                 </div>
               )}
+              {progress}
             </ModalBody>
 
             <ModalFooter className="gap-2 pt-2">
-              <Button variant="light" onPress={onClose}>{t('actions.cancel')}</Button>
+              <Button variant="light" onPress={onClose} isDisabled={isSubmitting}>{t('actions.cancel')}</Button>
               <OfflineBlockedButton
                 blocked={offline}
                 color="primary"
                 onPress={handleApply}
-                isDisabled={!hasChanges || isSubmitting}
+                isDisabled={!hasChanges || isSubmitting || isInterrupted}
                 isLoading={isSubmitting}
               >
                 {t('bulk.apply')}

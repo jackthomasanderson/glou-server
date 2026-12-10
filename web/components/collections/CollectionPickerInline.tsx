@@ -85,10 +85,11 @@ export function CollectionPickerInline({ productId, currentCollections }: Collec
       {/* Add button — only shown if there are collections to add */}
       {available.length > 0 && !isMutating && (
         <div className="relative" ref={dropdownRef}>
+          {/* #1084: a 24 px pill whose hit area reaches 46 px high on a phone (ux-ui.md §5.4). */}
           <button
             onClick={() => setDropdownOpen((prev) => !prev)}
             aria-label={t('collections.addToItem')}
-            className="flex items-center gap-0.5 px-2 h-6 rounded-full border border-dashed border-default-300 text-foreground-500 hover:border-primary hover:text-primary transition-colors text-xs font-semibold"
+            className={`max-sm:relative max-sm:after:absolute max-sm:after:inset-x-0 max-sm:after:-inset-y-3 max-sm:after:content-[''] flex items-center gap-0.5 px-2 h-6 rounded-full border border-dashed border-default-300 text-foreground-500 hover:border-primary hover:text-primary transition-colors text-xs font-semibold`}
           >
             <Plus size={11} />
             {t('collections.addToItem')}

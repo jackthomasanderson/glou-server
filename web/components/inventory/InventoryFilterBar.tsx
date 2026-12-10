@@ -2,6 +2,7 @@
 import React, { useCallback, useMemo } from 'react';
 import { Input } from '@heroui/react';
 import { FilterChip, FilterOption } from '@/components/ui/FilterControls';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 import { Filter } from 'lucide-react';
 import { CATEGORY_VALUES } from '@/lib/inventory/types';
 import type { Product } from '@/lib/products/types';
@@ -290,7 +291,13 @@ export function InventoryFilterBar({
         <div role="radiogroup" className="flex flex-col gap-0.5">
           {(['default', 'value', 'urgency', 'name'] as const).map((s) => (
             <FilterOption key={s} selected={sortBy === s} onPress={() => setSortBy(s)}>
-              {t(`inventory.filters.sortOptions.${s}`)}
+              {s === 'urgency' ? (
+                // FEAT-119: the tasting urgency follows the computed step, said as a subtitle.
+                <span className="flex flex-col items-start">
+                  <span>{t('inventory.filters.sortOptions.urgency')}</span>{' '}
+                  <span className="font-normal text-foreground-500">{t('inventory.filters.sortOptionsHint.urgency')}</span>
+                </span>
+              ) : t(`inventory.filters.sortOptions.${s}`)}
             </FilterOption>
           ))}
         </div>
@@ -388,7 +395,7 @@ export function InventoryFilterToggleButton({ t, isFiltersOpen, hasActiveFilters
   return (
     <button
       type="button"
-      className={`lg:hidden p-1.5 border border-divider rounded-xl transition-colors ${isFiltersOpen || hasActiveFilters ? 'border-secondary text-secondary' : ''}`}
+      className={`lg:hidden p-1.5 border border-divider rounded-xl transition-colors inline-flex items-center justify-center ${PHONE_TARGET} ${isFiltersOpen || hasActiveFilters ? 'border-secondary text-secondary' : ''}`}
       onClick={onToggle}
       aria-label={t('actions.filter')}
       aria-expanded={isFiltersOpen}

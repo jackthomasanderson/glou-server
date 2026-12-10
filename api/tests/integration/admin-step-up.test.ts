@@ -88,6 +88,7 @@ beforeEach(() => {
   keep(vi.spyOn(systemConfigService, 'updateSmtp').mockResolvedValue(publicConfig));
   keep(vi.spyOn(systemConfigService, 'updateGotify').mockResolvedValue(publicConfig));
   keep(vi.spyOn(systemConfigService, 'updateNetworkConfig').mockResolvedValue(publicConfig));
+  keep(vi.spyOn(systemConfigService, 'updateEnrichment').mockResolvedValue(publicConfig));
   keep(vi.spyOn(systemConfigService, 'getPublic').mockResolvedValue(publicConfig));
   keep(vi.spyOn(systemConfigService, 'getGotify').mockResolvedValue({ gotifyEnabled: false, gotifyUrl: null, gotifyToken: null }));
   keep(vi.spyOn(emailService, 'testConnection').mockResolvedValue({ success: true }));
@@ -123,6 +124,7 @@ const ROUTES: GatedRoute[] = [
   { label: 'backup download', method: 'post', path: '/api/admin/backups/b1/download', body: {}, effect: () => auditSuccessFor('BACKUP_DOWNLOAD'), passed: 200 },
   { label: 'backup restore', method: 'post', path: '/api/admin/backups/b1/restore', body: { confirm: true }, effect: () => backupService.restoreBackup, passed: 200 },
   { label: 'full purge', method: 'post', path: '/api/admin/maintenance/purge', body: { confirmation: 'SUPPRIMER' }, effect: () => MaintenanceService.purgeAllData, passed: 200 },
+  { label: 'enrichment sources (FEAT-121)', method: 'put', path: '/api/admin/config/enrichment', body: { enrichmentVivinoEnabled: true, enrichmentLinkEnabled: false }, effect: () => systemConfigService.updateEnrichment, passed: 200 },
 ];
 
 const send = (route: GatedRoute, extra: Record<string, unknown> = {}) =>
@@ -212,5 +214,14 @@ describe('admin routes that can lead to an account takeover ask for the step-up 
 
     expect(res.status).toBe(400);
     expect(prisma.user.findUniqueOrThrow).not.toHaveBeenCalled();
+  });
+
+  it('FEAT-121-AC12: a member who is not an administrator has no way to switch a source on', async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 'u1', isActive: true, isAdmin: false } as never);
+    const route = ROUTES.find((r) => r.path === '/api/admin/config/enrichment')!;
+    const res = await send(route, { password: ADMIN_PASSWORD, code: generateSync({ secret: TOTP_SECRET }) });
+
+    expect(res.status).toBe(403);
+    expect(systemConfigService.updateEnrichment).not.toHaveBeenCalled();
   });
 });

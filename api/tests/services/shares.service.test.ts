@@ -275,9 +275,12 @@ describe('sharesService.getInventoryForShare — price/notes masking (security)'
     });
 
     const call = vi.mocked(prisma.inventoryItem.findMany).mock.calls[0][0] as unknown as { select: Record<string, unknown> & { product: { select: Record<string, unknown> } } };
-    expect(Object.keys(call.select.product.select).sort()).toEqual(
-      ['category', 'name', 'notes', 'photoUrl', 'producer', 'region', 'vintage'],
-    );
+    expect(Object.keys(call.select.product.select).sort()).toEqual([
+      'category', 'fieldSources', 'name', 'notes', 'photoUrl', 'producer', 'region',
+      // FEAT-121: what a source read, read-only (« Sur Vivino », « Goût selon Vivino »).
+      'seenPrice', 'seenPriceCurrency', 'seenPriceReadAt', 'vintage',
+      'vivinoRating', 'vivinoRatingCount', 'vivinoRatingReadAt', 'vivinoTaste', 'vivinoTasteReadAt',
+    ]);
     // A purchase place is never shown to a guest, prices shown or not.
     expect(call.select).not.toHaveProperty('purchasePlace');
   });
@@ -293,6 +296,49 @@ describe('sharesService.getInventoryForShare — price/notes masking (security)'
     });
 
     expect(items).toEqual([{ id: 'i1', quantity: 6, purchasePrice: 20, name: 'Talbot', category: 'wine', notes: 'Nice' }]);
+  });
+
+  const VIVINO_PAGE = 'https://www.vivino.com/w/1127?year=2015';
+  const readFamily = {
+    name: 'Margaux', category: 'wine', region: 'Margaux', vivinoRating: 4.2, vivinoRatingCount: 1234,
+    vivinoRatingReadAt: new Date('2026-12-04'), seenPrice: 18, seenPriceCurrency: 'EUR', seenPriceReadAt: new Date('2026-12-04'),
+    vivinoTaste: { structure: { tannin: 1 }, flavorGroups: ['oak'] }, vivinoTasteReadAt: new Date('2026-12-04'),
+    fieldSources: {
+      region: { source: 'enrichment', provider: 'vivino', url: VIVINO_PAGE },
+      seenPrice: { source: 'enrichment', provider: 'vivino', url: VIVINO_PAGE },
+      alcoholDegree: { source: 'enrichment', provider: 'vivino', url: VIVINO_PAGE },
+      notes: 'ocr',
+    },
+  };
+
+  it('FEAT-121-AC10: a guest reads the Vivino rating, the price seen, the taste and the mentions of what they see', async () => {
+    vi.mocked(prisma.inventoryItem.findMany).mockResolvedValue([{ id: 'i1', quantity: 1, product: readFamily }] as never);
+    const [line] = await sharesService.getInventoryForShare({
+      cellarIds: [], collectionIds: [], userId: 'owner1', hidePrices: false, hideNotes: false,
+    });
+    expect(line).toMatchObject({
+      vivinoRating: 4.2, vivinoRatingCount: 1234, seenPrice: 18, seenPriceCurrency: 'EUR',
+      vivinoTaste: { structure: { tannin: 1 }, flavorGroups: ['oak'] },
+      fieldSources: {
+        region: { source: 'enrichment', provider: 'vivino', url: VIVINO_PAGE },
+        seenPrice: { source: 'enrichment', provider: 'vivino', url: VIVINO_PAGE },
+      },
+    });
+    // Only the mentions of what the guest sees, never another field's provenance.
+    expect(Object.keys((line as { fieldSources: object }).fieldSources).sort()).toEqual(['region', 'seenPrice']);
+  });
+
+  it('FEAT-121-AC10: a share that hides prices hides the price seen too', async () => {
+    vi.mocked(prisma.inventoryItem.findMany).mockResolvedValue([{ id: 'i1', quantity: 1, product: readFamily }] as never);
+    const [line] = await sharesService.getInventoryForShare({
+      cellarIds: [], collectionIds: [], userId: 'owner1', hidePrices: true, hideNotes: false,
+    });
+    expect(line).not.toHaveProperty('seenPrice');
+    expect(line).not.toHaveProperty('seenPriceCurrency');
+    expect(line).toMatchObject({ vivinoRating: 4.2, fieldSources: { region: { provider: 'vivino' } } });
+    expect((line as { fieldSources: object }).fieldSources).not.toHaveProperty('seenPrice');
+    const call = vi.mocked(prisma.inventoryItem.findMany).mock.calls[0][0] as unknown as { select: { product: { select: Record<string, unknown> } } };
+    expect(call.select.product.select.seenPrice).toBe(false);
   });
 
   it('scopes to the declared cellarIds/collectionIds, not to the creating user (shared-inventory invariant)', async () => {

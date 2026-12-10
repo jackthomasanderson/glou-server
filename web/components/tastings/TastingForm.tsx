@@ -41,6 +41,8 @@ import { WhichCellDialog } from '@/components/inventory/WhichCellDialog';
 import { blankTastingValues } from '@/lib/tastings/formValues';
 import { SingleSelect } from '@/components/ui/SingleSelect';
 import { ACCESSIBLE_POPOVER } from '@/components/ui/accessiblePopover';
+import { TASTING_MATURITY_STEP } from '@shared/maturity';
+import { maturityStepWithSource } from '@/components/inventory/MaturityStep';
 
 const CONTEXTS = ['solo', 'amis', 'restaurant', 'dégustation', 'cadeau'];
 /**
@@ -555,9 +557,12 @@ export function TastingForm({ open, onClose, initialItemId, initialProductId, in
                         field.onChange(val || null);
                       }}
                       variant="bordered"
+                      // FEAT-119 (ux-ui.md §10.14): the step chosen is written with its source.
+                      renderValue={(items) => items.map((item) =>
+                        maturityStepWithSource(TASTING_MATURITY_STEP[item.key as TastingReadiness], 'tasting', t)).join(', ')}
                     >
                       {READINESS_VALUES.map((r) => (
-                        <SelectItem key={r}>{t(`tastings.readiness.${r}`)}</SelectItem>
+                        <SelectItem key={r} textValue={t(`tastings.readiness.${r}`)}>{t(`tastings.readiness.${r}`)}</SelectItem>
                       ))}
                     </Select>
                   )}

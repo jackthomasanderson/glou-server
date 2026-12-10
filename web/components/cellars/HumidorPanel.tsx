@@ -6,6 +6,7 @@ import { Droplets, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useHumidorHistory, useRecordHumidorReading, HumidorDriftStatus } from '@/hooks/useHumidor';
 import { formatDateTime, formatNumber, formatTemperature } from '@/lib/format';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 interface HumidorPanelProps {
   cellarId: string;
@@ -121,6 +122,7 @@ export function HumidorPanel({ cellarId }: HumidorPanelProps) {
           type="submit" size="sm" color="primary" isIconOnly
           isLoading={recordMutation.isPending}
           aria-label={t('cellars.humidor.addReading')}
+          className={PHONE_TARGET}
         >
           <Plus size={16} />
         </Button>

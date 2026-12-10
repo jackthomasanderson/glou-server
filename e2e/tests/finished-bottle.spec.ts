@@ -15,8 +15,10 @@ import { test, expect, type APIRequestContext, type APIResponse } from '@playwri
 const stamp = () => `${Date.now()}-${Math.round(Math.random() * 1e4)}`;
 
 const year = new Date().getFullYear();
-// A window holding "now" on either side of New Year, whatever the API's clock.
-const AT_PEAK = { peakMaturityFrom: year - 1, peakMaturityTo: year + 1 };
+// A window holding "now" on either side of New Year, whatever the API's clock;
+// a plateau curve keeps it at its peak all through (FEAT-119: ready to drink
+// below 90 % of the curve, and only a wine at its peak is suggested).
+const AT_PEAK = { peakMaturityFrom: year - 1, peakMaturityTo: year + 1, curveShape: 'PLATEAU' };
 
 type Row = { id: string };
 const ids = (rows: Row[]) => rows.map((r) => r.id);

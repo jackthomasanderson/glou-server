@@ -201,3 +201,74 @@ describe('BulkWinesDialog (FEAT-111)', () => {
     expect(t(message)).toMatch(/Rien n'a été modifié\.$/);
   });
 });
+
+describe('BulkWinesDialog in batches (FEAT-117)', () => {
+  // 3 000 wines of 2 bottles each.
+  const many: Product[] = Array.from({ length: 3000 }, (_, i) =>
+    product({ id: `w${i}`, name: `Vin ${i}`, items: [unit({ productId: `w${i}`, quantity: 2 })] }));
+  const ids = many.map((wine) => wine.id);
+
+  /** The API answers each request with its own count, `failing` (1-based) refused once. */
+  function answerEach(failing?: number) {
+    let calls = 0;
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const body = JSON.parse(init!.body as string) as { productIds: string[] };
+      requests.push({ url, method: init?.method ?? 'GET', body });
+      calls += 1;
+      if (calls === failing) return new Response(JSON.stringify({ error: 'UNEXPECTED_ERROR' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+      return new Response(JSON.stringify({ data: { wines: body.productIds.length, units: body.productIds.length * 2 } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }));
+  }
+
+  it('FEAT-117-AC2: "Mettre à la corbeille" on 3 000 wines says "3 000 vins, 6 000 bouteilles", then sends them all, 500 a request, without any limit', async () => {
+    answerEach();
+    const onDone = open('trash', ids, vi.fn(), many);
+    expect(screen.getByTestId('bulk-wines-summary')).toHaveTextContent(/^3\s000 vins, 6\s000 bouteilles$/);
+
+    fireEvent.click(confirmButton('Mettre à la corbeille'));
+
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(requests).toHaveLength(6);
+    expect(requests.every((request) => (request.body as { productIds: string[] }).productIds.length === 500)).toBe(true);
+    expect(requests.flatMap((request) => (request.body as { productIds: string[] }).productIds)).toEqual(ids);
+    expect(toast.notifySuccess).toHaveBeenCalledWith('bulkWines.trash.done', expect.objectContaining({ units: expect.stringMatching(/^6\s000 bouteilles$/) }));
+  });
+
+  it('FEAT-117-AC2: an interruption says how many wines are done, never "Rien n\'a été modifié", and "Relancer le reste" sends the rest only', async () => {
+    answerEach(3);
+    const onDone = open('trash', ids, vi.fn(), many);
+    fireEvent.click(confirmButton('Mettre à la corbeille'));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/Interrompu : 1\s000 vins sur 3\s000 traités\./);
+    expect(toast.notifyError).not.toHaveBeenCalled();
+    expect(onDone).not.toHaveBeenCalled();
+    expect(confirmButton('Mettre à la corbeille')).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Relancer le reste' }));
+
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    const sent = requests.map((request) => (request.body as { productIds: string[] }).productIds);
+    expect(sent).toHaveLength(7);
+    // The refused request is sent again, then the rest; nothing twice that went through.
+    expect(sent[3]).toEqual(sent[2]);
+    expect([...sent[0], ...sent[1], ...sent.slice(3).flat()]).toEqual(ids);
+  });
+
+  it('FEAT-117-AC2: the progress reads "500 / 3 000" while it runs', async () => {
+    let release: () => void = () => {};
+    let calls = 0;
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(init!.body as string) as { productIds: string[] };
+      calls += 1;
+      if (calls === 2) await new Promise<void>((resolve) => { release = resolve; });
+      return new Response(JSON.stringify({ data: { wines: body.productIds.length, units: 0 } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }));
+    const onDone = open('trash', ids, vi.fn(), many);
+    fireEvent.click(confirmButton('Mettre à la corbeille'));
+
+    await waitFor(() => expect(screen.getByTestId('batch-progress')).toHaveTextContent(/500 \/ 3\s000/));
+    release();
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+  });
+});

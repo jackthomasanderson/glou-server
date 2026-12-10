@@ -8,6 +8,9 @@ import { useTranslation } from 'react-i18next';
 import { isTastedElsewhere, tastedPhoto, tastedWineTitle } from '@/lib/tastings/onWine';
 import { formatDate } from '@/lib/format';
 import { guestSignature } from '@/lib/shares/guestSignature';
+import { TASTING_MATURITY_STEP } from '@shared/maturity';
+import { MaturityStepChip } from '@/components/inventory/MaturityStep';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 interface TastingCardProps {
   note: TastingNote;
@@ -113,18 +116,7 @@ export function TastingCard({ note, onView, onEdit, onDelete, selection }: Tasti
         {/* Readiness + food pairing chips */}
         <div className="flex flex-wrap gap-1.5 mt-1">
           {note.readiness && (
-            <Chip
-              size="sm"
-              variant="flat"
-              color={
-                note.readiness === 'PERFECT' ? 'success'
-                : note.readiness === 'PEAK' ? 'warning'
-                : note.readiness === 'PAST' ? 'danger'
-                : 'default'
-              }
-            >
-              {t(`tastings.readiness.${note.readiness}`)}
-            </Chip>
+            <MaturityStepChip step={TASTING_MATURITY_STEP[note.readiness]} source="tasting" t={t} />
           )}
           {note.foodPairing && (
             <Chip size="sm" variant="bordered">
@@ -142,6 +134,7 @@ export function TastingCard({ note, onView, onEdit, onDelete, selection }: Tasti
             variant="light"
             aria-label={t('actions.edit')}
             onPress={() => onEdit(note)}
+            className={PHONE_TARGET}
           >
             <Pencil size={16} />
           </Button>
@@ -154,6 +147,7 @@ export function TastingCard({ note, onView, onEdit, onDelete, selection }: Tasti
             color="danger"
             aria-label={t('actions.delete')}
             onPress={() => onDelete(note)}
+            className={PHONE_TARGET}
           >
             <Trash2 size={16} />
           </Button>

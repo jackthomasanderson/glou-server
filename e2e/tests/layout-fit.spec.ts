@@ -1,4 +1,5 @@
 import { test, expect, type APIRequestContext, type APIResponse, type Locator, type Page } from '@playwright/test';
+import { inventoryAddButton } from './_helpers';
 
 /**
  * Recette n°5 ter of #847 and #867, measured in a real browser: the list of
@@ -44,6 +45,51 @@ async function showOptionals(page: Page): Promise<Locator> {
   return form;
 }
 
+/**
+ * #1084 (ux-ui.md §5.4): the visible controls of the page whose hit area is
+ * under 44 × 44 px. The hit area is the control's box, grown by an absolutely
+ * placed `::before`/`::after` layer when it has one (the invisible extension
+ * of a small icon). Disabled controls and links inside a sentence (`display:
+ * inline`, WCAG 2.5.8's exception) are left out; the skip link (1 px until
+ * focused) and controls that cannot be pressed yet (`pointer-events: none`,
+ * the hidden clear button of an empty field) too.
+ */
+async function smallTouchTargets(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const selector = 'button, a[href], [role="button"], [role="tab"], [role="checkbox"], [role="switch"], [role="radio"], [role="menuitem"], [role="option"], input[type="checkbox"], input[type="radio"], select';
+    const px = (value: string) => (value.endsWith('px') ? parseFloat(value) : NaN);
+    const small: string[] = [];
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>(selector))) {
+      if (el.closest('[aria-hidden="true"], [inert], .tsqd-parent-container')) continue;
+      if (el.matches(':disabled, [aria-disabled="true"]') || !el.checkVisibility({ visibilityProperty: true })) continue;
+      const style = getComputedStyle(el);
+      if (style.display === 'inline' || style.pointerEvents === 'none') continue;
+      const r = el.getBoundingClientRect();
+      if (r.width <= 1 && r.height <= 1) continue;
+      let box = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+      for (const pseudo of ['::before', '::after']) {
+        const cs = getComputedStyle(el, pseudo);
+        if (cs.content === 'none' || cs.position !== 'absolute') continue;
+        const w = px(cs.width), h = px(cs.height);
+        if (!(w > 0 && h > 0)) continue;
+        let cb: HTMLElement = el;
+        while (cb.parentElement && getComputedStyle(cb).position === 'static') cb = cb.parentElement;
+        const c = cb.getBoundingClientRect();
+        const left = Number.isNaN(px(cs.left)) ? r.left : c.left + cb.clientLeft + px(cs.left);
+        const top = Number.isNaN(px(cs.top)) ? r.top : c.top + cb.clientTop + px(cs.top);
+        box = { left: Math.min(box.left, left), top: Math.min(box.top, top), right: Math.max(box.right, left + w), bottom: Math.max(box.bottom, top + h) };
+      }
+      const width = box.right - box.left, height = box.bottom - box.top;
+      // Half a pixel of rounding: 44 px drawn can measure 43.98.
+      if (width < 43.5 || height < 43.5) {
+        const name = (el.getAttribute('aria-label') || el.textContent || el.getAttribute('title') || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 50);
+        small.push(`${name} (${Math.round(width)}×${Math.round(height)})`);
+      }
+    }
+    return small;
+  });
+}
+
 test.describe('Layout fits its width (recette n°5 ter of #847)', () => {
   test('the list of cigars does not scroll sideways at 1280 and 1471 px', async ({ page }) => {
     const api = page.request;
@@ -79,7 +125,7 @@ test.describe('Layout fits its width (recette n°5 ter of #847)', () => {
       await page.setViewportSize({ width: 375, height: 812 });
       // Adding a wine: alcohol degree, serving temperature, value of a bottle.
       await page.goto('/bottles');
-      await page.getByTestId('inventory-add-button').click();
+      await inventoryAddButton(page).click();
       const addForm = await showOptionals(page);
       await expect(addForm.getByLabel("Degré d'alcool (%)")).toBeVisible();
       expect(await wrappedLabels(addForm)).toEqual([]);
@@ -108,7 +154,7 @@ test.describe('Layout fits its width (recette n°5 ter of #847)', () => {
     try {
       await page.setViewportSize({ width: 390, height: 664 });
       await page.goto('/bottles');
-      await page.getByTestId('inventory-add-button').click();
+      await inventoryAddButton(page).click();
       const form = page.getByRole('dialog').filter({ has: page.getByTestId('inventory-form-submit') });
       await expect(form.getByTestId('inventory-name-input')).toBeVisible();
 
@@ -206,6 +252,39 @@ test.describe('Layout fits its width (recette n°5 ter of #847)', () => {
       }
     } finally {
       await api.delete(`/api/wishlist/items/${item.id}`);
+    }
+  });
+
+  // #1084: 44 px touch targets everywhere on a phone, and no page wider than a 360 px screen.
+  test('the main pages offer 44 px touch targets and do not scroll sideways at 360 px (#1084)', async ({ page }) => {
+    const api = page.request;
+    const name = `E2E 1084 Saint-Joseph ${stamp()}`;
+    const wine = await okData<Unit>(await api.post('/api/inventory', { data: { category: 'wine', name, producer: 'Domaine 1084', vintage: 2020, quantity: 2 } }));
+    const cigarUnit = await cigar(api, `E2E 1084 Robusto ${stamp()}`);
+    const collection = await okData<{ id: string }>(await api.post('/api/collections', { data: { name: `E2E 1084 ${stamp()}` } }));
+    const wish = await okData<{ id: string }>(await api.post('/api/wishlist/items', { data: { name: `E2E 1084 Cornas ${stamp()}`, category: 'wine' } }));
+    await okData(await api.post('/api/tastings', { data: { productId: wine.productId, rating: 4, notes: 'E2E 1084' } }));
+    try {
+      await page.setViewportSize({ width: 360, height: 780 });
+      const pages = ['/bottles', '/bottles?category=wine', '/cigars', '/cellars', '/collections', '/tastings', '/inventory-count', '/wishlist-budget', '/analytics-terroirs', '/profile'];
+      for (const path of pages) {
+        await page.goto(path);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await page.waitForLoadState('networkidle');
+        expect(await smallTouchTargets(page), `controls under 44 px on ${path}`).toEqual([]);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(overflow, `sideways scroll on ${path}`).toBeLessThanOrEqual(0);
+      }
+      // A wine's drawer, over the list.
+      await page.goto(`/bottles?scan=${encodeURIComponent(wine.productId)}`);
+      await expect(page.locator('#inventory-detail-title')).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      expect(await smallTouchTargets(page), 'controls under 44 px in the wine drawer').toEqual([]);
+    } finally {
+      await api.delete(`/api/products/${wine.productId}`);
+      await api.delete(`/api/products/${cigarUnit.productId}`);
+      await api.delete(`/api/collections/${collection.id}`);
+      await api.delete(`/api/wishlist/items/${wish.id}`);
     }
   });
 });

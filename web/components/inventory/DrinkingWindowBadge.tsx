@@ -2,8 +2,9 @@
 import React from 'react';
 import { Chip } from '@heroui/react';
 import { TapTooltip } from '@/components/ui/TapTooltip';
-import { Clock, CheckCircle, AlertTriangle } from 'lucide-react';
+import { computedMaturityStep } from '@shared/maturity';
 import type { AlertStatus } from '@/lib/inventory/types';
+import { MATURITY_STEP_STYLE, maturityStepLabel, maturityStepSpoken, maturityStepWithSource } from './MaturityStep';
 
 interface DrinkingWindowBadgeProps {
   alertStatus?: AlertStatus | null;
@@ -16,13 +17,12 @@ interface DrinkingWindowBadgeProps {
   size?: 'sm' | 'md';
 }
 
-const STATUS_CONFIG: Record<AlertStatus, { color: 'default' | 'primary' | 'success' | 'danger'; icon: React.ReactElement }> = {
-  none: { color: 'default', icon: <Clock size={12} /> },
-  approaching: { color: 'primary', icon: <Clock size={12} /> },
-  peak: { color: 'success', icon: <CheckCircle size={12} /> },
-  past: { color: 'danger', icon: <AlertTriangle size={12} /> },
-};
-
+/**
+ * The computed maturity step of a wine (list view), FEAT-119 (ux-ui.md
+ * §10.14): « Trop jeune », « À boire », « À l'apogée » or « Passé », from its
+ * drinking window and its curve. Its source, « selon vos dates », is in the
+ * tooltip and in the accessible name. A paused alert shows the window only.
+ */
 export function DrinkingWindowBadge({
   alertStatus,
   alertsPaused,
@@ -32,11 +32,10 @@ export function DrinkingWindowBadge({
   t,
   size = 'sm',
 }: DrinkingWindowBadgeProps) {
-  const status: AlertStatus = alertsPaused ? 'none' : (alertStatus ?? 'none');
+  const step = alertsPaused ? null : computedMaturityStep(alertStatus, readiness);
 
-  if (status === 'none' && !peakMaturityFrom && !peakMaturityTo) return null;
+  if (!step && !peakMaturityFrom && !peakMaturityTo) return null;
 
-  const config = STATUS_CONFIG[status];
   const windowLabel = peakMaturityFrom && peakMaturityTo
     ? `${peakMaturityFrom} – ${peakMaturityTo}`
     : peakMaturityFrom
@@ -44,24 +43,26 @@ export function DrinkingWindowBadge({
     : peakMaturityTo
     ? `${t('alerts.until')} ${peakMaturityTo}`
     : '';
+  const readinessLabel = step && readiness != null ? `${t('maturity.readiness')}: ${t('percent', { value: readiness })}` : null;
 
   const tooltipContent = (
     <div>
-      <p className="text-xs font-semibold">{t(`inventory.alertStatus.${status}`)}</p>
-      {windowLabel && <p className="text-xs text-foreground-400">{windowLabel}</p>}
-      {!alertsPaused && readiness != null && (
-        <p className="text-xs text-foreground-400">{t('maturity.readiness')}: {t('percent', { value: readiness })}</p>
-      )}
+      {step && <p className="text-xs font-semibold">{maturityStepWithSource(step, 'dates', t)}</p>}
+      {windowLabel && <p className="text-xs text-foreground-400">{t('inventory.fields.peakMaturity')} : {windowLabel}</p>}
+      {readinessLabel && <p className="text-xs text-foreground-400">{readinessLabel}</p>}
       {alertsPaused && <p className="text-xs text-foreground-400">{t('alerts.paused')}</p>}
     </div>
   );
 
+  const visible = step ? maturityStepLabel(step, t) : windowLabel;
   const srDescription = [
-    t(`inventory.alertStatus.${status}`),
-    windowLabel,
-    !alertsPaused && readiness != null ? `${t('maturity.readiness')}: ${t('percent', { value: readiness })}` : null,
+    step ? maturityStepSpoken(step, 'dates', t) : null,
+    windowLabel ? `${t('inventory.fields.peakMaturity')} : ${windowLabel}` : null,
+    readinessLabel,
     alertsPaused ? t('alerts.paused') : null,
   ].filter(Boolean).join(' — ');
+  const style = step ? MATURITY_STEP_STYLE[step] : null;
+  const Icon = style?.Icon;
 
   return (
     <TapTooltip
@@ -69,14 +70,14 @@ export function DrinkingWindowBadge({
       className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-focus"
     >
         <Chip
-          startContent={config.icon}
+          startContent={Icon ? <Icon size={12} aria-hidden="true" /> : undefined}
           size={size}
-          color={alertsPaused ? 'default' : config.color}
-          variant={alertsPaused ? 'bordered' : 'flat'}
+          color={style?.color ?? 'default'}
+          variant={style?.variant ?? 'bordered'}
           radius="full"
           className={alertsPaused ? 'opacity-60' : ''}
         >
-          <span aria-hidden="true">{windowLabel || t(`inventory.alertStatus.${status}`)}</span>
+          <span aria-hidden="true">{visible}</span>
           <span className="sr-only">{srDescription}</span>
         </Chip>
     </TapTooltip>

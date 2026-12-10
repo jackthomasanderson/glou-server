@@ -490,3 +490,30 @@ describe('tastingsService.delete (FEAT-120)', () => {
     expect(await tastingsService.delete('raced')).toBeNull();
   });
 });
+
+describe('tastingsService.matchingIds (FEAT-117)', () => {
+  it('FEAT-117-AC3: gives every id the journal shows for the search, newest first, without paging', async () => {
+    vi.mocked(prisma.tastingNote.findMany).mockResolvedValue([{ id: 't2' }, { id: 't1' }] as never);
+
+    const result = await tastingsService.matchingIds(undefined, ' Talbot ', undefined);
+
+    expect(result).toEqual({ ids: ['t2', 't1'] });
+    const args = vi.mocked(prisma.tastingNote.findMany).mock.calls[0]?.[0];
+    expect(args).toMatchObject({ select: { id: true }, orderBy: { tastedAt: 'desc' } });
+    expect(args).not.toHaveProperty('take');
+    expect(args).not.toHaveProperty('skip');
+    expect((args?.where as { OR: unknown[] }).OR).toEqual([
+      { foodPairing: { contains: 'Talbot', mode: 'insensitive' } },
+      { product: { is: { name: { contains: 'Talbot', mode: 'insensitive' } } } },
+      { product: { is: { producer: { contains: 'Talbot', mode: 'insensitive' } } } },
+    ]);
+  });
+
+  it('FEAT-117-AC3: the same filters as the list: by wine, no search', async () => {
+    vi.mocked(prisma.tastingNote.findMany).mockResolvedValue([] as never);
+
+    await tastingsService.matchingIds(undefined, undefined, 'p1');
+
+    expect(vi.mocked(prisma.tastingNote.findMany).mock.calls[0]?.[0]?.where).toEqual({ productId: 'p1' });
+  });
+});

@@ -43,6 +43,9 @@ export interface SystemConfigPublic {
   publicUrl: string | null;
   effectivePublicUrl: string;
   registrationOpen: boolean;
+  /** FEAT-121: the enrichment sources' switches (off on a new instance). */
+  enrichmentVivinoEnabled: boolean;
+  enrichmentLinkEnabled: boolean;
   backupEnabled: boolean;
   backupRetentionDays: number;
   /** #761: an hour of `timeZone`. */
@@ -71,6 +74,12 @@ export interface NetworkCheckResult {
 // #73: close registrations by default
 export interface RegistrationConfig {
   registrationOpen: boolean;
+}
+
+/** FEAT-121: the two switches, saved together. */
+export interface EnrichmentConfig {
+  enrichmentVivinoEnabled: boolean;
+  enrichmentLinkEnabled: boolean;
 }
 
 // ─── FEAT-18: Scheduled Backups ───────────────────────────────────────────────
@@ -192,6 +201,11 @@ export const configClient = {
 
   async updateRegistration(payload: RegistrationConfig, reauth?: AdminReauth): Promise<SystemConfigPublic> {
     const { data } = await client.put<SystemConfigPublic>('/admin/config/registration', { ...payload, ...reauth });
+    return data;
+  },
+
+  async updateEnrichment(payload: EnrichmentConfig, reauth: AdminReauth): Promise<SystemConfigPublic> {
+    const { data } = await client.put<SystemConfigPublic>('/admin/config/enrichment', { ...payload, ...reauth });
     return data;
   },
 

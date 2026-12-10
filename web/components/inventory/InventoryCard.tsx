@@ -5,7 +5,7 @@ import {
 } from '@heroui/react';
 import { ACCESSIBLE_POPOVER } from '@/components/ui/accessiblePopover';
 import {
-  MapPin, AlertTriangle, Pencil, Trash2, Clock, CheckCircle, BellOff,
+  MapPin, Pencil, Trash2, Clock, BellOff,
 } from 'lucide-react';
 import { TapTooltip } from '@/components/ui/TapTooltip';
 import { InventoryCategory } from '@/lib/inventory/types';
@@ -13,14 +13,9 @@ import type { Product } from '@/lib/products/types';
 import { keepNumbersWhole, wineName, type StockLine } from '@/lib/products/stock';
 import { getCategoryPlaceholderGradient, CATEGORY_CHIP_COLOR } from '@/lib/analytics/categoryColors';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
-
-
-// The icons of DrinkingWindowBadge (list view), one per status (#647).
-const DRINKING_WINDOW_ICONS: Record<'approaching' | 'peak' | 'past', { icon: typeof Clock; color: string }> = {
-  approaching: { icon: Clock, color: 'text-primary' },
-  peak: { icon: CheckCircle, color: 'text-success' },
-  past: { icon: AlertTriangle, color: 'text-danger' },
-};
+import { computedMaturityStep } from '@shared/maturity';
+import { hasDrinkingWindow } from '@shared/inventory';
+import { MATURITY_STEP_STYLE, maturityStepLabel, maturityStepSpoken } from './MaturityStep';
 
 // Placeholder gradient (no photo yet) — derived from the shared
 // CATEGORY_HEX (lib/analytics/categoryColors.ts) instead of a locally
@@ -63,8 +58,11 @@ export function InventoryCard({
 }: InventoryCardProps) {
   const isTemp = item.id.startsWith('temp-');
 
-  const drinkingWindow =
-    item.peakMaturityFrom && item.peakMaturityTo
+  // #593, FEAT-119 AC8: a spirit or a cigar still carrying a window entered
+  // before shows no drinking window, hence no maturity step.
+  const drinkingWindow = !hasDrinkingWindow(item.category)
+    ? null
+    : item.peakMaturityFrom && item.peakMaturityTo
       ? `${item.peakMaturityFrom} – ${item.peakMaturityTo}`
       : item.peakMaturityFrom
       ? `≥ ${item.peakMaturityFrom}`
@@ -72,16 +70,18 @@ export function InventoryCard({
       ? `≤ ${item.peakMaturityTo}`
       : null;
 
-  // #647: an icon and a short label per status (the icons of the list view's
-  // DrinkingWindowBadge), so colour is never the only cue. A paused alert: a greyed bell.
-  const windowStatus = item.alertStatus && item.alertStatus !== 'none' && !item.alertsPaused ? item.alertStatus : null;
-  const WindowIcon = windowStatus ? DRINKING_WINDOW_ICONS[windowStatus].icon : item.alertsPaused ? BellOff : Clock;
-  const windowIconColor = windowStatus ? DRINKING_WINDOW_ICONS[windowStatus].color : 'text-foreground-400';
-  const windowLabel = windowStatus ? t(`inventory.alertStatusShort.${windowStatus}`) : t('view.columns.peak');
+  // #647, FEAT-119 (ux-ui.md §10.14): the computed step — from the dates,
+  // then the curve inside the window — with its own icon, so colour is never
+  // the only cue. Its source is not written (no room) but spoken. A paused
+  // alert: a greyed bell.
+  const step = item.alertsPaused ? null : computedMaturityStep(item.alertStatus, item.readiness);
+  const WindowIcon = step ? MATURITY_STEP_STYLE[step].Icon : item.alertsPaused ? BellOff : Clock;
+  const windowIconColor = step ? MATURITY_STEP_STYLE[step].iconClassName : 'text-foreground-400';
+  const windowLabel = step ? maturityStepLabel(step, t) : t('inventory.fields.peakMaturity');
   const windowDescription = [
     // WCAG 2.5.3: the visible words first, so voice control finds the button.
     `${windowLabel} : ${drinkingWindow}`,
-    t(`inventory.alertStatus.${item.alertStatus ?? 'none'}`),
+    step ? maturityStepSpoken(step, 'dates', t) : null,
     item.alertsPaused ? t('alerts.paused') : null,
   ].filter(Boolean).join(' — ');
 
@@ -304,7 +304,7 @@ export function InventoryCard({
           </p>
         )}
 
-        {/* Vintage + drinking window */}
+        {/* Vintage + drinking window; the window's button is 44 px high on a phone (#1084). */}
         <div className="flex items-center gap-1 overflow-hidden flex-nowrap">
           {item.vintage && (
             <span className="text-xs text-foreground-500 font-medium shrink-0">
@@ -315,10 +315,10 @@ export function InventoryCard({
             <TapTooltip
               content={windowDescription}
               aria-label={windowDescription}
-              className="relative z-10 flex items-center gap-0.5 overflow-hidden min-w-0 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus"
+              className="relative z-10 flex items-center gap-0.5 overflow-hidden min-w-0 rounded max-sm:min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus"
             >
               <WindowIcon size={12} aria-hidden="true" className={`shrink-0 ${windowIconColor}${item.alertsPaused ? ' opacity-60' : ''}`} />
-              <span className={`text-xs truncate ${windowStatus ? 'font-semibold text-foreground' : 'text-foreground-500'}`} aria-hidden="true">
+              <span className={`text-xs truncate ${step ? 'font-semibold text-foreground' : 'text-foreground-500'}`} aria-hidden="true">
                 {windowLabel} : {drinkingWindow}
               </span>
             </TapTooltip>
@@ -327,7 +327,7 @@ export function InventoryCard({
       </CardBody>
 
       {/* ── Actions ───────────────────────────────────────────── */}
-      {/* 40 px touch targets on phones (ux-ui.md §5.4), compact from sm up. */}
+      {/* 44 px touch targets on phones (ux-ui.md §5.4, #1084), compact from sm up. */}
       <CardFooter className="relative z-10 pt-0 px-2 pb-1.5 justify-end gap-1 sm:gap-0">
         {onEdit && (
           <Tooltip {...ACCESSIBLE_POPOVER} content={t('actions.edit')} delay={500}>
@@ -338,7 +338,7 @@ export function InventoryCard({
               onPress={() => onEdit(item)}
               isDisabled={isTemp}
               aria-label={t('actions.edit')}
-              className="text-foreground-500 hover:text-primary min-w-10 w-10 h-10 sm:min-w-7 sm:w-7 sm:h-7"
+              className="text-foreground-500 hover:text-primary min-w-11 w-11 h-11 sm:min-w-7 sm:w-7 sm:h-7"
             >
               <Pencil size={14} />
             </Button>
@@ -352,7 +352,7 @@ export function InventoryCard({
             onPress={() => onDelete(item)}
             isDisabled={isTemp}
             aria-label={t('familyList.trash.action')}
-            className="text-foreground-500 hover:text-danger min-w-10 w-10 h-10 sm:min-w-7 sm:w-7 sm:h-7"
+            className="text-foreground-500 hover:text-danger min-w-11 w-11 h-11 sm:min-w-7 sm:w-7 sm:h-7"
           >
             <Trash2 size={14} />
           </Button>

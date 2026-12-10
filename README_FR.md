@@ -86,6 +86,7 @@ Rendez-vous sur [http://localhost:3000](http://localhost:3000), cliquez sur **S'
 ## Roadmap
 
 ### Récemment ajouté
+- Compléter une fiche depuis Vivino ou un lien collé : Glou retrouve le vin et propose sa couleur, ses cépages, son degré, sa fenêtre de dégustation, sa région, ses arômes et sa photo ; vous cochez chaque champ avant que rien ne soit enregistré, et chaque valeur garde un lien vers sa source. La note de la communauté et le prix vu restent à part de la valeur de votre cave. Les deux sources restent éteintes tant qu'un admin ne les active pas ([guide](./docs/wiki/FR/33-Completer-Depuis-Vivino-Ou-Un-Lien.md)).
 - Mode Expert / Collectionneur : grille de dégustation de sommelier, champs appellation et fût, et panneau humidor sur chaque objet ; un interrupteur individuel et réversible.
 - Scan d'étiquette : un modèle de vision auto-hébergé, sans GPU, pré-remplit nom, producteur, catégorie et millésime depuis une photo d'étiquette.
 - Accords mets et bouteilles : tapez un plat, obtenez une sélection classée de votre propre cave avec un bouton « consommer maintenant ».
@@ -101,7 +102,7 @@ Rendez-vous sur [http://localhost:3000](http://localhost:3000), cliquez sur **S'
 Des dizaines de fonctionnalités plus petites sortent régulièrement ; voir les [pull requests fermées](https://github.com/jackthomasanderson/glou-server/pulls?q=is%3Apr+is%3Aclosed) pour l'historique complet.
 
 ### À venir
-- Smart Data Engine : enrichissement automatique via Vivino et Whiskybase, avec cache local. Pas encore construit.
+- D'autres sources pour compléter une fiche (Whiskybase pour les spiritueux, pages de cavistes).
 - Analyses prédictives pour la valorisation de la collection.
 - Intégration IoT avancée pour le suivi en direct de la température et de l'hygrométrie.
 - Application mobile native.

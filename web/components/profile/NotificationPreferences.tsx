@@ -17,6 +17,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { isNetworkFailure } from '@/lib/auth/error-message';
 import { notifyError, notifySuccess } from '@/lib/toast';
 import { qk } from '@/lib/queryKeys';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 
@@ -76,8 +77,9 @@ function DescribedCheckbox({ describedBy, ...props }: ComponentProps<typeof Chec
 function ChannelUnavailable({ channel, reason }: { channel: 'email' | 'gotify'; reason?: ChannelOffReason | null }) {
   const { t } = useTranslation();
   if (!reason) return <Chip size="sm" variant="flat" color="default">{t('notifications.channels.disabledByAdmin')}</Chip>;
+  // #1084: the reason wraps on a phone instead of pushing the page 190 px sideways.
   return (
-    <p className="text-xs text-foreground-500 text-right">
+    <p className="text-xs text-foreground-500 text-right max-w-40 sm:max-w-xs">
       <span>{t(`notifications.channels.offReason.${channel}.${reason}`)}</span>
       {' · '}
       <Link href="/admin" className="text-primary underline underline-offset-2">{t('notifications.channels.configure')}</Link>
@@ -182,10 +184,10 @@ export function NotificationPreferences() {
           </div>
           <div className="flex items-center gap-2 shrink-0">
             {prefs.notifEmail && policy.smtpEnabled && (
-              <Button size="sm" variant="flat" isLoading={testingChannel === 'email'} onPress={() => testChannel('email')}>{t('notifications.channels.test')}</Button>
+              <Button size="sm" variant="flat" isLoading={testingChannel === 'email'} onPress={() => testChannel('email')} className={PHONE_TARGET}>{t('notifications.channels.test')}</Button>
             )}
             {policy.smtpEnabled
-              ? <Switch isSelected={prefs.notifEmail} onValueChange={(v) => save({ notifEmail: v })} size="sm" aria-label={t('notifications.channels.email')} />
+              ? <Switch isSelected={prefs.notifEmail} onValueChange={(v) => save({ notifEmail: v })} size="sm" aria-label={t('notifications.channels.email')} classNames={{ base: PHONE_TARGET }} />
               : <ChannelUnavailable channel="email" reason={policy.offReasons?.email} />
             }
           </div>
@@ -199,10 +201,10 @@ export function NotificationPreferences() {
           </div>
           <div className="flex items-center gap-2 shrink-0">
             {prefs.notifWebhook && policy.gotifyEnabled && (
-              <Button size="sm" variant="flat" isLoading={testingChannel === 'webhook'} onPress={() => testChannel('webhook')}>{t('notifications.channels.test')}</Button>
+              <Button size="sm" variant="flat" isLoading={testingChannel === 'webhook'} onPress={() => testChannel('webhook')} className={PHONE_TARGET}>{t('notifications.channels.test')}</Button>
             )}
             {policy.gotifyEnabled
-              ? <Switch isSelected={prefs.notifWebhook} onValueChange={(v) => save({ notifWebhook: v })} size="sm" aria-label={t('notifications.channels.webhook')} />
+              ? <Switch isSelected={prefs.notifWebhook} onValueChange={(v) => save({ notifWebhook: v })} size="sm" aria-label={t('notifications.channels.webhook')} classNames={{ base: PHONE_TARGET }} />
               : <ChannelUnavailable channel="gotify" reason={policy.offReasons?.gotify} />
             }
           </div>
@@ -225,6 +227,7 @@ export function NotificationPreferences() {
               <div key={cat} className={locked ? 'flex flex-col gap-0.5 sm:col-span-2' : 'flex flex-col gap-0.5'}>
                 <DescribedCheckbox
                   size="sm"
+                  classNames={{ base: PHONE_TARGET }}
                   isSelected={enabled}
                   isDisabled={locked}
                   describedBy={describedBy}

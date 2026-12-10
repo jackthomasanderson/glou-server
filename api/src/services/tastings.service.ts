@@ -5,7 +5,7 @@ import { productKey } from '../lib/finished-item';
 import { TastingCreateInput, TastingPatchInput, TastedWineInput } from '../schemas/tastings.schema';
 import { computeAlertStatus } from './alert.service';
 import { LISTED_PRODUCT_FILTER } from './product.service';
-import type { BulkDeleteTastingsResult } from '../../../shared/tastings';
+import type { BulkDeleteTastingsResult, TastingIdsResult } from '../../../shared/tastings';
 import { WINE_LABEL_SELECT, wineLabel } from '../lib/wine-label';
 
 /** FEAT-120: what deleting a tasting removed, for the audit log. */
@@ -117,6 +117,28 @@ async function tastedWine(tx: PrismaClientOrTx, userId: string, wine: TastedWine
   return created.id;
 }
 
+/**
+ * The journal's filters (list and FEAT-117 ids alike): by bottle, by wine, and
+ * the free-text search over the dish or the wine's name and producer.
+ */
+function journalWhere(itemId?: string, search?: string, productId?: string): Prisma.TastingNoteWhereInput {
+  const trimmedSearch = search?.trim();
+  const contains = (value: string) => ({ contains: value, mode: 'insensitive' as const });
+  return {
+    ...(itemId ? { itemId } : {}),
+    ...(productId ? { productId } : {}),
+    ...(trimmedSearch
+      ? {
+          OR: [
+            { foodPairing: contains(trimmedSearch) },
+            { product: { is: { name: contains(trimmedSearch) } } },
+            { product: { is: { producer: contains(trimmedSearch) } } },
+          ],
+        }
+      : {}),
+  };
+}
+
 export const tastingsService = {
   // `search` (FEAT-09) filters the consumption history by dish (foodPairing)
   // or bottle (item name/producer) — a single free-text field covers both
@@ -133,21 +155,7 @@ export const tastingsService = {
   // bottle — a wine tasted elsewhere is found by its wine's name too.
   async list(page = 1, limit = DEFAULT_PAGE_SIZE, itemId?: string, search?: string, productId?: string) {
     const skip = (page - 1) * limit;
-    const trimmedSearch = search?.trim();
-    const contains = (value: string) => ({ contains: value, mode: 'insensitive' as const });
-    const where: Prisma.TastingNoteWhereInput = {
-      ...(itemId ? { itemId } : {}),
-      ...(productId ? { productId } : {}),
-      ...(trimmedSearch
-        ? {
-            OR: [
-              { foodPairing: contains(trimmedSearch) },
-              { product: { is: { name: contains(trimmedSearch) } } },
-              { product: { is: { producer: contains(trimmedSearch) } } },
-            ],
-          }
-        : {}),
-    };
+    const where = journalWhere(itemId, search, productId);
     const [notes, total] = await Promise.all([
       prisma.tastingNote.findMany({
         where,
@@ -159,6 +167,20 @@ export const tastingsService = {
       prisma.tastingNote.count({ where }),
     ]);
     return { notes: notes.map(servedNote), total, page, limit };
+  },
+
+  /**
+   * FEAT-117: the ids of every tasting the journal's list would show for
+   * these filters, in its order — "Sélectionner les N qui correspondent aux
+   * filtres". The ids only: no cap, the selection is fixed at the click.
+   */
+  async matchingIds(itemId?: string, search?: string, productId?: string): Promise<TastingIdsResult> {
+    const rows = await prisma.tastingNote.findMany({
+      where: journalWhere(itemId, search, productId),
+      select: { id: true },
+      orderBy: { tastedAt: 'desc' },
+    });
+    return { ids: rows.map((row) => row.id) };
   },
 
   /**

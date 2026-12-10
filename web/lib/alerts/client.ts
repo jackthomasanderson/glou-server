@@ -9,6 +9,8 @@ export interface AlertBottle {
   peakMaturityFrom?: number | null;
   peakMaturityTo?: number | null;
   alertStatus?: string | null;
+  /** FEAT-86: the curve percentage for the current year, null without a window. */
+  readiness?: number | null;
   alertsPaused?: boolean;
   cellarId?: string | null;
   photoUrl?: string | null;

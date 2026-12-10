@@ -80,7 +80,7 @@ describe('AdminClient (#698, #756)', () => {
     render(<AdminClient />);
     expect(screen.getByRole('grid', { name: 'Member Management' })).toBeInTheDocument();
     for (const [label, marker] of [
-      ['Guest links', 'shares-section'], ['Peak Maturity References', 'maturity-section'],
+      ['Guest links', 'shares-section'], ['Drinking window references', 'maturity-section'],
       ['System Configuration', 'config-section:notifications'], ['Audit Log', 'audit-section'],
     ]) {
       fireEvent.click(within(nav()).getByRole('button', { name: label }));

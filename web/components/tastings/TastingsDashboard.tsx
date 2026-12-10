@@ -1,11 +1,15 @@
 'use client';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Button, Spinner, Input,
 } from '@heroui/react';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Plus, Wine, Search } from 'lucide-react';
-import { useTastings, useDeleteTasting, useBulkDeleteTastings } from '@/hooks/useTastings';
+import { useTastings, useDeleteTasting, useBulkDeleteTastings, fetchMatchingTastingIds } from '@/hooks/useTastings';
+import { useSelectAll } from '@/hooks/useSelectAll';
+import { BatchProgress } from '@/components/ui/BatchProgress';
+import type { BatchOutcome } from '@/hooks/useBatchedAction';
+import type { BulkDeleteTastingsResult } from '@shared/tastings';
 import { useBulkSelection } from '@/hooks/useBulkSelection';
 import { TastingNote, TastingFormValues } from '@/lib/tastings/types';
 import { tastingToFormValues } from '@/lib/tastings/formValues';
@@ -19,6 +23,7 @@ import { usePageSize } from '@/hooks/usePageSize';
 import { PaginationBar } from '@/components/ui/PaginationBar';
 import { PageSizeToggle } from '@/components/ui/PageSizeToggle';
 import { CreateAction } from '@/components/ui/PageHeader';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 import { ErrorState } from '@/components/ui/ErrorState';
 
 export function TastingsDashboard() {
@@ -52,6 +57,20 @@ export function TastingsDashboard() {
   const { bulkMode, setBulkMode, selectedIds, setSelectedIds, toggleBulkMode, handleSelectToggle, clearSelection } =
     useBulkSelection<TastingNote>(data?.notes ?? []);
 
+  // FEAT-117 (ux-ui.md §7.4): the page, then every tasting matching the
+  // search (its total is known), fetched at the click. A search change
+  // empties a selection of every match.
+  const pageIds = useMemo(() => (data?.notes ?? []).map((note) => note.id), [data?.notes]);
+  const loadMatchingIds = useCallback(() => fetchMatchingTastingIds(search || undefined), [search]);
+  const selectAll = useSelectAll({
+    selectedIds,
+    setSelectedIds,
+    pageIds,
+    matchingCount: data?.total ?? 0,
+    filterKey: search,
+    loadMatchingIds,
+  });
+
   // A deletion can leave the page looked at past the last one: go to the last
   // (adjusted while rendering, React's pattern for state derived from data).
   // Only once the page is loaded: while it loads, there is no total to go by.
@@ -79,15 +98,27 @@ export function TastingsDashboard() {
     }
   };
 
-  const handleBulkDelete = async () => {
-    try {
-      await bulkDeleteMutation.mutateAsync([...selectedIds]);
-      setConfirmingBulkDelete(false);
+  // FEAT-117: all deleted, the selection mode closes; stopped part way, the
+  // confirmation says how many are deleted and offers the rest.
+  const finishBulkDelete = (outcome: BatchOutcome<BulkDeleteTastingsResult>) => {
+    if (!outcome.complete) return; /* told by useBulkDeleteTastings; the selection stays for a retry */
+    setConfirmingBulkDelete(false);
+    clearSelection();
+    setBulkMode(false);
+  };
+  const handleBulkDelete = () => {
+    if (bulkDeleteMutation.progress?.status === 'interrupted') void bulkDeleteMutation.resume().then(finishBulkDelete);
+    else void bulkDeleteMutation.run([...selectedIds]).then(finishBulkDelete);
+  };
+  const closeBulkDelete = () => {
+    if (bulkDeleteMutation.isPending) return;
+    // Stopped part way: what was deleted is gone, the selection is over.
+    if (bulkDeleteMutation.progress?.status === 'interrupted') {
       clearSelection();
       setBulkMode(false);
-    } catch {
-      /* toast raised by useBulkDeleteTastings; the selection stays for a retry */
     }
+    bulkDeleteMutation.reset();
+    setConfirmingBulkDelete(false);
   };
 
   const editValues: { id: string; values: TastingFormValues } | undefined = editing
@@ -180,6 +211,7 @@ export function TastingsDashboard() {
             variant="solid"
             startContent={<Plus size={16} />}
             onPress={() => setFormOpen(true)}
+            className={PHONE_TARGET}
           >
             {t('tastings.create')}
           </Button>
@@ -214,7 +246,7 @@ export function TastingsDashboard() {
       )}
 
       {bulkMode && (
-        <TastingsSelectionBar count={selectedIds.size} onDelete={() => setConfirmingBulkDelete(true)} onCancel={toggleBulkMode} />
+        <TastingsSelectionBar count={selectedIds.size} selectAll={selectAll} onDelete={() => setConfirmingBulkDelete(true)} onCancel={toggleBulkMode} />
       )}
 
       {/* Detail drawer */}
@@ -246,17 +278,21 @@ export function TastingsDashboard() {
         confirmLabel={t('actions.delete')}
       />
 
-      {/* FEAT-113: deleting the selection — the exact number, and for good. Cancel leaves the selection as it was. */}
+      {/* FEAT-113: deleting the selection — the exact number, and for good. Cancel leaves the selection as it was.
+          FEAT-117: a large selection shows its progress here, and an interruption the rest to relaunch. */}
       <ConfirmDialog
         isOpen={confirmingBulkDelete}
-        onClose={() => setConfirmingBulkDelete(false)}
+        onClose={closeBulkDelete}
         onConfirm={handleBulkDelete}
         isPending={bulkDeleteMutation.isPending}
+        isConfirmDisabled={bulkDeleteMutation.progress?.status === 'interrupted'}
         title={t('tastings.bulkDelete.title', { count: selectedIds.size })}
         message={t('tastings.bulkDelete.confirm', { count: selectedIds.size })}
         confirmLabel={t('actions.delete')}
         confirmTestId="tastings-bulk-delete-confirm"
-      />
+      >
+        <BatchProgress progress={bulkDeleteMutation.progress} unit="tasting" onResume={handleBulkDelete} />
+      </ConfirmDialog>
     </div>
   );
 }

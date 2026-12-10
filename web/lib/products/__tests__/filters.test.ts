@@ -110,15 +110,28 @@ describe('filterProducts — other filters on wines', () => {
     expect(ids({ openedFilter: 'alerts' }, list)).toEqual(['peak', 'past', 'approaching-due']);
   });
 
-  it('#644: the "urgency" sort lists past, then peak, then approaching, then the rest', () => {
+  it('FEAT-119-AC6 the "urgency" sort lists past, at its peak, ready to drink, too young, then the rest', () => {
     const list = [
       product({ id: 'none', alertStatus: 'none' }),
-      product({ id: 'approaching', alertStatus: 'approaching' }),
+      product({ id: 'approaching', alertStatus: 'approaching', readiness: 40 }),
       product({ id: 'unknown', alertStatus: null }),
-      product({ id: 'peak', alertStatus: 'peak' }),
-      product({ id: 'past', alertStatus: 'past' }),
+      product({ id: 'ready', alertStatus: 'peak', readiness: 70 }),
+      product({ id: 'at-peak', alertStatus: 'peak', readiness: 95 }),
+      product({ id: 'past', alertStatus: 'past', readiness: 10 }),
     ];
-    expect(ids({ sortBy: 'urgency' }, list)).toEqual(['past', 'peak', 'approaching', 'none', 'unknown']);
+    expect(ids({ sortBy: 'urgency' }, list)).toEqual(['past', 'at-peak', 'ready', 'approaching', 'none', 'unknown']);
+  });
+
+  it('FEAT-119-AC6 a tasting never moves a wine in the "urgency" sort: only its dates and curve do', () => {
+    // The sort reads the computed step; a felt « Trop jeune » on the wine's
+    // tasting is not part of a list row at all, so it cannot reorder it.
+    const list = [
+      product({ id: 'ready', alertStatus: 'peak', readiness: 70 }),
+      product({ id: 'past', alertStatus: 'past', readiness: 10 }),
+    ];
+    const tasted = list.map((p) => ({ ...p, tastings: [{ readiness: 'TOO_YOUNG' }] }) as typeof p);
+    expect(ids({ sortBy: 'urgency' }, tasted)).toEqual(ids({ sortBy: 'urgency' }, list));
+    expect(ids({ sortBy: 'urgency' }, tasted)).toEqual(['past', 'ready']);
   });
 
   it('the value range reads the value of one bottle', () => {

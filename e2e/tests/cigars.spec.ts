@@ -1,4 +1,5 @@
 import { test, expect, type APIRequestContext, type APIResponse, type Page } from '@playwright/test';
+import { inventoryAddButton } from './_helpers';
 
 /**
  * #471 (FEAT-95, ux-ui.md §10.3 / §10.4.1): cigars in closed boxes and
@@ -53,7 +54,7 @@ test.describe('FEAT-95 — cigars in closed boxes and single cigars', () => {
 
     // c1: through the add form — closed boxes, their size, the price of one box.
     await page.goto('/cigars');
-    await page.getByTestId('inventory-add-button').click();
+    await inventoryAddButton(page).click();
     const form = page.getByRole('dialog');
     await form.getByTestId('inventory-name-input').fill(name);
     await form.getByTestId('inventory-producer-input').fill('E2E Habanos');

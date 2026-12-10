@@ -23,7 +23,7 @@ export const openedBottle = (fillLevel: number | null, over: Partial<ProductItem
 
 export function product(over: Partial<Product> = {}): Product {
   return {
-    id: 'p1', userId: 'user', updatedBy: null, lockedFields: [], fieldSources: null, deletedAt: null,
+    id: 'p1', userId: 'user', updatedBy: null, fieldSources: null, deletedAt: null,
     createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
     readiness: null, lastActivityAt: null, collections: [], items: [unit()],
     category: 'wine', name: 'Cuvée X', producer: 'Domaine', tags: [],
@@ -37,6 +37,8 @@ export function product(over: Partial<Product> = {}): Product {
     humidificationSystem: null,
     peakMaturityFrom: null, peakMaturityTo: null, curveShape: null, alertsPaused: false,
     consumptionPostponedUntil: null, reminderDate: null, alertStatus: null,
+    vivinoRating: null, vivinoRatingCount: null, vivinoRatingReadAt: null,
+    seenPrice: null, seenPriceCurrency: null, seenPriceReadAt: null, vivinoTaste: null, vivinoTasteReadAt: null,
     ...over,
   };
 }

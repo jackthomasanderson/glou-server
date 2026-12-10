@@ -32,6 +32,7 @@ import guestRouter from './routes/guest.router';
 import { importRouter } from './routes/import.router';
 import wishlistRouter from './routes/wishlist.router';
 import { scanRouter } from './routes/scan.router';
+import { enrichmentRouter } from './routes/enrichment.router';
 import humidorRouter from './routes/humidor.router';
 import { APP_VERSION } from './lib/app-version';
 import { systemConfigService } from './services/system-config.service';
@@ -210,6 +211,7 @@ export function createApp(): express.Express {
   app.use('/api/import', importRouter);
   app.use('/api/wishlist', wishlistRouter);
   app.use('/api/scan', scanRouter);
+  app.use('/api/enrichment', enrichmentRouter);
   app.use('/api/humidor', humidorRouter);
 
   // ─── 404 handler ──────────────────────────────────────────────────────────

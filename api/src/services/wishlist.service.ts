@@ -114,7 +114,6 @@ export async function convertToInventory(userId: string, id: string, additionalF
     purchasePrice: additionalFields.purchasePrice ?? wish.lastSeenPrice ?? undefined,
     purchasePlace: additionalFields.purchasePlace ?? undefined,
     cellarId: additionalFields.cellarId ?? undefined,
-    lockedFields: [],
   };
   const bottleSize = additionalFields.bottleSize ?? undefined;
   const quantity = additionalFields.quantity ?? wish.targetQuantity;

@@ -24,3 +24,8 @@ vi.mock('@heroui/react', async (importActual) => {
     Tooltip: ({ children }: { children?: unknown }) => children,
   };
 });
+
+// FEAT-121: the sources switched on come from the server; most component tests
+// have no QueryClient and no enrichment, so by default none is on. The tests
+// of the enrichment section restore the real hook.
+vi.mock('@/hooks/useEnrichmentSources', () => ({ useEnrichmentSources: () => new Set<string>() }));
