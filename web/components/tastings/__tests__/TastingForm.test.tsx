@@ -1,10 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import type { ChangeEvent, ReactElement, ReactNode } from 'react';
 import type { InventoryItem } from '@/lib/inventory/types';
 import type { Product } from '@/lib/products/types';
 import type { TastingNote } from '@/lib/tastings/types';
 import { tastingToFormValues } from '@/lib/tastings/formValues';
+import { frenchT } from '@/lib/products/__tests__/i18n';
 
 // #642: editing a tasting showed its perceived maturity and expert grid empty,
 // saving lost the maturity, and any re-render of the page (a background
@@ -12,8 +13,15 @@ import { tastingToFormValues } from '@/lib/tastings/formValues';
 // #595 / #586: the stock question after a tasting put an opened bottle back
 // to 50 %, and emptied a whole cigar box for one smoked cigar.
 
+// FEAT-119-AC4: the maturity words are the real French bundle's; every other key reads as itself.
+let frT: Awaited<ReturnType<typeof frenchT>>;
+beforeAll(async () => { frT = await frenchT(); });
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o?.count !== undefined ? `${k}|${o.count}` : k), i18n: { language: 'fr' } }),
+  useTranslation: () => ({
+    t: (k: string, o?: Record<string, unknown>) =>
+      (k.startsWith('maturity.') ? frT(k, o) : o?.count !== undefined ? `${k}|${o.count}` : k),
+    i18n: { language: 'fr' },
+  }),
 }));
 
 let inventory: InventoryItem[] = [];
@@ -222,14 +230,18 @@ describe('editing a tasting (#642)', () => {
 
     await waitFor(() => expect(field('tastings.fields.robe')).toHaveValue('Deep ruby'));
     expect(field('tastings.fields.readiness')).toHaveValue('PERFECT');
-    // FEAT-119-AC4: the felt step is written with its source (« À boire · selon votre dégustation »).
-    expect(screen.getByRole('status', { name: 'tastings.fields.readiness value' })).toHaveTextContent('maturity.withSource');
     expect(field('tastings.fields.nez')).toHaveValue('Blackcurrant, cedar');
     expect(field('tastings.fields.bouche')).toHaveValue('Firm, fresh');
     expect(field('tastings.fields.tanin')).toHaveValue(4);
     expect(field('tastings.fields.acidite')).toHaveValue(3);
     expect(field('tastings.fields.longueurBouche')).toHaveValue(12);
     expect(field('tastings.fields.notes')).toHaveValue('Long and silky');
+  });
+
+  it('FEAT-119-AC4: writes the felt step with its source « selon votre dégustation »', async () => {
+    render(<TastingForm open onClose={vi.fn()} editNote={editNoteOf(expertTasting)} />);
+    await waitFor(() => expect(field('tastings.fields.readiness')).toHaveValue('PERFECT'));
+    expect(screen.getByRole('status', { name: 'tastings.fields.readiness value' })).toHaveTextContent('À boire · selon votre dégustation');
   });
 
   // Review #818: its bottle (maybe in the trash by now) is not resent unchanged.

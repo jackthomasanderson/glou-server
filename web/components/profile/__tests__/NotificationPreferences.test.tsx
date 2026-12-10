@@ -4,12 +4,17 @@ import { forwardRef, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { NotificationPrefs, NotificationPrefsPatch } from '@/lib/config/client';
 import { notifyError, notifySuccess } from '@/lib/toast';
+import { frenchT } from '@/lib/products/__tests__/i18n';
 
 const getNotifPrefs = vi.fn();
 const updateNotifPrefs = vi.fn();
 const testNotifChannel = vi.fn();
 
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
+// Keys read as themselves, unless a test asks for the real French words.
+let realT: ((k: string, o?: Record<string, unknown>) => string) | undefined;
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (realT ? realT(k, o) : k) }),
+}));
 vi.mock('@/lib/toast', () => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }));
 vi.mock('@/lib/config/client', () => ({
   configClient: {
@@ -83,6 +88,7 @@ async function renderWith(notifCategories: string[], patch: Partial<Notification
 }
 
 beforeEach(() => {
+  realT = undefined;
   vi.clearAllMocks();
   getNotifPrefs.mockReset();
   updateNotifPrefs.mockReset().mockResolvedValue(undefined);
@@ -142,6 +148,15 @@ describe('NotificationPreferences categories (#583)', () => {
 
 // #981: security alerts cannot be turned off; the screen says so, next to the
 // box and in its accessible description.
+describe('NotificationPreferences — drinking window category (FEAT-119)', () => {
+  it('FEAT-119-AC2: the category of the drinking-window alert reads « Fenêtre de dégustation ouverte »', async () => {
+    realT = await frenchT();
+    getNotifPrefs.mockResolvedValue(prefs());
+    renderPrefs();
+    expect(await screen.findByRole('checkbox', { name: 'Fenêtre de dégustation ouverte' })).toBeChecked();
+  });
+});
+
 describe('NotificationPreferences — security alerts are locked on (#981)', () => {
   it('shows security alerts ticked and locked, even if an earlier save removed them', async () => {
     await renderWith(['peak']);
