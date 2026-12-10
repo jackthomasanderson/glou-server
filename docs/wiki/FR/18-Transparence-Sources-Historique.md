@@ -10,13 +10,11 @@ Chaque champ de la description d'un vin peut afficher l'origine de sa valeur. Ch
 
 ### Vérifier l'origine d'une valeur
 1. Ouvrez le vin (son tiroir).
-2. Les champs remplis autrement que manuellement (**nom**, **producteur**, **millésime**, **région**, **prix d'achat**, **notes**) affichent un petit badge à côté de la valeur, avec une icône selon la source :
-   - **Import CSV** : rempli via l'onboarding ou un import CSV en masse.
-   - **OCR** / **Enrichissement** : réservés à de futures sources de reconnaissance automatique et d'enrichissement de données.
-3. Un champ sans badge a été saisi manuellement (la saisie manuelle est la valeur par défaut implicite et n'est pas badgée).
-
-> [!TIP]
-> En pratique, seuls les badges **Import CSV** apparaissent : les pipelines OCR et enrichissement existent dans le modèle de données mais ne sont pas encore branchés sur une source active. Vous pouvez ne voir que le badge CSV, ou aucun badge.
+2. Une valeur qui ne vient pas d'une saisie manuelle est marquée à côté d'elle :
+   - badge **Import CSV** : remplie via l'onboarding ou un import CSV en masse.
+   - badge **Scan (OCR)** : lue sur une photo d'étiquette par le [scan d'étiquette](./26-Scan-Etiquette.md) (nom, producteur, millésime, catégorie, contenance).
+   - **selon Vivino** (ou **selon** suivi du nom du site) : reçue d'une source via **Compléter depuis Vivino** ou **Compléter depuis un lien**, après l'avoir cochée dans l'écran de revue. La mention est un lien vers la page d'origine (voir [Compléter depuis Vivino ou un lien](./33-Completer-Depuis-Vivino-Ou-Un-Lien.md)).
+3. Un champ sans badge ni mention a été saisi manuellement (la saisie manuelle est la valeur par défaut implicite et n'est pas marquée). Modifier une valeur à la main retire sa mention : la valeur est à vous.
 
 ### Voir les mouvements de ses bouteilles
 1. Dans le même tiroir, la section **Mouvements** liste, du plus récent au plus ancien, chaque changement du nombre de bouteilles (de cigares) du vin ou de leur prix : qui l'a fait (un membre, ou un invité par son nom), quand, ce qui s'est passé, dans quelle cave, et l'écart (« +6 », « −1 »). Par exemple « 6 bouteilles ajoutées · Garage +6 », « 2 bouteilles déplacées vers Cuisine », « 1 bouteille ouverte · Cuisine », « Nombre corrigé : 4 → 3 (cassée, offerte ou perdue) −1 », « Prix de 2 bouteilles : 20 € → 25 € », « Bouteille remise avec les autres », « 1 bouteille mise à la corbeille ».

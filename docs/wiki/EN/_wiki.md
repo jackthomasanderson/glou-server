@@ -35,3 +35,4 @@ This documentation covers setup, configuration, and troubleshooting.
 30. [Disaster Recovery](./30-Disaster-Recovery.md)
 31. [Upgrade & Roll Back](./31-Upgrades-And-Rollback.md)
 32. [Lost Phone with 2FA On](./32-Lost-Phone-2FA.md)
+33. [Complete from Vivino or a Link](./33-Complete-From-Vivino-Or-A-Link.md)
