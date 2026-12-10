@@ -3840,7 +3840,7 @@
     "resume": "Relaunch the rest",
     "reason": {
       "other": "The last request failed.",
-      "COUNT_ABOVE_STOCK": "One of the wines no longer has that many bottles in the cellar: unselect it before relaunching.",
+      "COUNT_ABOVE_STOCK": "One of the wines no longer has that many bottles in the cellar.",
       "QUANTITY_TOO_LARGE": "A line of this cellar would go over 1,000 bottles.",
       "CELLAR_NOT_FOUND": "This cellar no longer exists."
     }

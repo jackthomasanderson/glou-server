@@ -19,8 +19,6 @@ interface SelectionBarProps {
   onExit: () => void;
   /** The bar's action, the only solid button of the bar (ux-ui.md §5.1). */
   action: React.ReactNode;
-  /** Under the bar's line: the progress of an action (BatchProgress). */
-  children?: React.ReactNode;
 }
 
 /** 44 px at least (ux-ui.md §5.4); a label too long goes on two lines rather than being cut. */
@@ -37,7 +35,7 @@ const TARGET = 'min-h-11 h-auto py-2 whitespace-normal';
  * correspondent aux filtres", "Sélection effacée, 0 sélectionné". The focus
  * stays on the button pressed, or moves to the one replacing it.
  */
-export function SelectionBar({ regionLabel, counter, unit, selectAll, onExit, action, children }: SelectionBarProps) {
+export function SelectionBar({ regionLabel, counter, unit, selectAll, onExit, action }: SelectionBarProps) {
   const { t, i18n } = useTranslation();
   const context = unit === 'wine' ? undefined : unit;
   const pageButton = useRef<HTMLButtonElement>(null);
@@ -122,7 +120,6 @@ export function SelectionBar({ regionLabel, counter, unit, selectAll, onExit, ac
       )}
       {selectAll.loading && <p className="sr-only" role="status">{t('selectAll.loading')}</p>}
       {selectAll.failed && <p role="alert" className="text-sm text-danger">{t('selectAll.loadError')}</p>}
-      {children}
     </div>
   );
 }

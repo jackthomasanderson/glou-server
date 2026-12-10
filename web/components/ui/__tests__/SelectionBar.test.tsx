@@ -75,7 +75,17 @@ describe('SelectionBar (FEAT-117)', () => {
     expect(within(bar()).getByRole('button', { name: 'Effacer la sélection' })).toBeInTheDocument();
   });
 
-  it('FEAT-117-AC2: on Cigares and in the journal the line agrees with references and tastings', async () => {
+  it('FEAT-117-AC2: on Cigares the line and the announcement count references', async () => {
+    render(<Screen matching={142} page={20} unit="cigar" />);
+    press('Tout sélectionner sur la page');
+    expect(screen.getByTestId('select-all-line')).toHaveTextContent('Les 20 de cette page sont sélectionnées.');
+    press('Sélectionner les 142 qui correspondent aux filtres');
+    await waitFor(() => expect(screen.getByTestId('select-all-line')).toHaveTextContent('Les 142 qui correspondent aux filtres sont sélectionnées.'));
+    expect(count()).toHaveTextContent('142');
+    expect(count()).toHaveTextContent(', toutes celles qui correspondent aux filtres');
+  });
+
+  it('FEAT-117-AC2: in the journal the line agrees with tastings', async () => {
     render(<Screen matching={73} page={20} unit="tasting" />);
     press('Tout sélectionner sur la page');
     expect(screen.getByTestId('select-all-line')).toHaveTextContent('Les 20 de cette page sont sélectionnées.');
