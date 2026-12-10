@@ -21,10 +21,14 @@ const VIVINO_ORIGIN = 'https://www.vivino.com';
 export const VIVINO_SEARCHES_MAX = 3;
 export const VIVINO_PAGES_MAX = 3;
 
-/** The JSON a wine's page assigns to its state, with the vintage shown (Vivino's pages until December 2026). */
-const VINTAGE_STATE_MARKER = 'vintagePageInformation';
+/**
+ * The JSON a wine's page assigns to its state, with the vintage shown: under
+ * `vintagePageInformation` when a vintage is asked for, `winePageInformation`
+ * otherwise (same shape; seen December 2026).
+ */
+const STATE_MARKERS = ['vintagePageInformation', 'winePageInformation'];
 
-/** Since December 2026 a wine's page serves its state in the `data-page` attribute (Inertia), under `props.page_information`. */
+/** Since December 2026 a wine's page may also serve its state in the `data-page` attribute (Inertia), under `props.page_information`. */
 const INERTIA_PAGE = /\bdata-page\s*=\s*"([^"]*)"/gi;
 
 /** The search: wines not for sale on Vivino are left out unless asked for. */
@@ -36,8 +40,10 @@ export const tastesUrl = (wineId: string) => `${VIVINO_ORIGIN}/api/wines/${wineI
 
 /** The state of a wine's page: the vintage shown, its wine, its price and taste when given. */
 export function wineState(html: string): Record<string, unknown> | null {
-  const assigned = assignedObject(html, VINTAGE_STATE_MARKER);
-  if (assigned) return assigned;
+  for (const marker of STATE_MARKERS) {
+    const assigned = assignedObject(html, marker);
+    if (assigned) return assigned;
+  }
   for (const [, attribute] of html.matchAll(INERTIA_PAGE)) {
     try {
       const page: unknown = JSON.parse(decodeEntities(attribute));

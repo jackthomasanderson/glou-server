@@ -19,13 +19,16 @@ export function vivinoSearchPage(results: SearchResult[]): string {
 
 const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-export function vivinoWinePage(state: unknown, options: { jsonLd?: unknown; escaped?: boolean } = {}): string {
+export function vivinoWinePage(
+  state: unknown,
+  options: { jsonLd?: unknown; escaped?: boolean; marker?: 'vintagePageInformation' | 'winePageInformation' } = {},
+): string {
   const json = JSON.stringify(state);
   const assigned = options.escaped === false ? json : escapeHtml(json);
   const ld = options.jsonLd ? `<script type="application/ld+json">${JSON.stringify(options.jsonLd)}</script>` : '';
   return `<!DOCTYPE html><html><head><meta charset="utf-8">${ld}</head><body><script>
 window.__PRELOADED_STATE__ = window.__PRELOADED_STATE__ || {};
-window.__PRELOADED_STATE__.vintagePageInformation = ${assigned};
+window.__PRELOADED_STATE__.${options.marker ?? 'vintagePageInformation'} = ${assigned};
 window.__PRELOADED_STATE__.other = null;
 </script></body></html>`;
 }

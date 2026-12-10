@@ -44,22 +44,24 @@ export function balancedObject(text: string, from: number): string | null {
 /**
  * The object a page's script assigns after `marker` (`… = {…}`), parsed, or
  * null. Some pages escape it as HTML text (`&quot;`): it is decoded first.
+ * The marker may also appear before, elsewhere than in an assignment (#1123):
+ * each occurrence is tried in turn.
  */
 export function assignedObject(html: string, marker: string): Record<string, unknown> | null {
-  const at = html.indexOf(marker);
-  if (at < 0) return null;
-  const scriptEnd = html.indexOf('</script', at);
-  const script = html.slice(at + marker.length, scriptEnd < 0 ? undefined : scriptEnd);
-  const equals = script.indexOf('=');
-  if (equals < 0 || script.slice(0, equals).trim() !== '') return null;
-  for (const text of [script, decodeEntities(script)]) {
-    const json = balancedObject(text, equals + 1);
-    if (!json) continue;
-    try {
-      const value: unknown = JSON.parse(json);
-      if (isRecord(value)) return value;
-    } catch {
-      // Try the decoded text, then give up.
+  for (let at = html.indexOf(marker); at >= 0; at = html.indexOf(marker, at + marker.length)) {
+    const scriptEnd = html.indexOf('</script', at);
+    const script = html.slice(at + marker.length, scriptEnd < 0 ? undefined : scriptEnd);
+    const equals = script.indexOf('=');
+    if (equals < 0 || script.slice(0, equals).trim() !== '') continue;
+    for (const text of [script, decodeEntities(script)]) {
+      const json = balancedObject(text, equals + 1);
+      if (!json) continue;
+      try {
+        const value: unknown = JSON.parse(json);
+        if (isRecord(value)) return value;
+      } catch {
+        // Try the decoded text, then the next occurrence.
+      }
     }
   }
   return null;
