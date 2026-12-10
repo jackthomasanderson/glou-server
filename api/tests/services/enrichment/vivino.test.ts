@@ -321,6 +321,22 @@ describe('Vivino\'s pages since December 2026 (#1118)', () => {
     });
   });
 
+  it('#1123: reads the page of a wine looked up without a vintage, whose state is winePageInformation', async () => {
+    const state = vintageState({ year: '', winery: "Domaine de l'Orchis Pourpre", region: 'Saint-Chinian' });
+    const assigned = vivinoWinePage(state, { marker: 'winePageInformation' });
+    // The key also appears earlier, escaped in an attribute, before the assignment.
+    const page = assigned.replace('<body>', '<body><div data-props="{&quot;winePageInformation&quot;:{&quot;wine&quot;:{}}}"></div>');
+    const { service, web } = setup((url) => (url.startsWith(`${VIVINO}/explore?`) ? html(SIRIUS_SEARCH)
+      : url === `${VIVINO}/w/12266261` ? html(page) : url === tastesUrl('12266261') ? json(SIRIUS_TASTES) : undefined));
+    const proposal = await service.lookup('u1', 'vivino', { ...SIRIUS, vintage: undefined });
+    expect(proposal).toMatchObject({
+      sourceUrl: `${VIVINO}/w/12266261`,
+      fields: { color: 'red', region: 'Saint-Chinian', appellation: 'Saint-Chinian' },
+      vivinoRating: { rating: 4.2, ratingCount: 1234 },
+    });
+    expect(web.requests.map((r) => r.url)).toContain(`${VIVINO}/w/12266261`);
+  });
+
   it('reads the taste apart, asking for JSON, when the page gives none', async () => {
     const { service, web } = setup(siriusWeb(() => json(SIRIUS_TASTES)));
     const { vivinoTaste } = await service.lookup('u1', 'vivino', SIRIUS);

@@ -10,6 +10,11 @@ Entries start with the pull request that introduced them where there is one.
 
 ## Unreleased
 
+## v2026.12.3 - 2026-12-10
+
+### Fixed
+- **Complete from Vivino** failed with "Vivino has changed its pages" for every wine looked up without a vintage: Vivino serves that page's data under another name, which also appears earlier in the page. Glou now reads it, and looks past an earlier mention to the page's own data (#1124).
+
 ## v2026.12.2 - 2026-12-10
 
 ### Changed
