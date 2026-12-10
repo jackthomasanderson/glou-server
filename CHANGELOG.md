@@ -11,7 +11,7 @@ Entries start with the pull request that introduced them where there is one.
 ## Unreleased
 
 ### Security
-- `glob`, used by the service worker generator when the web app is built, goes to 14.0.9 (GHSA-c6wh-w8c3-cv3g): an absolute `ignore` pattern was silently skipped when the build path contained braces. The Workbox packages behind the offline mode move together from 7.1 to 7.4.1 (#PR).
+- `glob`, used by the service worker generator when the web app is built, goes to 14.0.9 (GHSA-c6wh-w8c3-cv3g): an absolute `ignore` pattern was silently skipped when the build path contained braces. The Workbox packages behind the offline mode move together from 7.1 to 7.4.1 (#1113).
 
 ## v2026.12.1 - 2026-12-10
 
