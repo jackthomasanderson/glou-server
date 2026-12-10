@@ -428,4 +428,11 @@ jobs:
         env:
           IMAGE: ${{ matrix.image == 'api' && env.IMAGE_API || env.IMAGE_WEB }}
           SHA: ${{ github.sha }}
-        run: docker buildx imagetools inspect "$IMAGE:sha-$SHA"
+        # GHCR can answer "not found" for a few seconds right after the push.
+        run: |
+          for i in 1 2 3 4 5; do
+            docker buildx imagetools inspect "$IMAGE:sha-$SHA" && exit 0
+            echo "Manifest not visible yet (attempt $i/5), retrying in $((i * 5)) s"
+            sleep $((i * 5))
+          done
+          exit 1
