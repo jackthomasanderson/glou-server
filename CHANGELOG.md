@@ -24,6 +24,7 @@ Entries start with the pull request that introduced them where there is one.
 - Bottles, Cigars and each category page: **Add** moves from the bar above the list to the page header, as its last button at the right edge after **Stock count** and **Import a file** (a round button at the bottom right on a phone, as before); the header buttons now share one height. On a phone every button, tab, menu entry, switch and check box of the main pages, and of a wine's details, can now be touched over at least 44 × 44 px, instead of 32 to 40 px for many of them, and Profile no longer scrolls sideways when an e-mail or Gotify channel is not set up on the instance (#1084).
 
 ### Fixed
+- Vivino readings on a wine: the price seen and « Goût selon Vivino » now read « lu le … » in French, not « lue le … », which only fits the rating (FEAT-121).
 - **Aromatic profile on wines and sparkling** (FEAT-121): the **Aromatic profile** field was only in the form of a spirit, so the aromas a review wrote for a wine or sparkling wine could not be seen or corrected before saving. It now appears under **Show more** for wines and sparkling too, and refuses a text of more than 500 characters with a message, as the API does (#999).
 - Bottles, Cigars, each category page and Collections: removing the last wines or collections of the last page (trash, gone, delete) now shows the new last page, instead of a blank page numbered past the end (#1077).
 

@@ -18,7 +18,7 @@ const origin = { source: 'enrichment', provider: 'vivino', url: 'https://www.viv
 const text = (element: HTMLElement) => (element.textContent ?? '').replace(/[  ]/g, ' ');
 
 describe('SourceReadingsBlocks — in French', () => {
-  it('FEAT-121-AC7: « Note Vivino 4,2 / 5 · 1 234 avis · lue le … » and « Prix vu sur Vivino 18,00 € · lue le … », with « selon Vivino »', () => {
+  it('FEAT-121-AC7: « Note Vivino 4,2 / 5 · 1 234 avis · lue le … » and « Prix vu sur Vivino 18,00 € · lu le … », with « selon Vivino »', () => {
     render(<SourceReadingsBlocks readings={{
       vivinoRating: 4.2, vivinoRatingCount: 1234, vivinoRatingReadAt: '2026-12-04T10:00:00.000Z',
       seenPrice: 18, seenPriceCurrency: 'EUR', seenPriceReadAt: '2026-12-05T10:00:00.000Z',
@@ -26,7 +26,7 @@ describe('SourceReadingsBlocks — in French', () => {
     }} />);
     const block = screen.getByTestId('on-vivino');
     expect(text(block)).toContain('Note Vivino 4,2 / 5 · 1 234 avis · lue le 4 décembre 2026');
-    expect(text(block)).toContain('Prix vu sur Vivino 18,00 € · lue le 5 décembre 2026');
+    expect(text(block)).toContain('Prix vu sur Vivino 18,00 € · lu le 5 décembre 2026');
     const mention = within(block).getByTestId('field-source-enrichment-vivino');
     expect(mention).toHaveTextContent('selon Vivino');
     expect(mention).toHaveAttribute('href', origin.url);
@@ -45,6 +45,6 @@ describe('SourceReadingsBlocks — in French', () => {
     const mention = within(block).getByTestId('field-source-enrichment-vivino');
     expect(mention).toHaveTextContent('selon Vivino');
     expect(mention).toHaveAttribute('href', origin.url);
-    expect(text(block)).toContain('lue le 4 décembre 2026');
+    expect(text(block)).toContain('lu le 4 décembre 2026');
   });
 });
