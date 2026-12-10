@@ -1,4 +1,4 @@
-FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS builder
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS builder
 
 # #466: /build/api + /build/shared reproduce the repository layout, so
 # tsconfig's rootDir ".." emits dist/api/src/index.js and dist/shared/.
@@ -30,7 +30,7 @@ RUN npm run build
 # and gives both architectures the same one. Published monthly: falls back to
 # the previous month, and fails the build if neither file is available.
 # GEO_DOWNLOAD=false (e2e, nightly fuzz) skips it: no file, locations are null.
-FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS geo
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS geo
 ARG GEO_DOWNLOAD=true
 ARG GEO_MONTH=
 WORKDIR /geo
@@ -56,7 +56,7 @@ RUN set -eu; \
     echo "No DB-IP City Lite database for $month or $previous" >&2; exit 1
 
 # ─── Production image ────────────────────────────────────────────────────────
-FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS runner
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS runner
 
 # Non-root user
 # postgresql-client: provides pg_dump/pg_restore/psql for the scheduled backup
