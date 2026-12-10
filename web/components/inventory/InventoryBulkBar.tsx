@@ -118,7 +118,7 @@ export function InventoryBulkBar({
       {bulkMode && (
         <SelectionBar
           regionLabel={t('selectAll.region', { context })}
-          counter={t('bulk.selected', { count: selectedCount })}
+          counter={t('bulk.selected', { count: selectedCount, context })}
           unit={cigars ? 'cigar' : 'wine'}
           selectAll={selectAll}
           onExit={onExit}

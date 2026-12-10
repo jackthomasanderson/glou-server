@@ -320,6 +320,32 @@ describe('TastingsDashboard — select all (FEAT-117)', () => {
     expect(screen.queryByRole('region', { name: 'Dégustations sélectionnées' })).toBeNull();
   });
 
+  it('FEAT-117-AC3: 1 200 matching: the confirmation shows the progress "x / 1 200" while the batches are deleted', async () => {
+    journal.total = 1200;
+    matchingIds.mockResolvedValue(Array.from({ length: 1200 }, (_, i) => `t${i}`));
+    const release: Array<() => void> = [];
+    bulkDelete.mutateAsync.mockImplementation((batch: string[]) => new Promise((resolve) => {
+      release.push(() => resolve({ deleted: batch.length, notFound: 0 }));
+    }));
+    render(<TastingsDashboard />);
+    enterSelection();
+    press('Tout sélectionner sur la page');
+    await act(async () => { press(/^Sélectionner les 1\s200 qui correspondent aux filtres$/); });
+    fireEvent.click(deleteSelected());
+    await act(async () => { fireEvent.click(confirmDelete()); });
+
+    const dialog = () => screen.getByRole('dialog', { name: 'confirm' });
+    expect(within(dialog()).getByTestId('batch-progress')).toHaveTextContent(/0 \/ 1\s200/);
+    await act(async () => { release.shift()?.(); });
+    expect(within(dialog()).getByTestId('batch-progress')).toHaveTextContent(/500 \/ 1\s200/);
+    await act(async () => { release.shift()?.(); });
+    expect(within(dialog()).getByTestId('batch-progress')).toHaveTextContent(/1\s000 \/ 1\s200/);
+    await act(async () => { release.shift()?.(); });
+
+    expect(screen.queryByRole('dialog', { name: 'confirm' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Dégustations sélectionnées' })).toBeNull();
+  });
+
   it('FEAT-117-AC5: a search after selecting every match empties the selection, the mode stays', async () => {
     matchingIds.mockResolvedValue(['a', 'b', 'c', 'd']);
     vi.useFakeTimers();

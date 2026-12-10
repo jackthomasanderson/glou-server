@@ -1302,6 +1302,8 @@
   "bulk": {
     "selected_one": "{{count, number}} sélectionné",
     "selected_other": "{{count, number}} sélectionnés",
+    "selected_cigar_one": "{{count, number}} sélectionnée",
+    "selected_cigar_other": "{{count, number}} sélectionnées",
     "title": "Actions groupées",
     "subtitle_one": "Modifier {{count}} bouteille",
     "subtitle_other": "Modifier {{count}} bouteilles simultanément",
@@ -3842,7 +3844,7 @@
     "resume": "Relancer le reste",
     "reason": {
       "other": "La dernière demande a échoué.",
-      "COUNT_ABOVE_STOCK": "Un des vins n'a plus autant de bouteilles en cave : retirez-le de la sélection avant de relancer.",
+      "COUNT_ABOVE_STOCK": "Un des vins n'a plus autant de bouteilles en cave.",
       "QUANTITY_TOO_LARGE": "Une ligne de cette cave dépasserait 1 000 bouteilles.",
       "CELLAR_NOT_FOUND": "Cette cave n'existe plus."
     }
