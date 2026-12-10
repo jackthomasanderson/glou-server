@@ -30,6 +30,12 @@ window.__PRELOADED_STATE__.other = null;
 </script></body></html>`;
 }
 
+/** A wine's page since December 2026: its state in the `data-page` attribute (Inertia), escaped as HTML. */
+export function vivinoInertiaWinePage(pageInformation: unknown): string {
+  const page = { component: 'vintages/show', props: { errors: {}, locale: 'fr', page_information: pageInformation }, url: '/fr/w', version: '1' };
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><div id="app" data-page="${escapeHtml(JSON.stringify(page))}"></div></body></html>`;
+}
+
 /** A vintage's state as a wine's page assigns it; each part can be replaced. */
 export function vintageState(overrides: {
   year?: number | string;

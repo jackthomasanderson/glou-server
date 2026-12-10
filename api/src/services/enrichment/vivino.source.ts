@@ -13,13 +13,42 @@ import { EnrichmentError, normalizeKeyPart, type EnrichmentSource, type PageRead
 // same producer, same colour. Glou prefers proposing nothing to guessing.
 // Vivino's pages can change without notice: a page that cannot be read is
 // `ENRICHMENT_SOURCE_CHANGED`, never a wrong proposal.
+// Since December 2026 a wine's page no longer carries the wine's own taste:
+// once the wine is found, its taste is read from the JSON Vivino's page loads
+// it from (one request more, at most; design.md « Sources d'enrichissement »).
 
 const VIVINO_ORIGIN = 'https://www.vivino.com';
 export const VIVINO_SEARCHES_MAX = 3;
 export const VIVINO_PAGES_MAX = 3;
 
-/** The JSON a wine's page assigns to its state, with the vintage shown. */
+/** The JSON a wine's page assigns to its state, with the vintage shown (Vivino's pages until December 2026). */
 const VINTAGE_STATE_MARKER = 'vintagePageInformation';
+
+/** Since December 2026 a wine's page serves its state in the `data-page` attribute (Inertia), under `props.page_information`. */
+const INERTIA_PAGE = /\bdata-page\s*=\s*"([^"]*)"/gi;
+
+/** The search: wines not for sale on Vivino are left out unless asked for. */
+export const searchUrl = (q: string) =>
+  `${VIVINO_ORIGIN}/explore?search_term=${encodeURIComponent(q)}&include_non_buyable_wines=true`;
+
+/** Where Vivino's page reads the taste of a wine. */
+export const tastesUrl = (wineId: string) => `${VIVINO_ORIGIN}/api/wines/${wineId}/tastes`;
+
+/** The state of a wine's page: the vintage shown, its wine, its price and taste when given. */
+export function wineState(html: string): Record<string, unknown> | null {
+  const assigned = assignedObject(html, VINTAGE_STATE_MARKER);
+  if (assigned) return assigned;
+  for (const [, attribute] of html.matchAll(INERTIA_PAGE)) {
+    try {
+      const page: unknown = JSON.parse(decodeEntities(attribute));
+      const props = isRecord(page) && isRecord(page.props) ? page.props : undefined;
+      if (props && isRecord(props.page_information)) return props.page_information;
+    } catch {
+      // Not this attribute: try the next one.
+    }
+  }
+  return null;
+}
 
 /** Vivino's wine types: the colour of a still wine, or a sparkling wine. */
 const STILL_COLOR_BY_TYPE: Record<number, Exclude<WineColor, 'orange'>> = { 1: 'red', 2: 'white', 4: 'rosé' };
@@ -161,7 +190,10 @@ const FLAVOR_GROUP_SET: ReadonlySet<string> = new Set(VIVINO_FLAVOR_GROUPS);
 export function tasteOf(taste: unknown, sparkling: boolean): VivinoTaste | undefined {
   if (!isRecord(taste)) return undefined;
   const structure: VivinoTaste['structure'] = {};
-  if (isRecord(taste.structure)) {
+  // Counted from no rating at all, the sliders are the average of the wine's style, not the wine's.
+  const counted = isRecord(taste.structure)
+    && !(numberOf(taste.structure.user_structure_count) === 0 && (numberOf(taste.structure.calculated_structure_count) ?? 0) === 0);
+  if (isRecord(taste.structure) && counted) {
     for (const axis of VIVINO_TASTE_AXES) {
       if (axis === 'fizziness' && !sparkling) continue;
       const value = slider(taste.structure[axis]);
@@ -207,7 +239,7 @@ function photoOf(image: unknown): string | undefined {
 
 /** What a wine's page proposes (null when the page cannot be read). */
 export function readWinePage(html: string, query: VivinoLookupQuery, pageUrl: string): SourceProposal | 'otherColor' | 'otherWine' | null {
-  const state = assignedObject(html, VINTAGE_STATE_MARKER);
+  const state = wineState(html);
   const vintage = state && isRecord(state.vintage) ? state.vintage : undefined;
   const wine = vintage && isRecord(vintage.wine) ? vintage.wine : undefined;
   if (!vintage || !wine) return null;
@@ -272,6 +304,18 @@ async function readPage(read: PageReader, url: string): Promise<{ status: number
   }
 }
 
+/** The proposal with the wine's taste read apart; without it when the taste cannot be read (the rest stays good). */
+async function withTaste(proposal: SourceProposal, wineId: string, query: VivinoLookupQuery, read: PageReader): Promise<SourceProposal> {
+  try {
+    const answer = await read(tastesUrl(wineId), { json: true });
+    const tastes = isRecord(answer.json) ? answer.json.tastes : undefined;
+    const vivinoTaste = answer.status >= 200 && answer.status < 300 ? tasteOf(tastes, query.category === 'sparkling') : undefined;
+    return vivinoTaste ? { ...proposal, vivinoTaste } : proposal;
+  } catch {
+    return proposal;
+  }
+}
+
 export const vivinoSource: EnrichmentSource<VivinoLookupQuery> = {
   id: 'vivino',
 
@@ -281,7 +325,7 @@ export const vivinoSource: EnrichmentSource<VivinoLookupQuery> = {
   async lookup(query, read) {
     const candidates = new Map<string, { candidate: Candidate } & ReturnType<typeof rankCandidate>>();
     for (const q of searchQueries(query)) {
-      const page = await readPage(read, `${VIVINO_ORIGIN}/search/wines?q=${encodeURIComponent(q)}`);
+      const page = await readPage(read, searchUrl(q));
       if (page.status < 200 || page.status >= 300 || page.html === undefined) {
         throw new EnrichmentError(ENRICHMENT_ERROR_CODES.sourceUnavailable);
       }
@@ -307,7 +351,7 @@ export const vivinoSource: EnrichmentSource<VivinoLookupQuery> = {
       const result = readWinePage(page.html, query, pageUrl);
       if (result === null) throw sourceChanged();
       if (result === 'otherColor') otherColor = true;
-      else if (result !== 'otherWine') return result;
+      else if (result !== 'otherWine') return result.vivinoTaste ? result : withTaste(result, candidate.id, query, read);
     }
     throw new EnrichmentError(otherColor ? ENRICHMENT_ERROR_CODES.otherColorOnly : ENRICHMENT_ERROR_CODES.noMatch);
   },

@@ -20,7 +20,7 @@
 4. The review screen opens (see below). **Apply** writes the checked fields; **Cancel** writes nothing.
 
 ### While adding a wine
-1. In the add form of a wine or a sparkling wine, once the name and the producer are typed (and 2 seconds after the last keystroke), Glou looks for a Vivino page by itself. A line in the form says where it stands: **Looking for a Vivino page…**, then **A Vivino page matches.** with **See the proposals**, or **No proposal from Vivino for now.**
+1. In the add form of a wine or a sparkling wine, once the name and the producer are typed (and 2 seconds after the last keystroke), Glou looks for a Vivino page by itself. A line in the form says where it stands: **Looking for a Vivino page…**, then **A Vivino page matches.** with **See the proposals**, **No Vivino page matches for now.** when nothing matches, or **Vivino is not answering for now.** when Vivino is unreachable, unreadable or there were too many searches (the **Complete from Vivino** button then gives the exact message)
 2. **Saving never waits for the search**: you can add the bottles at any time, nothing from Vivino is written without the review.
 3. Changing the name, the producer or the vintage withdraws the proposals and starts a new search.
 4. The same two buttons are in the add form, working on what is already typed. The edit form has no button; use the drawer.
