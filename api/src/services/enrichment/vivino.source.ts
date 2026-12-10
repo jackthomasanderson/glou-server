@@ -184,10 +184,14 @@ function wantedColor(query: VivinoLookupQuery): Exclude<WineColor, 'orange'> | u
   return query.color === 'orange' ? 'white' : query.color;
 }
 
-/** Words of a house rather than of a wine: they never make a wine another one. */
+/**
+ * Words that never make a wine another one: those of a house, of a label, and
+ * « brut », a champagne's style unless another word says otherwise (Dom
+ * Pérignon's wine is « Brut Champagne »; « Brut Rosé », « Brut Nature » are not).
+ */
 const HOUSE_WORDS = new Set([
   'chateau', 'domaine', 'domaines', 'maison', 'cave', 'caves', 'cellier', 'estate', 'estates', 'winery', 'wines', 'wine',
-  'vin', 'vins', 'vineyards', 'vignobles', 'aoc', 'aop', 'doc', 'docg', 'igp',
+  'vin', 'vins', 'vineyards', 'vignobles', 'aoc', 'aop', 'doc', 'docg', 'igp', 'brut',
 ]);
 
 /** The colour typed, as a word of a name says it (« Blanc » for a white wine). */

@@ -496,6 +496,18 @@ describe('Vivino\'s search results (#1126)', () => {
     expect(opened(b.web.requests)).toEqual([`${VIVINO}/w/2`]);
   });
 
+  it('#1126-AC4: « Brut » alone does not make a champagne another one', async () => {
+    const dp = [
+      { id: 2114480, name: 'Brut Rosé Champagne', winery: 'Dom Pérignon', typeId: 3, region: 'Champagne', year: 2013 },
+      { id: 1127808, name: 'Oenothèque Brut Champagne', winery: 'Dom Pérignon', typeId: 3, region: 'Champagne', year: 2013 },
+      { id: 86684, name: 'Brut Champagne', winery: 'Dom Pérignon', typeId: 3, region: 'Champagne', year: 2013 },
+    ];
+    const { service, web } = setup(searchWeb(dp));
+    expect((await service.lookup('u1', 'vivino', { producer: 'Dom Pérignon', name: 'Vintage', vintage: 2013, category: 'sparkling' })).sourceUrl)
+      .toBe(`${VIVINO}/w/86684?year=2013`);
+    expect(opened(web.requests)).toEqual([`${VIVINO}/w/86684?year=2013`]);
+  });
+
   it('#1126-AC2: every word of the producer is the winery\'s', async () => {
     const pichon = [{ id: 1, name: 'Pauillac (Grand Cru Classé)', winery: 'Château Pichon Longueville Comtesse de Lalande', typeId: 1, region: 'Pauillac' }];
     const { service, web } = setup(searchWeb(pichon));
