@@ -225,6 +225,8 @@ export function useBulkWines(): BatchedAction<BulkWinesAction, BulkStockResult> 
     split: bulkWinesBatches,
     send: productsClient.bulk,
     sizeOf: winesOfRequest,
+    reasonOf: (error) => error instanceof Error && (BULK_WINES_ERRORS as readonly string[]).includes(error.message)
+      ? `batchProgress.reason.${error.message}` : undefined,
     onSettled: (outcome) => {
       if (outcome.done > 0) invalidateAfterInventoryChange(queryClient);
       if (outcome.complete || outcome.done > 0) return;

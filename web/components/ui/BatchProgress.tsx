@@ -1,8 +1,9 @@
 'use client';
 import React from 'react';
-import { Button, Progress } from '@heroui/react';
+import { Progress } from '@heroui/react';
 import { useTranslation } from 'react-i18next';
 import { formatNumber } from '@/lib/format';
+import { OfflineBlockedButton, useOfflineBlocked } from '@/components/offline/OfflineBlockedButton';
 import type { BatchProgressState } from '@/hooks/useBatchedAction';
 import type { SelectionUnit } from './SelectionBar';
 
@@ -21,6 +22,7 @@ interface BatchProgressProps {
  */
 export function BatchProgress({ progress, unit, onResume }: BatchProgressProps) {
   const { t, i18n } = useTranslation();
+  const offline = useOfflineBlocked();
   if (!progress) return null;
   const context = unit === 'wine' ? undefined : unit;
   const done = formatNumber(progress.done, i18n.language);
@@ -28,12 +30,15 @@ export function BatchProgress({ progress, unit, onResume }: BatchProgressProps) 
   if (progress.status === 'interrupted') {
     return (
       <div className="flex flex-col gap-2" data-testid="batch-interrupted">
-        <p role="alert" className="text-sm text-warning-600">
+        {/* Keyed on the attempt: a relaunch that fails again is a new alert, read out again. */}
+        <p key={progress.attempt} role="alert" className="text-sm text-warning-600">
           {t('batchProgress.interrupted', { count: progress.done, done, total, context })}
+          {' '}
+          {t(progress.reason ?? 'batchProgress.reason.other')}
         </p>
-        <Button color="primary" variant="flat" className="min-h-11 h-auto py-2 whitespace-normal" onPress={onResume}>
+        <OfflineBlockedButton blocked={offline} color="primary" variant="flat" className="min-h-11 h-auto py-2 whitespace-normal" onPress={onResume}>
           {t('batchProgress.resume')}
-        </Button>
+        </OfflineBlockedButton>
       </div>
     );
   }

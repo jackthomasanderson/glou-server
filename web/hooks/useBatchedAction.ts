@@ -6,6 +6,10 @@ export interface BatchProgressState {
   done: number;
   total: number;
   status: 'running' | 'interrupted' | 'done';
+  /** Interrupted: the words key of why the last request failed (a named refusal), if the caller knows it. */
+  reason?: string;
+  /** Interrupted: how many times it stopped, so that a relaunch that fails again is announced again. */
+  attempt?: number;
 }
 
 /** How a run (or a resumed one) ended: every batch through, or stopped on a failure. */
@@ -26,6 +30,8 @@ export interface BatchedActionOptions<I, B, R> {
   sizeOf: (batch: B) => number;
   /** After a run or a resume, whatever its end: refresh the lists, tell the member. */
   onSettled: (outcome: BatchOutcome<R>, input: I) => void;
+  /** The words key naming a failure the member can act on; none for a generic one. */
+  reasonOf?: (error: unknown) => string | undefined;
 }
 
 export interface BatchedAction<I, R> {
@@ -44,6 +50,7 @@ interface Job<I, B, R> {
   results: R[];
   done: number;
   total: number;
+  attempt: number;
 }
 
 /**
@@ -54,18 +61,22 @@ interface Job<I, B, R> {
  * `resume` — nothing is sent twice. A failure before anything was done
  * leaves no progress: nothing was changed, the action is simply asked again.
  */
-export function useBatchedAction<I, B, R>({ split, send, sizeOf, onSettled }: BatchedActionOptions<I, B, R>): BatchedAction<I, R> {
+export function useBatchedAction<I, B, R>({ split, send, sizeOf, onSettled, reasonOf }: BatchedActionOptions<I, B, R>): BatchedAction<I, R> {
   const [progress, setProgress] = useState<BatchProgressState | null>(null);
   const job = useRef<Job<I, B, R> | null>(null);
   // The latest callbacks, without restarting a run when the caller re-renders.
-  const latest = useRef({ send, sizeOf, onSettled });
+  const latest = useRef({ send, sizeOf, onSettled, reasonOf });
   useEffect(() => {
-    latest.current = { send, sizeOf, onSettled };
+    latest.current = { send, sizeOf, onSettled, reasonOf };
   });
+  // Review of #1099: two presses on "Relancer le reste" before a re-render
+  // would both send the first remaining request.
+  const busy = useRef(false);
 
   const drive = useCallback(async (): Promise<BatchOutcome<R>> => {
     const current = job.current;
-    if (!current) return { results: [], done: 0, total: 0, complete: true };
+    if (!current || busy.current) return { results: current?.results ?? [], done: current?.done ?? 0, total: current?.total ?? 0, complete: !current };
+    busy.current = true;
     let outcome: BatchOutcome<R> | null = null;
     while (current.batches.length > 0) {
       const batch = current.batches[0];
@@ -84,8 +95,10 @@ export function useBatchedAction<I, B, R>({ split, send, sizeOf, onSettled }: Ba
       job.current = null;
       setProgress(null);
     } else {
-      setProgress({ done: outcome.done, total: outcome.total, status: 'interrupted' });
+      current.attempt += 1;
+      setProgress({ done: outcome.done, total: outcome.total, status: 'interrupted', reason: latest.current.reasonOf?.(outcome.error), attempt: current.attempt });
     }
+    busy.current = false;
     latest.current.onSettled(outcome, current.input);
     return outcome;
   }, []);
@@ -93,7 +106,7 @@ export function useBatchedAction<I, B, R>({ split, send, sizeOf, onSettled }: Ba
   const run = useCallback((input: I) => {
     const batches = split(input);
     const total = batches.reduce((sum, batch) => sum + latest.current.sizeOf(batch), 0);
-    job.current = { input, batches, results: [], done: 0, total };
+    job.current = { input, batches, results: [], done: 0, total, attempt: 0 };
     setProgress({ done: 0, total, status: 'running' });
     return drive();
   }, [split, drive]);
@@ -105,6 +118,7 @@ export function useBatchedAction<I, B, R>({ split, send, sizeOf, onSettled }: Ba
   }, [drive]);
 
   const reset = useCallback(() => {
+    if (busy.current) return;
     job.current = null;
     setProgress(null);
   }, []);

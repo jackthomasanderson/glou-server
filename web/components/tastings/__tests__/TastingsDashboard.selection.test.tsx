@@ -48,6 +48,7 @@ vi.mock('@/hooks/useTastings', async () => {
   };
 });
 vi.mock('@/hooks/usePageSize', () => ({ usePageSize: () => [3, vi.fn()] }));
+vi.mock('@/hooks/useConnectivity', () => ({ useConnectivity: () => true }));
 vi.mock('@/components/ui/PageSizeToggle', () => ({ PageSizeToggle: () => null }));
 vi.mock('../TastingForm', () => ({ TastingForm: () => null }));
 vi.mock('../TastingDetailDrawer', () => ({

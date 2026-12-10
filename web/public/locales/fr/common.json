@@ -3839,6 +3839,12 @@
     "interrupted_cigar_other": "Interrompu : {{done}} références sur {{total}} traitées. Le reste n'a pas été modifié.",
     "interrupted_tasting_one": "Interrompu : {{done}} dégustation sur {{total}} supprimée. Les autres n'ont pas été supprimées.",
     "interrupted_tasting_other": "Interrompu : {{done}} dégustations sur {{total}} supprimées. Les autres n'ont pas été supprimées.",
-    "resume": "Relancer le reste"
+    "resume": "Relancer le reste",
+    "reason": {
+      "other": "La dernière demande a échoué.",
+      "COUNT_ABOVE_STOCK": "Un des vins n'a plus autant de bouteilles en cave : retirez-le de la sélection avant de relancer.",
+      "QUANTITY_TOO_LARGE": "Une ligne de cette cave dépasserait 1 000 bouteilles.",
+      "CELLAR_NOT_FOUND": "Cette cave n'existe plus."
+    }
   }
 }

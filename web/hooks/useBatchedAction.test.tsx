@@ -57,7 +57,7 @@ describe('useBatchedAction (FEAT-117)', () => {
     await act(async () => { outcome = await result.current.run(range(0, 1200)); });
 
     expect(outcome).toMatchObject({ complete: false, done: 500, total: 1200 });
-    expect(result.current.progress).toEqual({ done: 500, total: 1200, status: 'interrupted' });
+    expect(result.current.progress).toEqual({ done: 500, total: 1200, status: 'interrupted', reason: undefined, attempt: 1 });
     expect(onSettled).toHaveBeenLastCalledWith(expect.objectContaining({ complete: false, done: 500 }), range(0, 1200));
 
     await act(async () => { outcome = await result.current.resume(); });
@@ -73,6 +73,46 @@ describe('useBatchedAction (FEAT-117)', () => {
     await act(async () => { outcome = await result.current.run([1, 2]); });
 
     expect(outcome).toMatchObject({ complete: false, done: 0, total: 2 });
+    expect(result.current.progress).toBeNull();
+  });
+
+  it('review of #1099: names the refusal, counts the attempts, and two relaunches at once send the rest only once', async () => {
+    let refuse = 2;
+    const sent: number[][] = [];
+    const pending: Array<() => void> = [];
+    const send = vi.fn((batch: number[]) => {
+      if (batch[0] === 500 && refuse > 0) {
+        refuse -= 1;
+        return Promise.reject(new Error('COUNT_ABOVE_STOCK'));
+      }
+      return new Promise<number>((resolve) => { pending.push(() => { sent.push(batch); resolve(batch.length); }); });
+    });
+    const onSettled = vi.fn();
+    const { result } = renderHook(() => useBatchedAction<number[], number[], number>({
+      split: (ids) => toBatches(ids, 500),
+      send,
+      sizeOf: (batch) => batch.length,
+      onSettled,
+      reasonOf: (error) => (error instanceof Error ? `reason.${error.message}` : undefined),
+    }));
+
+    let run: Promise<BatchOutcome<number>> | undefined;
+    act(() => { run = result.current.run(range(0, 1000)); });
+    await act(async () => { pending.shift()?.(); await run; });
+    expect(result.current.progress).toEqual({ done: 500, total: 1000, status: 'interrupted', reason: 'reason.COUNT_ABOVE_STOCK', attempt: 1 });
+
+    await act(async () => { await result.current.resume(); });
+    expect(result.current.progress).toMatchObject({ status: 'interrupted', attempt: 2 });
+
+    let first: Promise<BatchOutcome<number>> | undefined;
+    act(() => {
+      first = result.current.resume();
+      void result.current.resume();
+    });
+    await act(async () => { pending.shift()?.(); await first; });
+
+    expect(sent).toEqual([range(0, 500), range(500, 500)]);
+    expect(send).toHaveBeenCalledTimes(4);
     expect(result.current.progress).toBeNull();
   });
 });
