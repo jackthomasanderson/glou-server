@@ -21,6 +21,7 @@ d'une version range les notes à venir sous le nouveau titre `## vYYYY.MM[.PATCH
 - Bouteilles, Cigares et chaque catégorie : « Ajouter » rejoint l'en-tête de la page, en dernier à droite après « Comptage » et « Importer un fichier » ; sur téléphone, boutons, onglets, menus, interrupteurs et cases à cocher des pages principales offrent au moins 44 px sous le doigt, et le Profil ne défile plus de côté.
 
 ### Corrections
+- Le profil aromatique d'un vin ou de bulles se voit et se corrige maintenant dans le formulaire, sous « Afficher plus », avec une limite de 500 caractères ; il n'apparaissait que pour un spiritueux.
 - Bouteilles, Cigares et Collections : retirer les derniers éléments de la dernière page affiche désormais la nouvelle dernière page, au lieu d'une page vide.
 
 ## v2026.12.0

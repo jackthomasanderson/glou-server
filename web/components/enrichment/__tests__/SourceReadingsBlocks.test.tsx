@@ -43,4 +43,20 @@ describe('SourceReadingsBlocks', () => {
     expect(within(block).queryByText(/enrichment\.taste\.fizziness\.name/)).toBeNull();
     expect(within(block).getAllByRole('listitem').length).toBe(1 + 2);
   });
+
+  it('FEAT-121-AC15: a slider is read in words on five equal steps, never as a figure', () => {
+    // 0.9 is « très puissant », 0.7 « plutôt puissant », 0.5 « équilibré ».
+    render(<SourceReadingsBlocks readings={{
+      category: 'wine',
+      vivinoTaste: { structure: { intensity: 0.9, tannin: 0.7, acidity: 0.5 }, flavorGroups: [] },
+      vivinoTasteReadAt: '2026-12-04T10:00:00.000Z',
+    }} />);
+    const block = screen.getByTestId('vivino-taste');
+    expect(block.textContent).toContain('enrichment.taste.intensity.name : enrichment.taste.step.very:enrichment.taste.intensity.high');
+    expect(block.textContent).toContain('enrichment.taste.tannin.name : enrichment.taste.step.rather:enrichment.taste.tannin.high');
+    expect(block.textContent).toContain('enrichment.taste.acidity.name : enrichment.taste.balanced');
+    // No figure of the slider is written (the bar is only a visual aid, hidden from screen readers).
+    expect(block.textContent).not.toMatch(/0[.,][0-9]|\b[0-9]{2,3} ?%/);
+    expect(block.querySelector('[aria-hidden="true"]')).not.toBeNull();
+  });
 });

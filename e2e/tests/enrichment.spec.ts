@@ -71,7 +71,7 @@ test.describe('FEAT-121 — complete a sheet from a source', () => {
     for (const id of products.splice(0)) await context.request.delete(`/api/products/${id}`).catch(() => {});
   });
 
-  test('FEAT-121-AC13: the empty field is pre-checked, the filled one is not; only the checked rows are written, with their mention and the readings apart', async ({ page }) => {
+  test('FEAT-121-AC2 AC3: the empty field is pre-checked, the filled one is not; only the checked rows are written, with their mention and the readings apart', async ({ page }) => {
     const name = `E2E Vivino ${stamp()}`;
     const wine = await newWine(page, name, { region: 'Graves' });
     products.push(wine.productId);
@@ -114,7 +114,7 @@ test.describe('FEAT-121 — complete a sheet from a source', () => {
     expect(outside).toEqual([]);
   });
 
-  test('FEAT-121-AC13: « Annuler » writes nothing', async ({ page }) => {
+  test('FEAT-121-AC2: « Annuler » writes nothing', async ({ page }) => {
     const name = `E2E Vivino cancel ${stamp()}`;
     const wine = await newWine(page, name);
     products.push(wine.productId);
@@ -128,7 +128,7 @@ test.describe('FEAT-121 — complete a sheet from a source', () => {
     expect(saved.vivinoRating ?? null).toBeNull();
   });
 
-  test('FEAT-121-AC4: a source that finds nothing says so under the buttons, and the sheet is unchanged', async ({ page }) => {
+  test('FEAT-121-AC8: a source that finds nothing says so under the buttons, and the sheet is unchanged', async ({ page }) => {
     const name = `E2E Vivino none ${stamp()}`;
     const wine = await newWine(page, name);
     products.push(wine.productId);
@@ -175,7 +175,7 @@ test.describe('FEAT-121 — complete a sheet from a source', () => {
     }
   });
 
-  test('FEAT-121-AC3: the add form looks Vivino up by itself, offers the proposals, and saving never waits', async ({ page }) => {
+  test('FEAT-121-AC4 AC5: the add form looks Vivino up by itself, offers the proposals, and saving never waits', async ({ page }) => {
     await stubVivino(page, { data: proposal() });
     const name = `E2E Vivino auto ${stamp()}`;
     await page.goto('/bottles');
