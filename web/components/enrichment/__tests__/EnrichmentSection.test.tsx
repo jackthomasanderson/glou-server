@@ -160,6 +160,29 @@ describe('EnrichmentSection', () => {
     }
   });
 
+  it('the automatic line tells nothing found apart from Vivino not answering (#1118)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      client.status.mockResolvedValue({ sources: ['vivino'] });
+      client.lookup.mockRejectedValue(new Error('ENRICHMENT_NO_MATCH'));
+      const mounted = mount({ mode: 'form' });
+      await screen.findByRole('button', { name: 'enrichment.fromVivino' });
+      await vi.advanceTimersByTimeAsync(2100);
+      await waitFor(() => expect(screen.getByTestId('enrichment-auto')).toHaveTextContent('enrichment.auto.none'));
+
+      for (const code of ['ENRICHMENT_SOURCE_CHANGED', 'ENRICHMENT_SOURCE_UNAVAILABLE', 'TOO_MANY_REQUESTS']) {
+        client.lookup.mockRejectedValue(new Error(code));
+        mounted.rerender({ producer: `Producteur ${code}` });
+        await vi.advanceTimersByTimeAsync(2100);
+        await waitFor(() => expect(screen.getByTestId('enrichment-auto')).toHaveTextContent('enrichment.auto.unavailable'));
+        // Neutral, as the line it replaces: no notice, no warning.
+        expect(screen.queryByTestId('enrichment-notice')).toBeNull();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('FEAT-121-AC4: the drawer never searches by itself', async () => {
     client.status.mockResolvedValue({ sources: ['vivino'] });
     mount();

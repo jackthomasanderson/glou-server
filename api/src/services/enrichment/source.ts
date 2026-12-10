@@ -42,12 +42,19 @@ export interface PageRead {
   status: number;
   /** Its media type, lower case, without parameters. */
   type: string;
-  /** The page as text: only for an OK answer that is an HTML page. */
+  /** The page as text: only for an OK answer that is an HTML page, when HTML was asked for. */
   html?: string;
+  /** The answer parsed: only for an OK answer that is valid JSON, when JSON was asked for. */
+  json?: unknown;
+}
+
+export interface PageReadOptions {
+  /** Asks for JSON (`Accept: application/json`) instead of an HTML page. */
+  json?: boolean;
 }
 
 /** Reads one page (GET); throws `ENRICHMENT_SOURCE_UNAVAILABLE` when the site cannot be reached or refuses. */
-export type PageReader = (url: string) => Promise<PageRead>;
+export type PageReader = (url: string, options?: PageReadOptions) => Promise<PageRead>;
 
 /** What a source returns: a proposal, dated by the service when it reads it. */
 export type SourceProposal = Omit<EnrichmentProposal, 'readAt'>;

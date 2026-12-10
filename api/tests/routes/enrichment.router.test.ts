@@ -61,7 +61,7 @@ const MARGAUX = { producer: 'Château Margaux', name: 'Château Margaux', vintag
 const PHOTO = 'https://images.vivino.com/thumbs/margaux_bottle_large.png';
 
 function vivinoPages(url: string): Response | undefined {
-  if (url.startsWith(`${VIVINO}/search/wines?`)) {
+  if (url.startsWith(`${VIVINO}/explore?`)) {
     return html(vivinoSearchPage([{ slug: 'chateau-margaux-premier-grand-cru-classe', id: 1127, year: 2015 }]));
   }
   if (url.startsWith(`${VIVINO}/w/1127`)) return html(vivinoWinePage(vintageState()));
@@ -113,7 +113,7 @@ describe('POST /api/enrichment/:source/lookup (FEAT-121)', () => {
   });
 
   it('FEAT-121-AC8: answers the stable code of what was not found', async () => {
-    world.route = (url) => (url.includes('/search/') ? html(vivinoSearchPage([])) : undefined);
+    world.route = (url) => (url.includes('/explore?') ? html(vivinoSearchPage([])) : undefined);
     const res = await request(app).post('/api/enrichment/vivino/lookup').set(member())
       .send({ ...MARGAUX, producer: 'Domaine Introuvable' });
     expect(res.status).toBe(404);

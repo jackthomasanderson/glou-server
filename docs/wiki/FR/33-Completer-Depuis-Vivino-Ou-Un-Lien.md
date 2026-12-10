@@ -20,7 +20,7 @@
 4. L'écran de revue s'ouvre (voir ci-dessous). **Appliquer** écrit les champs cochés ; **Annuler** n'écrit rien.
 
 ### Pendant l'ajout d'un vin
-1. Dans le formulaire d'ajout d'un vin ou de bulles, dès que le nom et le producteur sont saisis (et 2 secondes après la dernière frappe), Glou cherche seul une fiche Vivino. Une ligne du formulaire dit où il en est : **Recherche d'une fiche Vivino…**, puis **Une fiche Vivino correspond.** avec **Voir les propositions**, ou **Aucune proposition de Vivino pour l'instant.**
+1. Dans le formulaire d'ajout d'un vin ou de bulles, dès que le nom et le producteur sont saisis (et 2 secondes après la dernière frappe), Glou cherche seul une fiche Vivino. Une ligne du formulaire dit où il en est : **Recherche d'une fiche Vivino…**, puis **Une fiche Vivino correspond.** avec **Voir les propositions**, **Aucune fiche Vivino ne correspond pour l'instant.** quand rien ne correspond, ou **Vivino ne répond pas pour l'instant.** quand Vivino est injoignable, illisible ou qu'il y a trop de recherches (le bouton **Compléter depuis Vivino** donne alors le message exact)
 2. **L'enregistrement n'attend jamais la recherche** : vous pouvez ajouter les bouteilles à tout moment, rien de Vivino n'est écrit sans la revue.
 3. Modifier le nom, le producteur ou le millésime retire les propositions et relance une recherche.
 4. Les deux mêmes boutons sont dans le formulaire d'ajout, et travaillent sur ce qui est déjà saisi. Le formulaire de modification n'a pas de bouton ; passez par le tiroir.
