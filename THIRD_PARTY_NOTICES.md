@@ -699,7 +699,7 @@ own platform (`linuxmusl-x64` or `linuxmusl-arm64` on Alpine).
 | @types/json-schema | 7.0.15 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | @types/node | 24.19.2 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | @types/prop-types | 15.7.15 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
-| @types/react | 18.3.31 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
+| @types/react | 18.3.32 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | @types/resolve | 1.20.2 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | @types/topojson-specification | 1.0.5 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | @types/trusted-types | 2.0.7 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
