@@ -9,6 +9,11 @@ d'une version range les notes à venir sous le nouveau titre `## vYYYY.MM[.PATCH
 
 ## À venir
 
+## v2026.12.3
+
+### Corrections
+- Compléter depuis Vivino fonctionne de nouveau pour un vin sans millésime, qui finissait jusqu'ici toujours par « Vivino a changé ses pages ».
+
 ## v2026.12.2
 
 ### Corrections

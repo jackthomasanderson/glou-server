@@ -8,6 +8,11 @@ One plain-text line per note, no Markdown. Releasing moves the upcoming notes un
 
 ## Upcoming
 
+## v2026.12.3
+
+### Fixed
+- Complete from Vivino works again for a wine without a vintage, which until now always ended with "Vivino has changed its pages".
+
 ## v2026.12.2
 
 ### Fixed
