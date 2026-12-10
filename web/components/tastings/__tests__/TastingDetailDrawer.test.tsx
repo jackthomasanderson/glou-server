@@ -56,4 +56,11 @@ describe('TastingDetailDrawer', () => {
     open({ ...base, robe: '', nez: null });
     expect(screen.queryByRole('region', { name: 'Grille de dégustation structurée' })).toBeNull();
   });
+
+  it('FEAT-119-AC3: a tasting saved as PERFECT (once « À point ») reads « À boire » in the tasting drawer', () => {
+    open({ ...base, readiness: 'PERFECT' } as TastingNote);
+    const chip = screen.getByTestId('maturity-step-tasting');
+    expect(chip).toHaveTextContent('À boire · selon votre dégustation');
+    expect(chip.textContent).not.toMatch(/À point/);
+  });
 });
