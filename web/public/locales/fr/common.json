@@ -3659,6 +3659,7 @@
     "fromLink": "Compléter depuis un lien",
     "pending": "Recherche en cours…",
     "readOn": "lue le {{date}}",
+    "readOn_masculine": "lu le {{date}}",
     "announce": {
       "searching": "Recherche Vivino en cours",
       "applied_one": "{{count}} champ appliqué",

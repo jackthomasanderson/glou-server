@@ -48,7 +48,6 @@ export const ENRICHMENT_FIELDS = [
   'name', 'producer', 'vintage', 'color', 'grapeVarieties', 'aromaticProfile', 'alcoholDegree',
   'peakMaturityFrom', 'peakMaturityTo', 'region', 'appellation',
 ] as const;
-export type EnrichmentField = (typeof ENRICHMENT_FIELDS)[number];
 
 /** The values a source proposes, field by field; a field the source does not know is absent. */
 export interface EnrichmentFields {
@@ -195,12 +194,6 @@ export const ENRICHMENT_PAGE_MAX_BYTES = 5 * 1024 * 1024;
 
 /** No keystroke in the name or the producer for this long: the add form looks the wine up on Vivino. */
 export const ENRICHMENT_AUTO_LOOKUP_DELAY_MS = 2000;
-
-/** POST /api/enrichment/photo: the photo of a proposal, stored with the instance's photos. */
-export interface EnrichmentPhotoRequest {
-  source: EnrichmentSourceId;
-  url: string;
-}
 
 /** Answer of POST /api/enrichment/photo: the stored photo's path, as a photo sent by hand. */
 export interface EnrichmentPhotoResult {

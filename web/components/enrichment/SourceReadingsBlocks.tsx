@@ -32,7 +32,8 @@ const originOf = (readings: SourceReadings, key: string): EnrichmentFieldSource 
 export function SourceReadingsBlocks({ readings }: { readings: SourceReadings }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
-  const readOn = (iso: string | null | undefined) => (iso ? t('enrichment.readOn', { date: formatDate(iso, lang, { day: 'numeric', month: 'long', year: 'numeric' }) }) : '');
+  // « Note … lue le », but « Prix vu … lu le » and « Goût … lu le » (French agreement).
+  const readOn = (iso: string | null | undefined, context?: 'masculine') => (iso ? t('enrichment.readOn', { date: formatDate(iso, lang, { day: 'numeric', month: 'long', year: 'numeric' }), context }) : '');
   const hasRating = readings.vivinoRating != null;
   const hasPrice = readings.seenPrice != null && readings.seenPriceCurrency;
   const taste = readings.vivinoTaste;
@@ -64,7 +65,7 @@ export function SourceReadingsBlocks({ readings }: { readings: SourceReadings })
             {hasPrice && (
               <div>
                 <dt className="inline font-semibold">{priceOrigin?.provider === 'link' ? t('enrichment.review.seenPrice') : t('enrichment.review.seenPriceVivino')} </dt>
-                <dd className="inline">{priceText}{' · '}{readOn(readings.seenPriceReadAt)}</dd>
+                <dd className="inline">{priceText}{' · '}{readOn(readings.seenPriceReadAt, 'masculine')}</dd>
               </div>
             )}
           </dl>
@@ -110,7 +111,7 @@ export function SourceReadingsBlocks({ readings }: { readings: SourceReadings })
           )}
           <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-foreground-500">
             {tasteOrigin && <SourceMention source={tasteOrigin} t={t} />}
-            {readOn(readings.vivinoTasteReadAt)}
+            {readOn(readings.vivinoTasteReadAt, 'masculine')}
           </p>
         </section>
       )}

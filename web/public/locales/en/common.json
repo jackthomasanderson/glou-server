@@ -3657,6 +3657,7 @@
     "fromLink": "Complete from a link",
     "pending": "Searching…",
     "readOn": "read on {{date}}",
+    "readOn_masculine": "read on {{date}}",
     "announce": {
       "searching": "Vivino search in progress",
       "applied_one": "{{count}} field applied",

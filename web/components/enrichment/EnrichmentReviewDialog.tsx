@@ -128,8 +128,8 @@ function ReviewScreen({ proposal, current, wineName, onClose, onApply, storePhot
       case 'alcoholDegree': text = row.filled ? t('percent', { value: formatNumber(Number(v.alcoholDegree), lang) }) : null; break;
       case 'window': text = row.filled ? windowText(v.peakMaturityFrom, v.peakMaturityTo) : null; break;
       case 'rating': text = current.vivinoRating ? `${rating(current.vivinoRating)} · ${t('enrichment.readOn', { date: readOn(current.vivinoRating.readAt) })}` : null; break;
-      case 'seenPrice': text = current.seenPrice ? `${price(current.seenPrice)} · ${t('enrichment.readOn', { date: readOn(current.seenPrice.readAt) })}` : null; break;
-      case 'taste': text = current.vivinoTaste ? `${taste(current.vivinoTaste)} · ${t('enrichment.readOn', { date: readOn(current.vivinoTaste.readAt) })}` : null; break;
+      case 'seenPrice': text = current.seenPrice ? `${price(current.seenPrice)} · ${t('enrichment.readOn', { date: readOn(current.seenPrice.readAt), context: 'masculine' })}` : null; break;
+      case 'taste': text = current.vivinoTaste ? `${taste(current.vivinoTaste)} · ${t('enrichment.readOn', { date: readOn(current.vivinoTaste.readAt), context: 'masculine' })}` : null; break;
       default: text = null;
     }
     return text;
