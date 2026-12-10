@@ -89,16 +89,60 @@ function coverage(words: string[], among: ReadonlySet<string>): number {
   return words.length === 0 ? 1 : words.filter((word) => among.has(word)).length / words.length;
 }
 
-/** A wine of a search page: its page address parts and the words of its address. */
-interface Candidate {
+/**
+ * A wine of a search page. From the page's results (#1126): its winery's name,
+ * its own name, its type and region, the grapes of the vintage shown. From a
+ * link only (the fallback): the words of its address.
+ */
+export interface Candidate {
   id: string;
   year?: number;
   words: Set<string>;
+  wine?: { name: string; winery: string; typeId?: number; region?: string; grapes: string[] };
 }
 
-/** The wines a search page links to, in the page's order, each once. */
-export function searchCandidates(html: string): Candidate[] {
-  const found = new Map<string, Candidate>();
+/** The results the search page carries in its `data-ssr-props` attribute (`initialExploreResults.matches`). */
+function ssrCandidates(html: string): Candidate[] {
+  const found: Candidate[] = [];
+  for (const [, attribute] of html.matchAll(/\bdata-ssr-props\s*=\s*"([^"]*)"/gi)) {
+    let props: unknown;
+    try {
+      props = JSON.parse(decodeEntities(attribute));
+    } catch {
+      continue;
+    }
+    const results = isRecord(props) && isRecord(props.initialExploreResults) ? props.initialExploreResults : undefined;
+    if (!results || !Array.isArray(results.matches)) continue;
+    for (const match of results.matches) {
+      const vintage = isRecord(match) && isRecord(match.vintage) ? match.vintage : undefined;
+      const wine = vintage && isRecord(vintage.wine) ? vintage.wine : undefined;
+      const id = wine ? numberOf(wine.id) : undefined;
+      if (!vintage || !wine || id === undefined || !Number.isInteger(id) || id <= 0) continue;
+      const name = typeof wine.name === 'string' ? wine.name : '';
+      const winery = isRecord(wine.winery) && typeof wine.winery.name === 'string' ? wine.winery.name : '';
+      const year = numberOf(vintage.year);
+      found.push({
+        id: String(id),
+        year: year !== undefined && Number.isInteger(year) && year >= 1000 && year <= 9999 ? year : undefined,
+        words: new Set(nameWords(`${winery} ${name}`)),
+        wine: {
+          name,
+          winery,
+          typeId: numberOf(wine.type_id),
+          region: isRecord(wine.region) && typeof wine.region.name === 'string' ? wine.region.name : undefined,
+          grapes: (Array.isArray(vintage.grapes) ? vintage.grapes : [])
+            .map((grape) => (isRecord(grape) && typeof grape.name === 'string' ? grape.name : ''))
+            .filter(Boolean),
+        },
+      });
+    }
+  }
+  return found;
+}
+
+/** The wines a search page links to (`/w/<id>`), from the words of their address. */
+function linkCandidates(html: string): Candidate[] {
+  const found: Candidate[] = [];
   for (const [, href] of html.matchAll(/href\s*=\s*["']([^"']*\/w\/\d+[^"']*)["']/gi)) {
     let url: URL;
     try {
@@ -112,12 +156,24 @@ export function searchCandidates(html: string): Candidate[] {
     const id = parts[at + 1];
     if (at < 1 || !id || !/^\d{1,12}$/.test(id)) continue;
     const year = url.searchParams.get('year');
-    const candidate: Candidate = {
+    found.push({
       id,
       year: year && /^\d{4}$/.test(year) ? Number(year) : undefined,
       words: new Set(nameWords(parts[at - 1].replace(/-/g, ' '))),
-    };
-    if (!found.has(id)) found.set(id, candidate);
+    });
+  }
+  return found;
+}
+
+/**
+ * The wines a search page finds, in the page's order, each once: its results
+ * first, then the wines it only links to. A page shows links for some results
+ * only, or none (#1126).
+ */
+export function searchCandidates(html: string): Candidate[] {
+  const found = new Map<string, Candidate>();
+  for (const candidate of [...ssrCandidates(html), ...linkCandidates(html)]) {
+    if (!found.has(candidate.id)) found.set(candidate.id, candidate);
   }
   return [...found.values()];
 }
@@ -128,10 +184,44 @@ function wantedColor(query: VivinoLookupQuery): Exclude<WineColor, 'orange'> | u
   return query.color === 'orange' ? 'white' : query.color;
 }
 
-/** How close a search result is to the wine typed, and whether it is close enough to open its page. */
+/** A name as compared whole: its words without colours nor years, what is between brackets left aside. */
+const wholeName = (value: string) =>
+  nameWords(value.replace(/\([^)]*\)/g, ' ')).filter((word) => !isYear(word) && !colorOfWord(word));
+
+/**
+ * Whether a wine's name is the name typed, or the producer's when no name adds
+ * to it: word for word, or once the words of many wines are left aside on
+ * both sides (« Romanée-Conti Grand Cru » is « Romanée-Conti »; « Gran
+ * Reserva » is not « Reserva »: nothing is left to compare).
+ */
+function sameName(wineName: string, query: VivinoLookupQuery): boolean {
+  const wine = wholeName(wineName);
+  const typed = [query.name ?? '', query.producer].map(wholeName).filter((words) => words.length > 0);
+  const strip = (words: string[]) => words.filter((word) => !GENERIC_WORDS.has(word)).join(' ');
+  return typed.some((words) => words.join(' ') === wine.join(' ') || (strip(words) !== '' && strip(words) === strip(wine)));
+}
+
+/** Whether every word of the name typed is already a word of the producer's (« Château Margaux », « Château Margaux »). */
+function nameInProducer(query: VivinoLookupQuery): boolean {
+  const producer = new Set(nameWords(query.producer));
+  return nameWords(query.name ?? '').every((word) => producer.has(word));
+}
+
+/**
+ * How close a search result is to the wine typed, and whether it is close
+ * enough to open its page. A result of the page's own (#1126) is compared on
+ * its winery and its name, what is between brackets left aside. When the name
+ * typed adds nothing to the producer, the producer's own wine is looked for: a
+ * wine whose name carries a word the member did not type, that is neither its
+ * region's, one of its grapes nor a word of many wines (« Musar Jeune »), or
+ * that repeats its winery's name (« Echo de Lynch-Bages », « Margaux du
+ * Château Margaux »), is another wine of the producer's, never opened unless
+ * its name is the one typed. Otherwise such words only rank the wine lower. A
+ * result whose type contradicts what was typed is not opened either.
+ */
 export function rankCandidate(
   candidate: Candidate, query: VivinoLookupQuery,
-): { close: boolean; score: number; otherColor: boolean } {
+): { close: boolean; score: number; otherColor: boolean; sameColorOfProducer?: boolean } {
   const producerAll = nameWords(query.producer);
   const producer = distinctive(producerAll).length > 0 ? distinctive(producerAll) : producerAll;
   const nameAll = nameWords(query.name ?? '');
@@ -139,28 +229,57 @@ export function rankCandidate(
   const producerShare = coverage(producer, candidate.words);
   const nameShare = coverage(name, candidate.words);
   const known = new Set([...producerAll, ...nameAll]);
+  const wanted = wantedColor(query);
+  const yearScore = query.vintage && candidate.year === query.vintage ? 0.25 : 0;
+
+  if (candidate.wine) {
+    const { wine } = candidate;
+    const ownWords = distinctive(nameWords(wine.name.replace(/\([^)]*\)/g, ' ')));
+    const wineryWords = new Set(distinctive(nameWords(wine.winery)));
+    const explained = new Set([...known, ...wineryWords, ...nameWords(wine.region ?? ''), ...wine.grapes.flatMap(nameWords)]);
+    const extra = ownWords.filter((word) => !explained.has(word)).length;
+    const sparkling = wine.typeId === SPARKLING_TYPE;
+    const otherKind = wine.typeId !== undefined && (query.category === 'sparkling' ? !sparkling : sparkling);
+    const color = wine.typeId !== undefined ? STILL_COLOR_BY_TYPE[wine.typeId] : undefined;
+    const otherColor = !otherKind && Boolean(wanted && color && color !== wanted);
+    const exact = sameName(wine.name, query);
+    const sibling = extra > 0 || ownWords.some((word) => wineryWords.has(word));
+    // The producer is the winery's: a wine named after a place (« Margaux ») is not that producer's.
+    const wineryShare = coverage(producer, new Set(nameWords(wine.winery)));
+    return {
+      // A wine of the producer's in the colour typed: the producer is not known in another colour only.
+      sameColorOfProducer: wineryShare >= 0.5 && !otherKind && !otherColor,
+      close: wineryShare >= 0.5 && nameShare >= 0.5 && !otherKind && (exact || !nameInProducer(query) || !sibling),
+      otherColor,
+      score: 3 * wineryShare + 2 * nameShare + (exact ? 1.5 : 0) - 0.5 * extra - (otherColor ? 1 : 0) + yearScore,
+    };
+  }
+
   const extra = [...candidate.words].filter((word) => !known.has(word) && distinctive([word]).length > 0).length;
   const colors = new Set([...candidate.words].map(colorOfWord).filter(Boolean));
-  const wanted = wantedColor(query);
   // Only a colour that contradicts counts: a word such as « rouge » is also part of names (« Pavillon Rouge »).
   const otherColor = Boolean(wanted && colors.size === 1 && !colors.has(wanted));
-  const yearScore = query.vintage && candidate.year === query.vintage ? 0.5 : 0;
   return {
     close: producerShare >= 0.5 && nameShare >= 0.5,
     otherColor,
-    score: 3 * producerShare + 2 * nameShare - 0.25 * extra - (otherColor ? 1 : 0) + yearScore,
+    score: 3 * producerShare + 2 * nameShare - 0.5 * extra - (otherColor ? 1 : 0) + yearScore,
   };
 }
 
-/** The searches tried in turn: the wine with its vintage, without it, then with its colour. */
+/**
+ * The searches tried in turn: the wine with its vintage, without it, then
+ * with its colour. A name whose words are all the producer's is not repeated:
+ * Vivino then no longer finds the wine (« Château Margaux Château Margaux »).
+ */
 export function searchQueries(query: VivinoLookupQuery): string[] {
   const join = (...parts: Array<string | number | null | undefined>) =>
     parts.filter((part) => part !== undefined && part !== null && String(part).trim() !== '').join(' ').replace(/\s+/g, ' ').trim();
   const color = query.category === 'wine' && query.color ? COLOR_SEARCH_WORD[query.color] : undefined;
+  const name = nameInProducer(query) ? undefined : query.name;
   const queries = [
-    join(query.producer, query.name, query.vintage),
-    join(query.producer, query.name),
-    color ? join(query.producer, query.name, color) : '',
+    join(query.producer, name, query.vintage),
+    join(query.producer, name),
+    color ? join(query.producer, name, color) : '',
   ];
   return [...new Set(queries.filter(Boolean))].slice(0, VIVINO_SEARCHES_MAX);
 }
@@ -342,11 +461,15 @@ export const vivinoSource: EnrichmentSource<VivinoLookupQuery> = {
       if ([...candidates.values()].some((entry) => entry.close && !entry.otherColor)) break;
     }
 
-    const toOpen = [...candidates.values()]
-      .filter((entry) => entry.close)
+    // A result whose type already says another colour is not opened: it only tells the producer is known so.
+    const typedOtherColor = (entry: { candidate: Candidate; otherColor: boolean }) =>
+      entry.otherColor && entry.candidate.wine?.typeId !== undefined;
+    const close = [...candidates.values()].filter((entry) => entry.close);
+    const toOpen = close
+      .filter((entry) => !typedOtherColor(entry))
       .sort((a, b) => b.score - a.score)
       .slice(0, VIVINO_PAGES_MAX);
-    let otherColor = false;
+    let otherColor = close.some(typedOtherColor) && ![...candidates.values()].some((entry) => entry.sameColorOfProducer);
     for (const { candidate } of toOpen) {
       const pageUrl = `${VIVINO_ORIGIN}/w/${candidate.id}${query.vintage ? `?year=${query.vintage}` : ''}`;
       const page = await readPage(read, pageUrl);

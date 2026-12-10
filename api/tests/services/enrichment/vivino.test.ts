@@ -8,7 +8,9 @@ import { createEnrichmentService } from '../../../src/services/enrichment/enrich
 import { tastesUrl, vivinoSource } from '../../../src/services/enrichment/vivino.source';
 import { BROWSER_ACCEPT_LANGUAGE, BROWSER_USER_AGENT } from '../../../src/lib/remote-fetch';
 import type { VivinoLookupQuery } from '../../../../shared/enrichment';
-import { VIVINO, fakeWeb, html, vintageState, vivinoInertiaWinePage, vivinoSearchPage, vivinoWinePage } from '../../support/enrichment-pages';
+import {
+  VIVINO, fakeWeb, html, vintageState, vivinoInertiaWinePage, vivinoSearchPage, vivinoSsrSearchPage, vivinoWinePage, type SsrResult,
+} from '../../support/enrichment-pages';
 
 // FEAT-121 (#999): « Compléter depuis Vivino » — the lookup, read from pages
 // built for the test (no network), through the service that queues, spaces
@@ -76,8 +78,8 @@ describe('Vivino lookup (FEAT-121)', () => {
     expect(proposal.readAt).toEqual(new Date(clock));
     // The grand vin, not « Pavillon Rouge » nor another producer's « Margaux ».
     expect(web.requests.map((r) => r.url)).toEqual([
-      // Wines not for sale on Vivino are searched too (#1118).
-      `${VIVINO}/explore?search_term=${encodeURIComponent('Château Margaux Château Margaux 2015')}&include_non_buyable_wines=true`,
+      // Wines not for sale on Vivino are searched too (#1118); a name that is the producer's is not repeated (#1126).
+      `${VIVINO}/explore?search_term=${encodeURIComponent('Château Margaux 2015')}&include_non_buyable_wines=true`,
       `${VIVINO}/w/1127?year=2015`,
     ]);
   });
@@ -160,7 +162,7 @@ describe('Vivino finds nothing close enough (FEAT-121)', () => {
       url.includes('/explore?') ? html(vivinoSearchPage([{ slug: 'domaine-ailleurs-cuvee-x', id: 1 }])) : undefined);
     await expect(service.lookup('u1', 'vivino', MARGAUX)).rejects.toMatchObject({ code: 'ENRICHMENT_NO_MATCH', status: 404 });
     expect(web.requests.map((r) => new URL(r.url).searchParams.get('search_term'))).toEqual([
-      'Château Margaux Château Margaux 2015', 'Château Margaux Château Margaux', 'Château Margaux Château Margaux rouge',
+      'Château Margaux 2015', 'Château Margaux', 'Château Margaux rouge',
     ]);
   });
 
@@ -370,5 +372,97 @@ describe('Vivino\'s pages since December 2026 (#1118)', () => {
       expect(proposal).not.toHaveProperty('vivinoTaste');
       expect(proposal.fields.region).toBe('Saint-Chinian');
     }
+  });
+});
+
+describe('Vivino\'s search results (#1126)', () => {
+  // Built from the results Vivino gave for these wines on 2026-12-10.
+  const searchWeb = (results: SsrResult[], linked: number[] = []) => (url: string) => {
+    if (url.startsWith(`${VIVINO}/explore?`)) return html(vivinoSsrSearchPage(results, linked));
+    const id = Number(/\/w\/(\d+)/.exec(url)?.[1]);
+    const result = results.find((r) => r.id === id);
+    if (!result) return undefined;
+    return html(vivinoWinePage(vintageState({ winery: result.winery, typeId: result.typeId, region: result.region ?? null })));
+  };
+  const opened = (requests: Array<{ url: string }>) => requests.filter((r) => r.url.includes('/w/')).map((r) => r.url);
+
+  it('#1126-AC1: finds a wine the page lists in its results without a link to it', async () => {
+    const results = [{ id: 1652, name: 'Tignanello', winery: 'Antinori', typeId: 1, region: 'Toscane', year: 2019 }];
+    const { service } = setup(searchWeb(results));
+    const proposal = await service.lookup('u1', 'vivino', { producer: 'Antinori', name: 'Tignanello', vintage: 2019, category: 'wine', color: 'red' });
+    expect(proposal.sourceUrl).toBe(`${VIVINO}/w/1652?year=2019`);
+  });
+
+  it('#1126-AC1: still reads the links of a page without results', async () => {
+    const { service } = setup((url) => (url.startsWith(`${VIVINO}/explore?`) ? html(MARGAUX_SEARCH) : margauxWeb()(url)));
+    expect((await service.lookup('u1', 'vivino', MARGAUX)).sourceUrl).toBe(`${VIVINO}/w/1127?year=2015`);
+  });
+
+  it('#1126-AC4: Château Margaux 2015 is the grand vin, never Pavillon Rouge nor Margaux du Château Margaux', async () => {
+    const results = [
+      { id: 1720306, name: 'Margaux du Château Margaux', winery: 'Château Margaux', typeId: 1, region: 'Margaux', year: 2015 },
+      { id: 2477039, name: 'Margaux', winery: 'Lora Margau', typeId: 1, region: 'Margaux', year: 2015 },
+      { id: 6020, name: 'Pavillon Rouge du Château Margaux', winery: 'Château Margaux', typeId: 1, region: 'Margaux', year: 2015 },
+      { id: 1127795, name: 'Château Margaux (Premier Grand Cru Classé)', winery: 'Château Margaux', typeId: 1, region: 'Margaux', year: 2011 },
+    ];
+    const { service, web } = setup(searchWeb(results));
+    expect((await service.lookup('u1', 'vivino', MARGAUX)).sourceUrl).toBe(`${VIVINO}/w/1127795?year=2015`);
+    expect(opened(web.requests)).toEqual([`${VIVINO}/w/1127795?year=2015`]);
+  });
+
+  it('#1126-AC4: proposes nothing rather than another wine of the producer\'s', async () => {
+    const results = [
+      { id: 3890209, name: 'Pauillac de Lynch-Bages', winery: 'Château Lynch-Bages', typeId: 1, region: 'Pauillac', year: 2018 },
+      { id: 1579808, name: 'Echo de Lynch-Bages Pauillac', winery: 'Château Lynch-Bages', typeId: 1, region: 'Pauillac', year: 2018 },
+      { id: 1136586, name: 'Musar Jeune Rouge', winery: 'Château Musar', typeId: 1, region: 'Bekaa Valley', year: 2018 },
+    ];
+    const { service, web } = setup(searchWeb(results));
+    await expect(service.lookup('u1', 'vivino', { producer: 'Château Lynch-Bages', name: 'Château Lynch-Bages', vintage: 2018, category: 'wine', color: 'red' }))
+      .rejects.toMatchObject({ code: 'ENRICHMENT_NO_MATCH' });
+    await expect(service.lookup('u1', 'vivino', { producer: 'Château Musar', vintage: 2018, category: 'wine', color: 'red' }))
+      .rejects.toMatchObject({ code: 'ENRICHMENT_NO_MATCH' });
+    expect(opened(web.requests)).toEqual([]);
+  });
+
+  it('#1126-AC4: the name typed passes before a name with more to it; words of many wines aside', async () => {
+    const riscal = [
+      { id: 1135982, name: 'Gran Reserva', winery: 'Marqués de Riscal', typeId: 1, region: 'Rioja', year: 2019 },
+      { id: 1163903, name: 'Reserva', winery: 'Marqués de Riscal', typeId: 1, region: 'Rioja', year: 2020 },
+    ];
+    const { service } = setup(searchWeb(riscal));
+    expect((await service.lookup('u1', 'vivino', { producer: 'Marqués de Riscal', name: 'Reserva', vintage: 2019, category: 'wine', color: 'red' })).sourceUrl)
+      .toBe(`${VIVINO}/w/1163903?year=2019`);
+    const drc = [
+      { id: 2405265, name: 'Romanée-Conti Monopole', winery: 'Domaine de La Romanée-Conti', typeId: 1, region: 'Romanée-Conti Grand Cru', year: 2017 },
+      { id: 83912, name: 'Romanée-Conti Grand Cru', winery: 'Domaine de La Romanée-Conti', typeId: 1, region: 'Romanée-Conti Grand Cru', year: 2017 },
+    ];
+    const other = setup(searchWeb(drc));
+    expect((await other.service.lookup('u1', 'vivino', { producer: 'Domaine de la Romanée-Conti', name: 'Romanée-Conti', vintage: 2017, category: 'wine', color: 'red' })).sourceUrl)
+      .toBe(`${VIVINO}/w/83912?year=2017`);
+  });
+
+  it('#1126-AC2: opens no wine whose type contradicts what was typed', async () => {
+    const guigal = [
+      { id: 7773, name: 'Côtes-du-Rhône Rouge', winery: 'E. Guigal', typeId: 1, region: 'Côtes-du-Rhône' },
+      { id: 9999, name: 'Côtes-du-Rhône Brut', winery: 'E. Guigal', typeId: 3, region: 'Côtes-du-Rhône' },
+    ];
+    const { service, web } = setup(searchWeb(guigal));
+    await expect(service.lookup('u1', 'vivino', { producer: 'Guigal', name: 'Côtes du Rhône', category: 'wine', color: 'white' }))
+      .rejects.toMatchObject({ code: 'ENRICHMENT_OTHER_COLOR_ONLY' });
+    await expect(service.lookup('u1', 'vivino', { producer: 'Guigal', name: 'Côtes du Rhône', category: 'sparkling' }))
+      .resolves.toMatchObject({ sourceUrl: `${VIVINO}/w/9999` });
+    expect(opened(web.requests)).toEqual([`${VIVINO}/w/9999`]);
+  });
+
+  it('#1126-AC2: does not say « another colour only » when the producer has wines in the colour typed', async () => {
+    const results = [
+      { id: 79264, name: 'Blanc de Lynch-Bages', winery: 'Château Lynch-Bages', typeId: 2, region: 'Bordeaux', year: 2018 },
+      { id: 1579808, name: 'Echo de Lynch-Bages Pauillac', winery: 'Château Lynch-Bages', typeId: 1, region: 'Pauillac', year: 2018 },
+    ];
+    const { service } = setup(searchWeb(results));
+    await expect(service.lookup('u1', 'vivino', { producer: 'Château Lynch-Bages', vintage: 2018, category: 'wine', color: 'red' }))
+      .rejects.toMatchObject({ code: 'ENRICHMENT_NO_MATCH' });
+    expect((await service.lookup('u1', 'vivino', { producer: 'Château Lynch-Bages', vintage: 2018, category: 'wine', color: 'white' })).sourceUrl)
+      .toBe(`${VIVINO}/w/79264?year=2018`);
   });
 });

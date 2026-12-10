@@ -11,6 +11,38 @@ export interface SearchResult {
   year?: number;
 }
 
+/** A result as a search page carries it in `data-ssr-props` (#1126). */
+export interface SsrResult {
+  id: number;
+  name: string;
+  winery: string;
+  typeId?: number;
+  region?: string;
+  year?: number | string;
+}
+
+/**
+ * A search page as Vivino serves it since December 2026: its results in the
+ * `data-ssr-props` attribute, escaped as HTML, links rendered for `linked` only.
+ */
+export function vivinoSsrSearchPage(results: SsrResult[], linked: number[] = []): string {
+  const props = {
+    locale: 'fr',
+    initialExploreResults: {
+      records_matched: results.length,
+      matches: results.map(({ id, name, winery, typeId, region, year }) => ({
+        vintage: {
+          year: year ?? 'N.V.',
+          grapes: null,
+          wine: { id, name, type_id: typeId, region: region ? { name: region } : null, winery: { name: winery } },
+        },
+      })),
+    },
+  };
+  const links = linked.map((id) => `<a href="/fr/wine/w/${id}">wine</a>`).join('');
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"></head><body><div data-ssr-props="${escapeHtml(JSON.stringify(props))}"></div>${links}</body></html>`;
+}
+
 export function vivinoSearchPage(results: SearchResult[]): string {
   const cards = results.map(({ slug, id, year }) =>
     `<div class="card"><a class="wine-card__name" href="/fr/${slug}/w/${id}${year ? `?year=${year}` : ''}"><span>${slug.replace(/-/g, ' ')}</span></a></div>`);
