@@ -10,6 +10,8 @@ Entries start with the pull request that introduced them where there is one.
 
 ## Unreleased
 
+## v2026.12.2 - 2026-12-10
+
 ### Changed
 - Wiki: a new page, **Complete from Vivino or a link** (EN/FR, page 33), explains how to switch the sources on, the review screen, the "according to Vivino" mentions and what each message means. Installation lists the sources' switches under **Data**, the field source page now describes the **Scan (OCR)** badge and the mentions instead of calling them future, and the README moves completing a sheet from "Next up" to "Recently added" (#1114).
 
