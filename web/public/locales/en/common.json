@@ -1298,8 +1298,8 @@
     }
   },
   "bulk": {
-    "selected_one": "{{count}} selected",
-    "selected_other": "{{count}} selected",
+    "selected_one": "{{count, number}} selected",
+    "selected_other": "{{count, number}} selected",
     "title": "Bulk Actions",
     "subtitle_one": "Update {{count}} bottle",
     "subtitle_other": "Update {{count}} bottles simultaneously",
@@ -1582,17 +1582,16 @@
     },
     "selection": {
       "region": "Selected tastings",
-      "selected_one": "{{count}} selected",
-      "selected_other": "{{count}} selected",
+      "selected_one": "{{count, number}} selected",
+      "selected_other": "{{count, number}} selected",
       "select": "Select the tasting of {{name}} on {{date}}",
-      "delete": "Delete",
-      "tooMany": "At most {{max}} tastings at once: untick {{over}}."
+      "delete": "Delete"
     },
     "bulkDelete": {
-      "title_one": "Delete {{count}} tasting?",
-      "title_other": "Delete {{count}} tastings?",
+      "title_one": "Delete {{count, number}} tasting?",
+      "title_other": "Delete {{count, number}} tastings?",
       "confirm_one": "This tasting will be permanently deleted: it cannot be restored. The stock does not change.",
-      "confirm_other": "These {{count}} tastings will be permanently deleted: they cannot be restored. The stock does not change."
+      "confirm_other": "These {{count, number}} tastings will be permanently deleted: they cannot be restored. The stock does not change."
     }
   },
   "consumptionPlan": {
@@ -3174,10 +3173,10 @@
       "goneCigar": "No cigar left",
       "lastActivity": "Last on {{date}}",
       "spoken": {
-        "bottles_one": "{{count}} bottle",
-        "bottles_other": "{{count}} bottles",
-        "cigars_one": "{{count}} cigar",
-        "cigars_other": "{{count}} cigars",
+        "bottles_one": "{{count, number}} bottle",
+        "bottles_other": "{{count, number}} bottles",
+        "cigars_one": "{{count, number}} cigar",
+        "cigars_other": "{{count, number}} cigars",
         "full_one": "{{count}} full bottle",
         "full_other": "{{count}} full bottles",
         "openedLevel": "1 opened at {{level}}%",
@@ -3229,10 +3228,10 @@
     },
     "selectWine": "Select {{name}}",
     "bulkSummary": "{{wines}}, {{bottles}}",
-    "wines_one": "{{count}} wine",
-    "wines_other": "{{count}} wines",
-    "wines_cigar_one": "{{count}} reference",
-    "wines_cigar_other": "{{count}} references",
+    "wines_one": "{{count, number}} wine",
+    "wines_other": "{{count, number}} wines",
+    "wines_cigar_one": "{{count, number}} reference",
+    "wines_cigar_other": "{{count, number}} references",
     "stats": {
       "gone_one": "{{count}} drunk or gone, not counted",
       "gone_other": "{{count}} drunk or gone, not counted",
@@ -3801,6 +3800,49 @@
       "title": "Received from a source",
       "hint": "These values come from a site; change one and its mention goes away.",
       "photo": "Photo"
+    }
+  },
+  "selectAll": {
+    "region": "Selected wines",
+    "region_cigar": "Selected references",
+    "selectPage": "Select all on this page",
+    "unselectPage": "Unselect this page",
+    "pageSelected_one": "The one on this page is selected.",
+    "pageSelected_other": "All {{count, number}} on this page are selected.",
+    "pageSelected_cigar_one": "The one on this page is selected.",
+    "pageSelected_cigar_other": "All {{count, number}} on this page are selected.",
+    "pageSelected_tasting_one": "The one on this page is selected.",
+    "pageSelected_tasting_other": "All {{count, number}} on this page are selected.",
+    "selectMatching": "Select the {{n}} matching the filters",
+    "allSelected_one": "The one matching the filters is selected.",
+    "allSelected_other": "All {{count, number}} matching the filters are selected.",
+    "allSelected_cigar_one": "The one matching the filters is selected.",
+    "allSelected_cigar_other": "All {{count, number}} matching the filters are selected.",
+    "allSelected_tasting_one": "The one matching the filters is selected.",
+    "allSelected_tasting_other": "All {{count, number}} matching the filters are selected.",
+    "clear": "Clear selection",
+    "allMatchingSuffix": ", all those matching the filters",
+    "allMatchingSuffix_cigar": ", all those matching the filters",
+    "allMatchingSuffix_tasting": ", all those matching the filters",
+    "clearedPrefix": "Selection cleared, ",
+    "loading": "Fetching everything matching the filters…",
+    "loadError": "Could not fetch everything matching the filters: the selection has not changed. Try again."
+  },
+  "batchProgress": {
+    "label": "Progress",
+    "value": "{{done}} / {{total}}",
+    "interrupted_one": "Interrupted: {{done}} wine out of {{total}} done. The rest has not been changed.",
+    "interrupted_other": "Interrupted: {{done}} wines out of {{total}} done. The rest has not been changed.",
+    "interrupted_cigar_one": "Interrupted: {{done}} reference out of {{total}} done. The rest has not been changed.",
+    "interrupted_cigar_other": "Interrupted: {{done}} references out of {{total}} done. The rest has not been changed.",
+    "interrupted_tasting_one": "Interrupted: {{done}} tasting out of {{total}} deleted. The others have not been deleted.",
+    "interrupted_tasting_other": "Interrupted: {{done}} tastings out of {{total}} deleted. The others have not been deleted.",
+    "resume": "Relaunch the rest",
+    "reason": {
+      "other": "The last request failed.",
+      "COUNT_ABOVE_STOCK": "One of the wines no longer has that many bottles in the cellar: unselect it before relaunching.",
+      "QUANTITY_TOO_LARGE": "A line of this cellar would go over 1,000 bottles.",
+      "CELLAR_NOT_FOUND": "This cellar no longer exists."
     }
   }
 }

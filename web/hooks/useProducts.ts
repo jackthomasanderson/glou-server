@@ -13,6 +13,8 @@ import { overlayChanges, unitInStock, type UnitLike } from '@/lib/offline/optimi
 import { notifyError, notifySuccess } from '@/lib/toast';
 import { invalidateAfterInventoryChange, qk } from '@/lib/queryKeys';
 import type { SourceWrite } from '@/lib/enrichment/formSources';
+import { bulkWinesBatches, winesOfRequest } from '@/lib/products/bulk';
+import { useBatchedAction, type BatchedAction } from './useBatchedAction';
 
 const PRODUCTS_KEY = qk.products.list;
 
@@ -210,19 +212,30 @@ export function useRestoreProduct() {
 
 /**
  * #471 (FEAT-111): "Déplacer", "Mettre à la corbeille" or "Marquer comme bus"
- * on the wines selected — all of it or nothing (D18). Every list, drawer,
- * cellar and counter that shows those bottles is read again afterwards.
+ * on the wines selected — each request all of it or nothing (D18). FEAT-117:
+ * no cap for the member, a large selection goes in batches with its progress;
+ * an interruption keeps what was done and the rest for "Relancer le reste".
+ * Every list, drawer, cellar and counter that shows those bottles is read
+ * again once something was done. A refusal before anything was done says
+ * "Rien n'a été modifié" — only then.
  */
-export function useBulkWines() {
+export function useBulkWines(): BatchedAction<BulkWinesAction, BulkStockResult> {
   const queryClient = useQueryClient();
-  return useMutation<BulkStockResult, Error, BulkWinesAction>({
-    meta: { handlesError: true },
-    mutationFn: productsClient.bulk,
-    // A refusal the dialog can name (a wine with fewer bottles left, a line
-    // over the maximum, a cellar deleted meanwhile); any other one is generic.
-    onError: (error) => notifyError((BULK_WINES_ERRORS as readonly string[]).includes(error.message)
-      ? `bulkWines.errors.${error.message}` : 'bulkWines.error', undefined, error),
-    onSettled: () => invalidateAfterInventoryChange(queryClient),
+  return useBatchedAction<BulkWinesAction, BulkWinesAction, BulkStockResult>({
+    split: bulkWinesBatches,
+    send: productsClient.bulk,
+    sizeOf: winesOfRequest,
+    reasonOf: (error) => error instanceof Error && (BULK_WINES_ERRORS as readonly string[]).includes(error.message)
+      ? `batchProgress.reason.${error.message}` : undefined,
+    onSettled: (outcome) => {
+      if (outcome.done > 0) invalidateAfterInventoryChange(queryClient);
+      if (outcome.complete || outcome.done > 0) return;
+      // A refusal the dialog can name (a wine with fewer bottles left, a line
+      // over the maximum, a cellar deleted meanwhile); any other one is generic.
+      const error = outcome.error instanceof Error ? outcome.error : new Error(String(outcome.error));
+      notifyError((BULK_WINES_ERRORS as readonly string[]).includes(error.message)
+        ? `bulkWines.errors.${error.message}` : 'bulkWines.error', undefined, error);
+    },
   });
 }
 

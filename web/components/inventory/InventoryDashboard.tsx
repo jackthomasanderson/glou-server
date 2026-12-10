@@ -28,6 +28,7 @@ import { useCreateFromForm } from '@/hooks/useCreateFromForm';
 import { useOfflineSync } from '@/hooks/useOfflineSync';
 import { useInventoryFilters } from '@/hooks/useInventoryFilters';
 import { useBulkSelection } from '@/hooks/useBulkSelection';
+import { useSelectAll } from '@/hooks/useSelectAll';
 import { useScanAvailability } from '@/hooks/useScan';
 import { InventoryCardSkeleton } from './InventoryCard';
 import type { InventoryCategory } from '@/lib/inventory/types';
@@ -241,6 +242,24 @@ export function InventoryDashboard({ t, lockedCategories, onImport, onEmptyChang
     [filteredItems, currentPage, pageSize]
   );
 
+  // FEAT-117 (ux-ui.md §7.4): the page, then every wine matching the filters
+  // and the search — the list is known to the screen, filtered on it. A
+  // filter or search change (not the sort) empties a selection of every match.
+  const pageIds = useMemo(() => paginatedItems.map((product) => product.id), [paginatedItems]);
+  const loadMatchingIds = useCallback(() => filteredItems.map((product) => product.id), [filteredItems]);
+  const filterKey = JSON.stringify([
+    searchQuery, selectedCategories, selectedCellars, selectedTags, selectedWineColors,
+    minValue, maxValue, openedFilter, showGone, notLocated, selectedCollectionId,
+  ]);
+  const selectAll = useSelectAll({
+    selectedIds,
+    setSelectedIds,
+    pageIds,
+    matchingCount: filteredItems.length,
+    filterKey,
+    loadMatchingIds,
+  });
+
   // Reset anchor and page when filters or sort change, and reset page when
   // page size changes — both adjusted during render (React's documented
   // pattern) rather than in effects, guarded against the previous render's
@@ -282,14 +301,14 @@ export function InventoryDashboard({ t, lockedCategories, onImport, onEmptyChang
   );
 
   // The bulk edit (tags, presets) writes the bottles in stock of the wines
-  // selected; the other bulk actions name the wines (BulkWinesDialog).
-  const selectedItemIds = useMemo(() => {
-    const ids = new Set<string>();
-    for (const product of products ?? []) {
-      if (selectedIds.has(product.id)) for (const unit of product.items) ids.add(unit.id);
-    }
-    return ids;
-  }, [products, selectedIds]);
+  // selected, by wine (FEAT-117: the batches never split a wine); the other
+  // bulk actions name the wines (BulkWinesDialog).
+  const selectedWineLines = useMemo(
+    () => (products ?? []).filter((product) => selectedIds.has(product.id) && product.items.length > 0)
+      .map((product) => product.items.map((unit) => unit.id)),
+    [products, selectedIds],
+  );
+  const selectedItemIds = useMemo(() => new Set(selectedWineLines.flat()), [selectedWineLines]);
 
   const isCigarPage = Boolean(lockedCategories?.includes('cigar'));
   // FEAT-111: the wines still in the cellar and their bottles, as the bulk dialogs count them.
@@ -298,27 +317,38 @@ export function InventoryDashboard({ t, lockedCategories, onImport, onEmptyChang
     [products, selectedIds, isCigarPage, t],
   );
 
+  // FEAT-117: all written, the selection is over; stopped part way, the
+  // dialog says how many wines are done and offers the rest.
+  const finishBulkApply = useCallback((outcome: { complete: boolean; results: Array<{ updatedCount: number }> }) => {
+    if (!outcome.complete) return;
+    // Plain success toast, with no "Undo": a bulk update cannot be undone (ISSUE_124).
+    notifySuccess('bulk.success', { count: outcome.results.reduce((sum, result) => sum + result.updatedCount, 0) });
+    setBulkMode(false);
+    clearSelection();
+    setIsBulkDialogOpen(false);
+  }, [setBulkMode, clearSelection]);
   const handleBulkApply = useCallback(
     (patch: Partial<InventoryItem>) => {
       // Wines with nothing left have no bottle to change.
-      if (selectedItemIds.size === 0) return;
-      bulkUpdateMutation.mutate(
-        { ids: Array.from(selectedItemIds), patch },
-        {
-          onSuccess: (res) => {
-            // Plain success toast, with no "Undo": a bulk update cannot be
-            // undone (ISSUE_124).
-            notifySuccess('bulk.success', { count: res.updatedCount });
-            setBulkMode(false);
-            clearSelection();
-            setIsBulkDialogOpen(false);
-          },
-        }
-      );
+      if (selectedWineLines.length === 0) return;
+      void bulkUpdateMutation.run({ wines: selectedWineLines, patch }).then(finishBulkApply);
     },
-    [selectedItemIds, bulkUpdateMutation, setBulkMode, clearSelection]
+    [selectedWineLines, bulkUpdateMutation, finishBulkApply]
   );
-
+  const resumeBulkApply = useCallback(
+    () => { void bulkUpdateMutation.resume().then(finishBulkApply); },
+    [bulkUpdateMutation, finishBulkApply],
+  );
+  const closeBulkDialog = useCallback(() => {
+    if (bulkUpdateMutation.isPending) return;
+    // Stopped part way: what was written stays, the selection is over.
+    if (bulkUpdateMutation.progress?.status === 'interrupted') {
+      setBulkMode(false);
+      clearSelection();
+    }
+    bulkUpdateMutation.reset();
+    setIsBulkDialogOpen(false);
+  }, [bulkUpdateMutation, setBulkMode, clearSelection]);
 
   // The description only: a bottle's field is never sent (the API refuses it).
   // Collections go to the wine (#471), with all its bottles.
@@ -701,11 +731,15 @@ export function InventoryDashboard({ t, lockedCategories, onImport, onEmptyChang
         items={items}
         isBulkDialogOpen={isBulkDialogOpen}
         onOpenDialog={() => setIsBulkDialogOpen(true)}
-        onCloseDialog={() => setIsBulkDialogOpen(false)}
+        onCloseDialog={closeBulkDialog}
         onApply={handleBulkApply}
         isSubmitting={bulkUpdateMutation.isPending}
         onWinesAction={setWinesAction}
         cigars={isCigarPage}
+        selectAll={selectAll}
+        onExit={toggleBulkMode}
+        editProgress={bulkUpdateMutation.progress}
+        onResumeEdit={resumeBulkApply}
       />
       <BulkWinesDialog
         action={winesAction}

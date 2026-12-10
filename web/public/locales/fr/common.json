@@ -1300,8 +1300,8 @@
     }
   },
   "bulk": {
-    "selected_one": "{{count}} sélectionné",
-    "selected_other": "{{count}} sélectionnés",
+    "selected_one": "{{count, number}} sélectionné",
+    "selected_other": "{{count, number}} sélectionnés",
     "title": "Actions groupées",
     "subtitle_one": "Modifier {{count}} bouteille",
     "subtitle_other": "Modifier {{count}} bouteilles simultanément",
@@ -1584,17 +1584,16 @@
     },
     "selection": {
       "region": "Dégustations sélectionnées",
-      "selected_one": "{{count}} sélectionnée",
-      "selected_other": "{{count}} sélectionnées",
+      "selected_one": "{{count, number}} sélectionnée",
+      "selected_other": "{{count, number}} sélectionnées",
       "select": "Sélectionner la dégustation de {{name}} du {{date}}",
-      "delete": "Supprimer",
-      "tooMany": "Au plus {{max}} dégustations à la fois : décochez-en {{over}}."
+      "delete": "Supprimer"
     },
     "bulkDelete": {
-      "title_one": "Supprimer {{count}} dégustation ?",
-      "title_other": "Supprimer {{count}} dégustations ?",
+      "title_one": "Supprimer {{count, number}} dégustation ?",
+      "title_other": "Supprimer {{count, number}} dégustations ?",
       "confirm_one": "Cette dégustation sera supprimée définitivement : elle ne pourra pas être restaurée. Le stock ne change pas.",
-      "confirm_other": "Ces {{count}} dégustations seront supprimées définitivement : elles ne pourront pas être restaurées. Le stock ne change pas."
+      "confirm_other": "Ces {{count, number}} dégustations seront supprimées définitivement : elles ne pourront pas être restaurées. Le stock ne change pas."
     }
   },
   "consumptionPlan": {
@@ -3176,10 +3175,10 @@
       "goneCigar": "Plus de cigare",
       "lastActivity": "Dernière fois le {{date}}",
       "spoken": {
-        "bottles_one": "{{count}} bouteille",
-        "bottles_other": "{{count}} bouteilles",
-        "cigars_one": "{{count}} cigare",
-        "cigars_other": "{{count}} cigares",
+        "bottles_one": "{{count, number}} bouteille",
+        "bottles_other": "{{count, number}} bouteilles",
+        "cigars_one": "{{count, number}} cigare",
+        "cigars_other": "{{count, number}} cigares",
         "full_one": "{{count}} bouteille pleine",
         "full_other": "{{count}} bouteilles pleines",
         "openedLevel": "1 entamée à {{level}} %",
@@ -3231,10 +3230,10 @@
     },
     "selectWine": "Sélectionner {{name}}",
     "bulkSummary": "{{wines}}, {{bottles}}",
-    "wines_one": "{{count}} vin",
-    "wines_other": "{{count}} vins",
-    "wines_cigar_one": "{{count}} référence",
-    "wines_cigar_other": "{{count}} références",
+    "wines_one": "{{count, number}} vin",
+    "wines_other": "{{count, number}} vins",
+    "wines_cigar_one": "{{count, number}} référence",
+    "wines_cigar_other": "{{count, number}} références",
     "stats": {
       "gone_one": "{{count}} bue ou partie, non comptée",
       "gone_other": "{{count}} bues ou parties, non comptées",
@@ -3803,6 +3802,49 @@
       "title": "Reçu d'une source",
       "hint": "Ces valeurs viennent d'un site ; modifiez-en une et sa mention disparaît.",
       "photo": "Photo"
+    }
+  },
+  "selectAll": {
+    "region": "Vins sélectionnés",
+    "region_cigar": "Références sélectionnées",
+    "selectPage": "Tout sélectionner sur la page",
+    "unselectPage": "Désélectionner la page",
+    "pageSelected_one": "Celui de cette page est sélectionné.",
+    "pageSelected_other": "Les {{count, number}} de cette page sont sélectionnés.",
+    "pageSelected_cigar_one": "Celle de cette page est sélectionnée.",
+    "pageSelected_cigar_other": "Les {{count, number}} de cette page sont sélectionnées.",
+    "pageSelected_tasting_one": "Celle de cette page est sélectionnée.",
+    "pageSelected_tasting_other": "Les {{count, number}} de cette page sont sélectionnées.",
+    "selectMatching": "Sélectionner les {{n}} qui correspondent aux filtres",
+    "allSelected_one": "Celui qui correspond aux filtres est sélectionné.",
+    "allSelected_other": "Les {{count, number}} qui correspondent aux filtres sont sélectionnés.",
+    "allSelected_cigar_one": "Celle qui correspond aux filtres est sélectionnée.",
+    "allSelected_cigar_other": "Les {{count, number}} qui correspondent aux filtres sont sélectionnées.",
+    "allSelected_tasting_one": "Celle qui correspond aux filtres est sélectionnée.",
+    "allSelected_tasting_other": "Les {{count, number}} qui correspondent aux filtres sont sélectionnées.",
+    "clear": "Effacer la sélection",
+    "allMatchingSuffix": ", tous ceux qui correspondent aux filtres",
+    "allMatchingSuffix_cigar": ", toutes celles qui correspondent aux filtres",
+    "allMatchingSuffix_tasting": ", toutes celles qui correspondent aux filtres",
+    "clearedPrefix": "Sélection effacée, ",
+    "loading": "Récupération de tout ce qui correspond aux filtres…",
+    "loadError": "Impossible de récupérer tout ce qui correspond aux filtres : la sélection n'a pas changé. Réessayez."
+  },
+  "batchProgress": {
+    "label": "Avancement",
+    "value": "{{done}} / {{total}}",
+    "interrupted_one": "Interrompu : {{done}} vin sur {{total}} traité. Le reste n'a pas été modifié.",
+    "interrupted_other": "Interrompu : {{done}} vins sur {{total}} traités. Le reste n'a pas été modifié.",
+    "interrupted_cigar_one": "Interrompu : {{done}} référence sur {{total}} traitée. Le reste n'a pas été modifié.",
+    "interrupted_cigar_other": "Interrompu : {{done}} références sur {{total}} traitées. Le reste n'a pas été modifié.",
+    "interrupted_tasting_one": "Interrompu : {{done}} dégustation sur {{total}} supprimée. Les autres n'ont pas été supprimées.",
+    "interrupted_tasting_other": "Interrompu : {{done}} dégustations sur {{total}} supprimées. Les autres n'ont pas été supprimées.",
+    "resume": "Relancer le reste",
+    "reason": {
+      "other": "La dernière demande a échoué.",
+      "COUNT_ABOVE_STOCK": "Un des vins n'a plus autant de bouteilles en cave : retirez-le de la sélection avant de relancer.",
+      "QUANTITY_TOO_LARGE": "Une ligne de cette cave dépasserait 1 000 bouteilles.",
+      "CELLAR_NOT_FOUND": "Cette cave n'existe plus."
     }
   }
 }

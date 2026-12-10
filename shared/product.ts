@@ -403,9 +403,18 @@ export type CorrectionReason = (typeof CORRECTION_REASONS)[number];
 /**
  * #471 (FEAT-111, D18): the bulk actions on wines selected in the list —
  * POST /api/products/bulk-move, bulk-trash and bulk-drink. At most
- * {@link MAX_BULK_WINES} wines per action (the bound of the bulk edit).
+ * {@link MAX_BULK_WINES} wines per request. It is not a limit for the member
+ * (FEAT-117): the list sends a larger selection in batches of this size,
+ * showing its progress.
  */
 export const MAX_BULK_WINES = 500;
+
+/**
+ * POST /api/inventory/bulk — the bulk edit (tags, presets) writes at most
+ * {@link MAX_BULK_ITEMS} bottle lines per request; like {@link MAX_BULK_WINES},
+ * a larger selection is sent in batches (FEAT-117).
+ */
+export const MAX_BULK_ITEMS = 500;
 
 /** What a bulk action did: on how many wines, and how many bottles or cigars it moved, trashed or finished. */
 export interface BulkStockResult {
