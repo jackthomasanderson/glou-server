@@ -86,6 +86,7 @@ Open [http://localhost:3000](http://localhost:3000), click **Sign up** (under th
 ## Roadmap
 
 ### Recently added
+- Complete a sheet from Vivino or a pasted link: Glou finds the wine and proposes its colour, grapes, strength, drinking window, region, aromas and photo; you check each field before anything is saved, and each value keeps a link to its source. The community rating and the price seen stay apart from your cellar's value. Both sources are off until an admin turns them on ([guide](./docs/wiki/EN/33-Complete-From-Vivino-Or-A-Link.md)).
 - Expert / Collector mode: sommelier-grade tasting grid, appellation and cask fields, and the humidor panel on every item; a reversible per-user toggle.
 - Label scanning: a self-hosted, CPU-only vision model pre-fills name, producer, category, and vintage from a label photo.
 - Food pairing: type a dish, get a ranked shortlist from your own cellar with a "drink it now" button.
@@ -101,7 +102,7 @@ Open [http://localhost:3000](http://localhost:3000), click **Sign up** (under th
 Dozens of smaller features ship regularly; see the [closed pull requests](https://github.com/jackthomasanderson/glou-server/pulls?q=is%3Apr+is%3Aclosed) for the full history.
 
 ### Next up
-- Smart Data Engine: auto-enrichment via Vivino and Whiskybase, backed by a local cache. Not built yet.
+- More sources to complete a sheet from (Whiskybase for spirits, wine-shop pages).
 - Predictive analytics for collection valuation.
 - Advanced IoT integration for live cellar temperature and humidity monitoring.
 - Native mobile companion application.

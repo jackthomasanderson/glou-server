@@ -3674,7 +3674,8 @@
       "searching": "Recherche d'une fiche Vivino…",
       "found": "Une fiche Vivino correspond.",
       "see": "Voir les propositions",
-      "none": "Aucune proposition de Vivino pour l'instant."
+      "none": "Aucune fiche Vivino ne correspond pour l'instant.",
+      "unavailable": "Vivino ne répond pas pour l'instant."
     },
     "link": {
       "title": "Compléter depuis un lien",

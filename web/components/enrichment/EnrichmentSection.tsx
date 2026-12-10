@@ -17,7 +17,10 @@ import { EnrichmentReviewDialog } from './EnrichmentReviewDialog';
 // in the form, the automatic Vivino lookup. Never rendered for a guest.
 
 type Notice = { kind: 'info' | 'warning'; text: string; hint?: string };
-type Auto = { key: string; state: 'searching' | 'found' | 'none'; proposal?: Proposal };
+type Auto = { key: string; state: 'searching' | 'found' | 'none' | 'unavailable'; proposal?: Proposal };
+
+/** What the automatic lookup calls « nothing found »: anything else is Vivino not answering (ux-ui §10.16.3). */
+const NOT_FOUND_CODES: ReadonlySet<string> = new Set([ENRICHMENT_ERROR_CODES.noMatch, ENRICHMENT_ERROR_CODES.otherColorOnly]);
 
 const HTTPS_URL = /^https:\/\/\S+$/i;
 
@@ -146,8 +149,9 @@ function EnrichmentPanel({ mode, category, producer, name, vintage, color, curre
       try {
         const found = await enrichmentClient.lookup('vivino', vivinoQuery(), controller.signal);
         if (!controller.signal.aborted) { setAuto({ key: autoKey, state: 'found', proposal: found }); setAnnouncement(t('enrichment.announce.ready')); }
-      } catch {
-        if (!controller.signal.aborted) setAuto({ key: autoKey, state: 'none' });
+      } catch (error) {
+        const code = error instanceof Error ? error.message : '';
+        if (!controller.signal.aborted) setAuto({ key: autoKey, state: NOT_FOUND_CODES.has(code) ? 'none' : 'unavailable' });
       }
     }, ENRICHMENT_AUTO_LOOKUP_DELAY_MS);
     return () => { clearTimeout(timer); controller.abort(); };
@@ -222,6 +226,7 @@ function EnrichmentPanel({ mode, category, producer, name, vintage, color, curre
             </span>
           )}
           {autoShown && auto.state === 'none' && t('enrichment.auto.none')}
+          {autoShown && auto.state === 'unavailable' && t('enrichment.auto.unavailable')}
         </div>
       )}
 

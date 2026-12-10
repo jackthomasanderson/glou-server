@@ -342,7 +342,7 @@ own platform (`linuxmusl-x64` or `linuxmusl-arm64` on Alpine).
 
 ## Web image (`web/`)
 
-703 packages.
+697 packages.
 
 | Package | Version | Licence | Source |
 |---|---|---|---|
@@ -544,6 +544,7 @@ own platform (`linuxmusl-x64` or `linuxmusl-arm64` on Alpine).
 | @internationalized/message | 3.1.9 | Apache-2.0 | https://github.com/adobe/react-spectrum |
 | @internationalized/number | 3.6.6 | Apache-2.0 | https://github.com/adobe/react-spectrum |
 | @internationalized/string | 3.2.8 | Apache-2.0 | https://github.com/adobe/react-spectrum |
+| @isaacs/nonrecursive-glob-match | 1.1.0 | BlueOak-1.0.0 |  |
 | @jridgewell/gen-mapping | 0.3.13 | MIT | https://github.com/jridgewell/sourcemaps |
 | @jridgewell/remapping | 2.3.5 | MIT | https://github.com/jridgewell/sourcemaps |
 | @jridgewell/resolve-uri | 3.1.2 | MIT | https://github.com/jridgewell/resolve-uri |
@@ -654,12 +655,12 @@ own platform (`linuxmusl-x64` or `linuxmusl-arm64` on Alpine).
 | @react-types/tabs | 3.4.0 | Apache-2.0 | https://github.com/adobe/react-spectrum |
 | @react-types/textfield | 3.12.8 | Apache-2.0 | https://github.com/adobe/react-spectrum |
 | @react-types/tooltip | 3.5.2 | Apache-2.0 | https://github.com/adobe/react-spectrum |
-| @rollup/plugin-babel | 5.3.1 | MIT | rollup/plugins |
-| @rollup/plugin-node-resolve | 15.3.1 | MIT | rollup/plugins |
-| @rollup/plugin-replace | 2.4.2 | MIT | rollup/plugins |
-| @rollup/plugin-terser | 0.4.4 | MIT | rollup/plugins |
-| @rollup/pluginutils | 3.1.0 | MIT | rollup/plugins |
-| @rollup/pluginutils | 5.4.0 | MIT | rollup/plugins |
+| @rollup/plugin-babel | 6.1.0 | MIT | rollup/plugins |
+| @rollup/plugin-node-resolve | 16.1.0 | MIT | rollup/plugins |
+| @rollup/plugin-replace | 6.1.0 | MIT | rollup/plugins |
+| @rollup/plugin-terser | 1.1.0 | MIT | rollup/plugins |
+| @rollup/pluginutils | 5.6.1 | MIT | rollup/plugins |
+| @rollup/rollup-linux-x64-gnu | 4.70.2 | MIT | https://github.com/rollup/rollup |
 | @solid-primitives/event-listener | 2.4.6 | MIT | https://github.com/solidjs-community/solid-primitives |
 | @solid-primitives/keyed | 1.5.3 | MIT | https://github.com/solidjs-community/solid-primitives |
 | @solid-primitives/map | 0.4.13 | MIT | https://github.com/solidjs-community/solid-primitives |
@@ -677,7 +678,6 @@ own platform (`linuxmusl-x64` or `linuxmusl-arm64` on Alpine).
 | @spectrum-icons/workflow | 4.3.0 | Apache-2.0 | https://github.com/adobe/react-spectrum |
 | @standard-schema/spec | 1.1.0 | MIT | https://github.com/standard-schema/standard-schema |
 | @standard-schema/utils | 0.3.0 | MIT | https://github.com/standard-schema/standard-schema |
-| @surma/rollup-plugin-off-main-thread | 2.2.3 | Apache-2.0 | https://github.com/surma/rollup-plugin-off-main-thread |
 | @swc/helpers | 0.5.23 | Apache-2.0 | https://github.com/swc-project/swc |
 | @tanstack/match-sorter-utils | 9.2.6 | MIT | https://github.com/TanStack/table |
 | @tanstack/query-core | 5.107.1 | MIT | https://github.com/TanStack/query |
@@ -688,18 +688,18 @@ own platform (`linuxmusl-x64` or `linuxmusl-arm64` on Alpine).
 | @tanstack/solid-virtual | 3.13.53 | MIT | https://github.com/TanStack/virtual |
 | @tanstack/virtual-core | 3.11.3 | MIT | https://github.com/TanStack/virtual |
 | @tanstack/virtual-core | 3.19.11 | MIT | https://github.com/TanStack/virtual |
+| @trickfilm400/rollup-plugin-off-main-thread | 3.0.0-pre1 | Apache-2.0 | https://github.com/Trickfilm400/rollup-plugin-off-main-thread |
 | @types/d3-color | 2.0.6 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | @types/d3-geo | 3.1.1 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | @types/d3-interpolate | 2.0.5 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | @types/d3-selection | 2.0.5 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | @types/d3-zoom | 3.0.9 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
-| @types/estree | 0.0.39 | MIT | https://www.github.com/DefinitelyTyped/DefinitelyTyped |
-| @types/estree | 1.0.8 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
+| @types/estree | 1.0.11 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | @types/geojson | 7946.0.16 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | @types/json-schema | 7.0.15 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | @types/node | 24.19.2 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | @types/prop-types | 15.7.15 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
-| @types/react | 18.3.31 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
+| @types/react | 18.3.32 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | @types/resolve | 1.20.2 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | @types/topojson-specification | 1.0.5 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | @types/trusted-types | 2.0.7 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
@@ -735,9 +735,10 @@ own platform (`linuxmusl-x64` or `linuxmusl-arm64` on Alpine).
 | babel-plugin-polyfill-corejs3 | 0.14.2 | MIT | https://github.com/babel/babel-polyfills |
 | babel-plugin-polyfill-regenerator | 0.6.8 | MIT | https://github.com/babel/babel-polyfills |
 | balanced-match | 1.0.2 | MIT | https://github.com/juliangruber/balanced-match |
+| balanced-match | 4.0.4 | MIT | https://github.com/juliangruber/balanced-match |
 | baseline-browser-mapping | 2.11.20 | Apache-2.0 | https://github.com/web-platform-dx/baseline-browser-mapping |
-| brace-expansion | 1.1.21 | MIT | https://github.com/juliangruber/brace-expansion |
-| brace-expansion | 2.1.7 | MIT | https://github.com/juliangruber/brace-expansion |
+| brace-expansion | 2.1.8 | MIT | https://github.com/juliangruber/brace-expansion |
+| brace-expansion | 5.1.4 | MIT | https://github.com/juliangruber/brace-expansion |
 | braces | 3.0.3 | MIT | micromatch/braces |
 | browserslist | 4.28.9 | MIT | browserslist/browserslist |
 | buffer-from | 1.1.2 | MIT | LinusU/buffer-from |
@@ -756,7 +757,6 @@ own platform (`linuxmusl-x64` or `linuxmusl-arm64` on Alpine).
 | commander | 2.20.3 | MIT | https://github.com/tj/commander.js |
 | common-tags | 1.8.2 | MIT | https://github.com/zspecza/common-tags |
 | compute-scroll-into-view | 3.1.1 | MIT | https://github.com/scroll-into-view/compute-scroll-into-view |
-| concat-map | 0.0.1 | MIT | https://github.com/substack/node-concat-map |
 | convert-source-map | 2.0.0 | MIT | https://github.com/thlorenz/convert-source-map |
 | copy-anything | 4.1.5 | MIT | https://github.com/mesqueeb/copy-anything |
 | core-js-compat | 3.49.0 | MIT | https://github.com/zloirock/core-js |
@@ -796,9 +796,9 @@ own platform (`linuxmusl-x64` or `linuxmusl-arm64` on Alpine).
 | es-set-tostringtag | 2.1.0 | MIT | https://github.com/es-shims/es-set-tostringtag |
 | es-to-primitive | 1.3.0 | MIT | https://github.com/ljharb/es-to-primitive |
 | escalade | 3.2.0 | MIT | lukeed/escalade |
-| estree-walker | 1.0.1 | MIT | https://github.com/Rich-Harris/estree-walker |
 | estree-walker | 2.0.2 | MIT | https://github.com/Rich-Harris/estree-walker |
 | esutils | 2.0.3 | BSD-2-Clause | http://github.com/estools/esutils |
+| eta | 4.6.1 | MIT | github:bgub/eta |
 | events | 3.3.0 | MIT | https://github.com/Gozala/events |
 | fast-deep-equal | 3.1.3 | MIT | https://github.com/epoberezkin/fast-deep-equal |
 | fast-glob | 3.3.2 | MIT | mrmlnc/fast-glob |
@@ -810,7 +810,6 @@ own platform (`linuxmusl-x64` or `linuxmusl-arm64` on Alpine).
 | for-each | 0.3.5 | MIT | https://github.com/Raynos/for-each |
 | framer-motion | 14.12.0 | MIT | https://github.com/motiondivision/motion/ |
 | fs-extra | 9.1.0 | MIT | https://github.com/jprichardson/node-fs-extra |
-| fs.realpath | 1.0.0 | ISC | https://github.com/isaacs/fs.realpath |
 | function-bind | 1.1.2 | MIT | https://github.com/Raynos/function-bind |
 | function.prototype.name | 1.1.8 | MIT | https://github.com/es-shims/Function.prototype.name |
 | functions-have-names | 1.2.3 | MIT | https://github.com/inspect-js/functions-have-names |
@@ -820,7 +819,7 @@ own platform (`linuxmusl-x64` or `linuxmusl-arm64` on Alpine).
 | get-own-enumerable-property-symbols | 3.0.2 | ISC | https://github.com/mightyiam/get-own-enumerable-property-symbols |
 | get-proto | 1.0.1 | MIT | https://github.com/ljharb/get-proto |
 | get-symbol-description | 1.1.0 | MIT | https://github.com/inspect-js/get-symbol-description |
-| glob | 7.2.3 | ISC | https://github.com/isaacs/node-glob |
+| glob | 14.0.9 | BlueOak-1.0.0 | git@github.com:isaacs/node-glob |
 | glob-parent | 5.1.2 | ISC | gulpjs/glob-parent |
 | globalthis | 1.0.4 | MIT | https://github.com/ljharb/System.global |
 | goober | 2.1.19 | MIT | https://github.com/cristianbote/goober |
@@ -838,8 +837,6 @@ own platform (`linuxmusl-x64` or `linuxmusl-arm64` on Alpine).
 | i18next-http-backend | 4.0.10 | MIT | git@github.com:i18next/i18next-http-backend |
 | idb | 7.1.1 | ISC | https://github.com/jakearchibald/idb |
 | idb | 8.0.4 | ISC | https://github.com/jakearchibald/idb |
-| inflight | 1.0.6 | ISC | https://github.com/npm/inflight |
-| inherits | 2.0.4 | ISC | https://github.com/isaacs/inherits |
 | input-otp | 1.4.1 | MIT | https://github.com/guilhermerodz/input-otp |
 | internal-slot | 1.1.0 | MIT | https://github.com/ljharb/internal-slot |
 | internmap | 2.0.3 | ISC | https://github.com/mbostock/internmap |
@@ -884,20 +881,21 @@ own platform (`linuxmusl-x64` or `linuxmusl-arm64` on Alpine).
 | jsonfile | 6.2.1 | MIT | git@github.com:jprichardson/node-jsonfile |
 | jsonpointer | 5.0.1 | MIT | https://github.com/janl/node-jsonpointer |
 | leven | 3.1.0 | MIT | sindresorhus/leven |
-| lodash | 4.18.1 | MIT | lodash/lodash |
 | lodash.debounce | 4.0.8 | MIT | lodash/lodash |
 | loose-envify | 1.4.0 | MIT | https://github.com/zertosh/loose-envify |
+| lru-cache | 11.6.0 | BlueOak-1.0.0 | ssh://git@github.com/isaacs/node-lru-cache |
 | lru-cache | 5.1.1 | ISC | https://github.com/isaacs/node-lru-cache |
 | lucide-react | 1.71.0 | ISC | https://github.com/lucide-icons/lucide |
-| magic-string | 0.25.9 | MIT | https://github.com/rich-harris/magic-string |
+| magic-string | 0.30.21 | MIT | https://github.com/Rich-Harris/magic-string |
 | math-intrinsics | 1.1.0 | MIT | https://github.com/es-shims/math-intrinsics |
 | merge-stream | 2.0.0 | MIT | grncdr/merge-stream |
 | merge2 | 1.4.1 | MIT | git@github.com:teambition/merge2 |
 | micromatch | 4.0.8 | MIT | micromatch/micromatch |
 | mime-db | 1.54.0 | MIT | jshttp/mime-db |
-| minimatch | 3.1.5 | ISC | https://github.com/isaacs/minimatch |
+| minimatch | 11.0.12 | BlueOak-1.0.0 | ssh://git@github.com/isaacs/minimatch |
 | minimatch | 5.1.9 | ISC | https://github.com/isaacs/minimatch |
 | minimizer-webpack-plugin | 5.13.1 | MIT | webpack/minimizer-webpack-plugin |
+| minipass | 7.1.3 | BlueOak-1.0.0 | https://github.com/isaacs/minipass |
 | motion | 14.12.0 | MIT | https://github.com/motiondivision/motion |
 | motion-dom | 14.12.0 | MIT | https://github.com/motiondivision/motion |
 | motion-utils | 14.7.0 | MIT | https://github.com/motiondivision/motion |
@@ -909,10 +907,9 @@ own platform (`linuxmusl-x64` or `linuxmusl-arm64` on Alpine).
 | object-inspect | 1.13.4 | MIT | https://github.com/inspect-js/object-inspect |
 | object-keys | 1.1.1 | MIT | https://github.com/ljharb/object-keys |
 | object.assign | 4.1.7 | MIT | https://github.com/ljharb/object.assign |
-| once | 1.4.0 | ISC | https://github.com/isaacs/once |
 | own-keys | 1.0.1 | MIT | https://github.com/ljharb/own-keys |
-| path-is-absolute | 1.0.1 | MIT | sindresorhus/path-is-absolute |
 | path-parse | 1.0.7 | MIT | https://github.com/jbgutierrez/path-parse |
+| path-scurry | 3.0.3 | BlueOak-1.0.0 | https://github.com/isaacs/path-scurry |
 | picocolors | 1.1.1 | ISC | alexeyraspopov/picocolors |
 | picomatch | 2.3.2 | MIT | micromatch/picomatch |
 | picomatch | 4.0.7 | MIT | micromatch/picomatch |
@@ -944,7 +941,7 @@ own platform (`linuxmusl-x64` or `linuxmusl-arm64` on Alpine).
 | require-from-string | 2.0.2 | MIT | floatdrop/require-from-string |
 | resolve | 1.22.11 | MIT | ssh://github.com/browserify/resolve |
 | reusify | 1.1.0 | MIT | https://github.com/mcollina/reusify |
-| rollup | 2.80.0 | MIT | rollup/rollup |
+| rollup | 4.70.2 | MIT | https://github.com/rollup/rollup |
 | run-parallel | 1.2.0 | MIT | https://github.com/feross/run-parallel |
 | safe-array-concat | 1.1.3 | MIT | https://github.com/ljharb/safe-array-concat |
 | safe-push-apply | 1.0.0 | MIT | https://github.com/ljharb/safe-push-apply |
@@ -955,7 +952,7 @@ own platform (`linuxmusl-x64` or `linuxmusl-arm64` on Alpine).
 | semver | 6.3.1 | ISC | https://github.com/npm/node-semver |
 | semver | 7.6.3 | ISC | https://github.com/npm/node-semver |
 | semver | 7.8.5 | ISC | https://github.com/npm/node-semver |
-| serialize-javascript | 7.1.4 | BSD-3-Clause | https://github.com/yahoo/serialize-javascript |
+| serialize-javascript | 7.1.5 | BSD-3-Clause | https://github.com/yahoo/serialize-javascript |
 | seroval | 1.6.12 | MIT | https://github.com/lxsmnsyc/seroval |
 | seroval-plugins | 1.6.12 | MIT | https://github.com/lxsmnsyc/seroval |
 | set-function-length | 1.2.2 | MIT | https://github.com/ljharb/set-function-length |
@@ -977,7 +974,6 @@ own platform (`linuxmusl-x64` or `linuxmusl-arm64` on Alpine).
 | source-map | 0.8.0 | BSD-3-Clause | ssh://git@github.com/mozilla/source-map |
 | source-map-js | 1.2.2 | BSD-3-Clause | 7rulnik/source-map-js |
 | source-map-support | 0.5.21 | MIT | https://github.com/evanw/node-source-map-support |
-| sourcemap-codec | 1.4.8 | MIT | https://github.com/Rich-Harris/sourcemap-codec |
 | stop-iteration-iterator | 1.1.0 | MIT | https://github.com/ljharb/stop-iteration-iterator |
 | string.prototype.matchall | 4.0.12 | MIT | https://github.com/es-shims/String.prototype.matchAll |
 | string.prototype.trim | 1.2.10 | MIT | https://github.com/es-shims/String.prototype.trim |
@@ -1027,26 +1023,24 @@ own platform (`linuxmusl-x64` or `linuxmusl-arm64` on Alpine).
 | which-builtin-type | 1.2.1 | MIT | https://github.com/inspect-js/which-builtin-type |
 | which-collection | 1.0.2 | MIT | https://github.com/inspect-js/which-collection |
 | which-typed-array | 1.1.20 | MIT | https://github.com/inspect-js/which-typed-array |
-| workbox-background-sync | 7.1.0 | MIT | googlechrome/workbox |
-| workbox-broadcast-update | 7.1.0 | MIT | googlechrome/workbox |
-| workbox-build | 7.1.0 | MIT | googlechrome/workbox |
-| workbox-build | 7.1.1 | MIT | googlechrome/workbox |
-| workbox-cacheable-response | 7.1.0 | MIT | googlechrome/workbox |
-| workbox-core | 7.1.0 | MIT | googlechrome/workbox |
-| workbox-expiration | 7.1.0 | MIT | googlechrome/workbox |
-| workbox-google-analytics | 7.1.0 | MIT | googlechrome/workbox |
-| workbox-navigation-preload | 7.1.0 | MIT | googlechrome/workbox |
-| workbox-precaching | 7.1.0 | MIT | googlechrome/workbox |
-| workbox-range-requests | 7.1.0 | MIT | googlechrome/workbox |
-| workbox-recipes | 7.1.0 | MIT | googlechrome/workbox |
-| workbox-routing | 7.1.0 | MIT | googlechrome/workbox |
-| workbox-strategies | 7.1.0 | MIT | googlechrome/workbox |
-| workbox-streams | 7.1.0 | MIT | googlechrome/workbox |
-| workbox-sw | 7.1.0 | MIT | googlechrome/workbox |
-| workbox-webpack-plugin | 7.1.0 | MIT | googlechrome/workbox |
-| workbox-window | 7.1.0 | MIT | googlechrome/workbox |
+| workbox-background-sync | 7.4.1 | MIT | https://github.com/googlechrome/workbox |
+| workbox-broadcast-update | 7.4.1 | MIT | https://github.com/googlechrome/workbox |
+| workbox-build | 7.4.1 | MIT | https://github.com/googlechrome/workbox |
+| workbox-cacheable-response | 7.4.1 | MIT | https://github.com/googlechrome/workbox |
+| workbox-core | 7.4.1 | MIT | https://github.com/googlechrome/workbox |
+| workbox-expiration | 7.4.1 | MIT | https://github.com/googlechrome/workbox |
+| workbox-google-analytics | 7.4.1 | MIT | https://github.com/googlechrome/workbox |
+| workbox-navigation-preload | 7.4.1 | MIT | https://github.com/googlechrome/workbox |
+| workbox-precaching | 7.4.1 | MIT | https://github.com/googlechrome/workbox |
+| workbox-range-requests | 7.4.1 | MIT | https://github.com/googlechrome/workbox |
+| workbox-recipes | 7.4.1 | MIT | https://github.com/googlechrome/workbox |
+| workbox-routing | 7.4.1 | MIT | https://github.com/googlechrome/workbox |
+| workbox-strategies | 7.4.1 | MIT | https://github.com/googlechrome/workbox |
+| workbox-streams | 7.4.1 | MIT | https://github.com/googlechrome/workbox |
+| workbox-sw | 7.4.1 | MIT | https://github.com/googlechrome/workbox |
+| workbox-webpack-plugin | 7.4.1 | MIT | https://github.com/googlechrome/workbox |
+| workbox-window | 7.4.1 | MIT | https://github.com/googlechrome/workbox |
 | world-atlas | 2.0.2 | ISC | https://github.com/topojson/world-atlas |
-| wrappy | 1.0.2 | ISC | https://github.com/npm/wrappy |
 | yallist | 3.1.1 | ISC | https://github.com/isaacs/yallist |
 | zod | 4.6.7 | MIT | https://github.com/colinhacks/zod |
 

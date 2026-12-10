@@ -74,3 +74,7 @@ AGENTS.md
 CLAUDE.md
 TUTORIEL.md
 # <<< pipeline-vibecoding : fin du bloc personnel <<<
+# Claude Code local settings: `allow` rules may contain a secret.
+# Kept outside the personal block so it stays ignored even when the rest
+# of .claude/ is pushed.
+.claude/settings.local.json

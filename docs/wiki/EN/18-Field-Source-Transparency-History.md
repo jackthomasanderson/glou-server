@@ -10,13 +10,11 @@ Every field of a wine's description can show where its value came from. Every ch
 
 ### Check where a value came from
 1. Open the wine (its drawer).
-2. Fields populated from something other than manual entry (**name**, **producer**, **vintage**, **region**, **purchase price**, **notes**) show a small badge next to the value, with an icon for the source:
-   - **CSV import**: filled in by the onboarding or bulk CSV import.
-   - **OCR** / **Enrichment**: reserved for future automatic recognition and data-enrichment sources.
-3. A field with no badge was entered manually (manual entry is the implicit default and isn't badged).
-
-> [!TIP]
-> In practice, only **CSV import** badges appear: the OCR and enrichment pipelines exist in the data model but are not yet wired to a live source. You may only ever see the CSV badge or no badge at all.
+2. A value that did not come from manual entry is marked next to it:
+   - **CSV import** badge: filled in by the onboarding or a bulk CSV import.
+   - **Scan (OCR)** badge: read from a label photo by the [label scan](./26-Label-Scan.md) (name, producer, vintage, category, bottle size).
+   - **according to Vivino** (or **according to** followed by the site's name): received from a source through **Complete from Vivino** or **Complete from a link**, after you checked it in the review screen. The mention is a link to the page of origin (see [Complete from Vivino or a link](./33-Complete-From-Vivino-Or-A-Link.md)).
+3. A field with no badge or mention was entered manually (manual entry is the implicit default and isn't marked). Changing a value by hand removes its mention: the value is yours now.
 
 ### See the movements of its bottles
 1. In the same drawer, the **Movements** section lists, newest first, every change of the number of bottles (cigars) of the wine or of their price: who made it (a member, or a guest by their name), when, what happened, on which cellar, and the difference ("+6", "−1"). For example "6 bottles added · Garage +6", "2 bottles moved to Kitchen", "1 bottle opened · Kitchen", "Number corrected: 4 → 3 (broken, given away or lost) −1", "Price of 2 bottles: €20 → €25", "Bottle put back with the others", "1 bottle moved to the trash".

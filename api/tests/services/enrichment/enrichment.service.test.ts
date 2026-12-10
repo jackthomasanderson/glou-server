@@ -25,7 +25,7 @@ beforeEach(() => {
 });
 
 function vivinoAndShops(url: string): Response | undefined {
-  if (url.startsWith(`${VIVINO}/search/wines?`)) {
+  if (url.startsWith(`${VIVINO}/explore?`)) {
     return html(vivinoSearchPage([{ slug: 'chateau-margaux-premier-grand-cru-classe', id: 1127, year: 2015 }]));
   }
   if (url.startsWith(`${VIVINO}/w/1127`)) return html(vivinoWinePage(vintageState()));

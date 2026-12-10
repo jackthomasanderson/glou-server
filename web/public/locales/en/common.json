@@ -3672,7 +3672,8 @@
       "searching": "Looking for a Vivino page…",
       "found": "A Vivino page matches.",
       "see": "See the proposals",
-      "none": "No proposal from Vivino for now."
+      "none": "No Vivino page matches for now.",
+      "unavailable": "Vivino is not answering for now."
     },
     "link": {
       "title": "Complete from a link",

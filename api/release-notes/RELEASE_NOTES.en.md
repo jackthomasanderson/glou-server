@@ -8,6 +8,11 @@ One plain-text line per note, no Markdown. Releasing moves the upcoming notes un
 
 ## Upcoming
 
+## v2026.12.2
+
+### Fixed
+- Complete from Vivino finds wines again since Vivino changed its pages, including wines no longer for sale, and the add form now tells "No Vivino page matches for now" apart from "Vivino is not answering for now".
+
 ## v2026.12.1
 
 ### New

@@ -9,7 +9,7 @@ import { IMAGE_CONTENT_TYPES, RemoteImageError, fetchRemoteImage, saveRemoteImag
 import { resolveSafeUrl } from '../../lib/ssrf';
 import { systemConfigService } from '../system-config.service';
 import { linkSource } from './link.source';
-import { EnrichmentError, sourceUnavailable, type EnrichmentSource, type PageRead } from './source';
+import { EnrichmentError, sourceUnavailable, type EnrichmentSource, type PageRead, type PageReadOptions } from './source';
 import { vivinoSource } from './vivino.source';
 
 // FEAT-121 (#999): the only caller of the sources (design.md « Sources
@@ -40,12 +40,16 @@ const NOT_FOUND_CODES: ReadonlySet<EnrichmentErrorCode> = new Set([
 ]);
 
 const HTML_TYPES = new Set(['text/html', 'application/xhtml+xml']);
+const JSON_TYPES = new Set(['application/json']);
 
 const PAGE_HEADERS = {
   'User-Agent': BROWSER_USER_AGENT,
   'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
   'Accept-Language': BROWSER_ACCEPT_LANGUAGE,
 };
+
+/** Vivino answers its JSON (the taste of a wine) only when asked for JSON: 415 otherwise. */
+const JSON_HEADERS = { ...PAGE_HEADERS, 'Accept': 'application/json' };
 
 /** The member has looked up too much: how long before a new lookup goes out, in seconds. */
 export class LookupQuotaError extends Error {
@@ -122,14 +126,14 @@ class SourceGate {
     return this.deps.now() < this.pausedUntil;
   }
 
-  read(url: string): Promise<PageRead> {
-    const run = () => this.readNow(url);
+  read(url: string, options: PageReadOptions = {}): Promise<PageRead> {
+    const run = () => this.readNow(url, options);
     const result = this.queue.then(run, run);
     this.queue = result.catch(() => undefined);
     return result;
   }
 
-  private async readNow(url: string): Promise<PageRead> {
+  private async readNow(url: string, { json = false }: PageReadOptions): Promise<PageRead> {
     const policy = POLICIES[this.id];
     if (this.paused()) throw sourceUnavailable();
     const wait = this.lastEnd + policy.spacing(this.deps.random()) - this.deps.now();
@@ -138,7 +142,7 @@ class SourceGate {
     try {
       let response: Response;
       try {
-        response = await this.deps.fetchPage(url, PAGE_HEADERS);
+        response = await this.deps.fetchPage(url, json ? JSON_HEADERS : PAGE_HEADERS);
       } catch (error) {
         // Unreachable, timed out, refused by the SSRF guard: the same to the member.
         throw sourceUnavailable(error);
@@ -150,7 +154,7 @@ class SourceGate {
         await response.body?.cancel().catch(() => undefined);
         throw sourceUnavailable();
       }
-      if (!response.ok || !HTML_TYPES.has(type)) {
+      if (!response.ok || !(json ? JSON_TYPES : HTML_TYPES).has(type)) {
         await response.body?.cancel().catch(() => undefined);
         return { status: response.status, type };
       }
@@ -161,7 +165,13 @@ class SourceGate {
         throw sourceUnavailable(error);
       }
       if (!body) throw new EnrichmentError(ENRICHMENT_ERROR_CODES.pageTooLarge);
-      return { status: response.status, type, html: decodePage(body, response.headers.get('content-type')) };
+      const text = decodePage(body, response.headers.get('content-type'));
+      if (!json) return { status: response.status, type, html: text };
+      try {
+        return { status: response.status, type, json: JSON.parse(text) as unknown };
+      } catch {
+        return { status: response.status, type };
+      }
     } finally {
       this.lastEnd = this.deps.now();
     }
@@ -214,7 +224,7 @@ export function createEnrichmentService(overrides: Partial<EnrichmentDeps> = {})
   async function run<S extends EnrichmentSourceId>(source: S, query: SourceQueries[S]): Promise<Outcome> {
     const gate = gates[source];
     try {
-      const found = await SOURCES[source].lookup(query, (url) => gate.read(url));
+      const found = await SOURCES[source].lookup(query, (url, options) => gate.read(url, options));
       return { proposal: { ...found, readAt: new Date(deps.now()) } };
     } catch (error) {
       if (error instanceof EnrichmentError) return { code: error.code };
