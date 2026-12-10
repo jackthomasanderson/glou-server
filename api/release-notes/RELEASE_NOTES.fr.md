@@ -9,6 +9,11 @@ d'une version range les notes à venir sous le nouveau titre `## vYYYY.MM[.PATCH
 
 ## À venir
 
+## v2026.12.2
+
+### Corrections
+- Compléter depuis Vivino retrouve de nouveau les vins depuis que Vivino a changé ses pages, y compris ceux qui ne sont plus en vente, et le formulaire d'ajout distingue désormais « Aucune fiche Vivino ne correspond pour l'instant » de « Vivino ne répond pas pour l'instant ».
+
 ## v2026.12.1
 
 ### Nouveautés
