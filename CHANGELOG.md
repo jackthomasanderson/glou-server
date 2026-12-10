@@ -27,6 +27,7 @@ Entries start with the pull request that introduced them where there is one.
 - **Aromatic profile on wines and sparkling** (FEAT-121): the **Aromatic profile** field was only in the form of a spirit, so the aromas a review wrote for a wine or sparkling wine could not be seen or corrected before saving. It now appears under **Show more** for wines and sparkling too, and refuses a text of more than 500 characters with a message, as the API does (#999).
 - Bottles, Cigars, each category page and Collections: removing the last wines or collections of the last page (trash, gone, delete) now shows the new last page, instead of a blank page numbered past the end (#1077).
 - Bulk actions on wines sent in batches: when one stops because a wine no longer has that many bottles in the cellar, the message no longer advises to unselect it before relaunching, which the dialog does not allow; it now only says what happened (#1043).
+- Cigars selection: the counter now agrees with "references" in French (« 142 sélectionnées »), so a screen reader no longer hears a masculine count followed by « toutes celles qui correspondent aux filtres » (#1043).
 
 ### Security
 - `terser`, used when the web app is built, goes to 5.51.4 (GHSA-6jpm-p5cq-9q44): with an input source map, its output map could include the original sources (#1080).

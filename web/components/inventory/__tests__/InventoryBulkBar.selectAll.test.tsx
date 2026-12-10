@@ -96,18 +96,18 @@ function Screen({ cigars }: { cigars: boolean }) {
 
 describe('InventoryBulkBar — every match, then "Mettre à la corbeille" (FEAT-117)', () => {
   it.each([
-    { page: 'Bouteilles', cigars: false, region: 'Vins sélectionnés', summary: '142 vins, 284 bouteilles' },
-    { page: 'Cigares', cigars: true, region: 'Références sélectionnées', summary: '142 références, 284 cigares' },
-  ])('FEAT-117-AC2: on $page, after "Sélectionner les 142", the trash confirms "$summary", not the page of 20, and sends the 142', async ({ cigars, region, summary }) => {
+    { page: 'Bouteilles', cigars: false, region: 'Vins sélectionnés', counted: 'sélectionnés', summary: '142 vins, 284 bouteilles' },
+    { page: 'Cigares', cigars: true, region: 'Références sélectionnées', counted: 'sélectionnées', summary: '142 références, 284 cigares' },
+  ])('FEAT-117-AC2: on $page, after "Sélectionner les 142", the trash confirms "$summary", not the page of 20, and sends the 142', async ({ cigars, region, counted, summary }) => {
     render(<QueryClientProvider client={new QueryClient()}><Screen cigars={cigars} /></QueryClientProvider>);
     const bar = () => screen.getByRole('region', { name: region });
 
     fireEvent.click(within(bar()).getByRole('button', { name: 'Tout sélectionner sur la page' }));
-    expect(screen.getByTestId('selection-count')).toHaveTextContent(/^20 sélectionnés$/);
+    expect(screen.getByTestId('selection-count')).toHaveTextContent(new RegExp(`^20 ${counted}$`));
     await act(async () => {
       fireEvent.click(within(bar()).getByRole('button', { name: 'Sélectionner les 142 qui correspondent aux filtres' }));
     });
-    expect(screen.getByTestId('selection-count')).toHaveTextContent(/^142 sélectionnés/);
+    expect(screen.getByTestId('selection-count')).toHaveTextContent(new RegExp(`^142 ${counted}`));
 
     fireEvent.click(screen.getByTestId('bulk-actions-menu'));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Mettre à la corbeille' }));

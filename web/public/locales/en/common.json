@@ -1300,6 +1300,8 @@
   "bulk": {
     "selected_one": "{{count, number}} selected",
     "selected_other": "{{count, number}} selected",
+    "selected_cigar_one": "{{count, number}} selected",
+    "selected_cigar_other": "{{count, number}} selected",
     "title": "Bulk Actions",
     "subtitle_one": "Update {{count}} bottle",
     "subtitle_other": "Update {{count}} bottles simultaneously",
