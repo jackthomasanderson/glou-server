@@ -74,6 +74,7 @@ export function vivinoInertiaWinePage(pageInformation: unknown): string {
 /** A vintage's state as a wine's page assigns it; each part can be replaced. */
 export function vintageState(overrides: {
   year?: number | string;
+  name?: string;
   typeId?: number;
   winery?: string;
   region?: string | null;
@@ -100,7 +101,7 @@ export function vintageState(overrides: {
       },
       wine: {
         id: 1127,
-        name: 'Château Margaux',
+        name: overrides.name ?? 'Château Margaux',
         type_id: overrides.typeId ?? 1,
         winery: { id: 9, name: overrides.winery ?? 'Château Margaux' },
         region: overrides.region === null ? null : { id: 3, name: overrides.region ?? 'Margaux', country: { code: 'fr', name: 'France' } },

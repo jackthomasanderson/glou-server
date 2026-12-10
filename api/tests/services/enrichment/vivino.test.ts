@@ -110,7 +110,7 @@ describe('Vivino lookup (FEAT-121)', () => {
 
   it('FEAT-121-AC14: keeps the effervescence of a sparkling wine, and its colour as typed', async () => {
     const taste = { structure: { fizziness: 4, acidity: null }, flavor: [{ group: 'citrus_fruit', stats: { count: 5 } }] };
-    const state = vintageState({ typeId: 3, taste, winery: 'Ruinart' });
+    const state = vintageState({ typeId: 3, taste, name: 'Blanc de Blancs Brut Champagne', winery: 'Ruinart', region: 'Champagne' });
     const search = vivinoSearchPage([{ slug: 'ruinart-blanc-de-blancs', id: 77 }]);
     const { service } = setup((url) => (url.includes('/explore?') ? html(search) : url.includes('/w/77') ? html(vivinoWinePage(state)) : undefined));
     const proposal = await service.lookup('u1', 'vivino', { producer: 'Ruinart', name: 'Blanc de Blancs', category: 'sparkling', color: 'white' });
@@ -294,7 +294,7 @@ describe('Vivino\'s pages since December 2026 (#1118)', () => {
     { slug: 'domaine-de-l-orchis-pourpre-sirius-saint-chinian', id: 12266261, year: 2024 },
   ]);
   const siriusState = (taste: unknown = null) => {
-    const state = vintageState({ year: 2023, winery: "Domaine de l'Orchis Pourpre", region: 'Saint-Chinian' });
+    const state = vintageState({ year: 2023, name: 'Sirius Saint-Chinian', winery: "Domaine de l'Orchis Pourpre", region: 'Saint-Chinian' });
     const vintage = state.vintage as { wine: Record<string, unknown> };
     delete vintage.wine.taste;
     return { ...state, tastes: taste };
@@ -324,7 +324,7 @@ describe('Vivino\'s pages since December 2026 (#1118)', () => {
   });
 
   it('#1123: reads the page of a wine looked up without a vintage, whose state is winePageInformation', async () => {
-    const state = vintageState({ year: '', winery: "Domaine de l'Orchis Pourpre", region: 'Saint-Chinian' });
+    const state = vintageState({ year: '', name: 'Sirius Saint-Chinian', winery: "Domaine de l'Orchis Pourpre", region: 'Saint-Chinian' });
     const assigned = vivinoWinePage(state, { marker: 'winePageInformation' });
     // The key also appears earlier, escaped in an attribute, before the assignment.
     const page = assigned.replace('<body>', '<body><div data-props="{&quot;winePageInformation&quot;:{&quot;wine&quot;:{}}}"></div>');
@@ -382,7 +382,7 @@ describe('Vivino\'s search results (#1126)', () => {
     const id = Number(/\/w\/(\d+)/.exec(url)?.[1]);
     const result = results.find((r) => r.id === id);
     if (!result) return undefined;
-    return html(vivinoWinePage(vintageState({ winery: result.winery, typeId: result.typeId, region: result.region ?? null })));
+    return html(vivinoWinePage(vintageState({ name: result.name, winery: result.winery, typeId: result.typeId, region: result.region ?? null })));
   };
   const opened = (requests: Array<{ url: string }>) => requests.filter((r) => r.url.includes('/w/')).map((r) => r.url);
 
@@ -452,6 +452,63 @@ describe('Vivino\'s search results (#1126)', () => {
     await expect(service.lookup('u1', 'vivino', { producer: 'Guigal', name: 'Côtes du Rhône', category: 'sparkling' }))
       .resolves.toMatchObject({ sourceUrl: `${VIVINO}/w/9999` });
     expect(opened(web.requests)).toEqual([`${VIVINO}/w/9999`]);
+  });
+
+  it('#1126-AC4: a colour, a lone letter or a word of many wines nobody typed makes another wine', async () => {
+    const ruinart = [
+      { id: 1, name: 'Rosé Brut Champagne', winery: 'Ruinart', typeId: 3, region: 'Champagne' },
+      { id: 2, name: 'Blanc de Blancs Brut Champagne', winery: 'Ruinart', typeId: 3, region: 'Champagne' },
+    ];
+    const a = setup(searchWeb(ruinart));
+    await expect(a.service.lookup('u1', 'vivino', { producer: 'Ruinart', category: 'sparkling' })).rejects.toMatchObject({ code: 'ENRICHMENT_NO_MATCH' });
+    expect(opened(a.web.requests)).toEqual([]);
+
+    const yquem = [
+      { id: 1507801, name: "Y d'Yquem", winery: "Château d'Yquem", typeId: 2, region: 'Bordeaux', year: 2015 },
+      { id: 1153863, name: 'Sauternes', winery: "Château d'Yquem", typeId: 7, region: 'Sauternes', year: 2015 },
+    ];
+    const b = setup(searchWeb(yquem));
+    expect((await b.service.lookup('u1', 'vivino', { producer: "Château d'Yquem", vintage: 2015, category: 'wine', color: 'white' })).sourceUrl)
+      .toBe(`${VIVINO}/w/1153863?year=2015`);
+    expect(opened(b.web.requests)).toEqual([`${VIVINO}/w/1153863?year=2015`]);
+
+    const lynch = [
+      { id: 79264, name: 'Blanc de Lynch-Bages', winery: 'Château Lynch-Bages', typeId: 2, region: 'Bordeaux', year: 2018 },
+      { id: 5, name: 'Pauillac (Grand Cru Classé)', winery: 'Château Lynch-Bages', typeId: 1, region: 'Pauillac', year: 2018 },
+    ];
+    const c = setup(searchWeb(lynch));
+    expect((await c.service.lookup('u1', 'vivino', { producer: 'Château Lynch-Bages', vintage: 2018, category: 'wine' })).sourceUrl)
+      .toBe(`${VIVINO}/w/5?year=2018`);
+  });
+
+  it('#1126-AC4: a name of words of many wines only is the wine named so, never another', async () => {
+    const riscal = [{ id: 1135982, name: 'Gran Reserva', winery: 'Marqués de Riscal', typeId: 1, region: 'Rioja', year: 2019 }];
+    const a = setup(searchWeb(riscal));
+    await expect(a.service.lookup('u1', 'vivino', { producer: 'Marqués de Riscal', name: 'Reserva', vintage: 2019, category: 'wine', color: 'red' }))
+      .rejects.toMatchObject({ code: 'ENRICHMENT_NO_MATCH' });
+    const billecart = [
+      { id: 1, name: 'Brut Rosé Champagne', winery: 'Billecart-Salmon', typeId: 3, region: 'Champagne' },
+      { id: 2, name: 'Brut Réserve Champagne', winery: 'Billecart-Salmon', typeId: 3, region: 'Champagne' },
+    ];
+    const b = setup(searchWeb(billecart));
+    expect((await b.service.lookup('u1', 'vivino', { producer: 'Billecart-Salmon', name: 'Brut Réserve', category: 'sparkling' })).sourceUrl)
+      .toBe(`${VIVINO}/w/2`);
+    expect(opened(b.web.requests)).toEqual([`${VIVINO}/w/2`]);
+  });
+
+  it('#1126-AC2: every word of the producer is the winery\'s', async () => {
+    const pichon = [{ id: 1, name: 'Pauillac (Grand Cru Classé)', winery: 'Château Pichon Longueville Comtesse de Lalande', typeId: 1, region: 'Pauillac' }];
+    const { service, web } = setup(searchWeb(pichon));
+    await expect(service.lookup('u1', 'vivino', { producer: 'Château Pichon Longueville Baron', category: 'wine', color: 'red' }))
+      .rejects.toMatchObject({ code: 'ENRICHMENT_NO_MATCH' });
+    expect(opened(web.requests)).toEqual([]);
+  });
+
+  it('#1126-AC4: a page reached by its link only is judged by its names too', async () => {
+    const search = vivinoSearchPage([{ slug: 'chateau-margaux-pavillon-rouge-du-chateau-margaux', id: 6020, year: 2015 }]);
+    const pavillon = vintageState({ name: 'Pavillon Rouge du Château Margaux' });
+    const { service } = setup((url) => (url.includes('/explore?') ? html(search) : url.includes('/w/6020') ? html(vivinoWinePage(pavillon)) : undefined));
+    await expect(service.lookup('u1', 'vivino', MARGAUX)).rejects.toMatchObject({ code: 'ENRICHMENT_NO_MATCH' });
   });
 
   it('#1126-AC2: does not say « another colour only » when the producer has wines in the colour typed', async () => {
