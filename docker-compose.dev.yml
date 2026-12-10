@@ -1,6 +1,12 @@
+# Development stack. By default only the database starts, published on this
+# machine so the API and the web app can run from source (CONTRIBUTING.md):
+#   docker compose -f docker-compose.dev.yml up -d
+# The published :beta images of the API and the web app (the `dev` branch, not
+# your code) start with the `images` profile:
+#   docker compose -f docker-compose.dev.yml --profile images up -d
 services:
   db:
-    image: postgres:15-alpine@sha256:aae6554de426ae1990f1a939ff183a0299146cf7142a6f4c379c3357af9cc2d8
+    image: postgres:15-alpine@sha256:71280c83ff4f237f613c69f706729310e1ab65f70f6c06824bc53ba6b7480875
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${DB_USER:-glou}
@@ -15,8 +21,9 @@ services:
       timeout: 5s
       retries: 10
       start_period: 10s
-    expose:
-      - "5432"
+    # Loopback only, like the API below: reached by an API run from source.
+    ports:
+      - "127.0.0.1:5432:5432"
     # Rotated like the production stack: without a limit, json-file logs grow
     # until the disk is full (#231).
     logging: &logging
@@ -26,6 +33,7 @@ services:
         max-file: "3"
 
   api:
+    profiles: ["images"]
     image: ghcr.io/jackthomasanderson/glou-server-api:beta
     restart: unless-stopped
     depends_on:
@@ -58,6 +66,7 @@ services:
     logging: *logging
 
   web:
+    profiles: ["images"]
     image: ghcr.io/jackthomasanderson/glou-server-web:beta
     restart: unless-stopped
     depends_on:
@@ -71,10 +80,10 @@ services:
       - "127.0.0.1:3000:3000"
     logging: *logging
 
-  # Optional label scan: docker compose -f docker-compose.dev.yml --profile scan up -d
+  # Optional label scan, for the images: docker compose -f docker-compose.dev.yml --profile images --profile scan up -d
   ollama:
     profiles: ["scan"]
-    image: ollama/ollama:0.40.16
+    image: ollama/ollama:0.40.19@sha256:7e8c7ba387b11b09dcce1eff1118b1ab433564ed263434a7730c209f2ee346f4
     restart: unless-stopped
     mem_limit: 4g
     environment:
@@ -95,7 +104,7 @@ services:
 
   ollama-pull:
     profiles: ["scan"]
-    image: ollama/ollama:0.40.16
+    image: ollama/ollama:0.40.19@sha256:7e8c7ba387b11b09dcce1eff1118b1ab433564ed263434a7730c209f2ee346f4
     restart: "no"
     depends_on:
       ollama:

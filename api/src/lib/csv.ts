@@ -31,18 +31,21 @@ export function parseCsv(text: string): Record<string, string>[] {
 
 /**
  * {@link parseCsv}, with the header line as the file writes it (trimmed, case
- * kept): what a message about a column can quote back (#1035).
+ * kept): what a message about a column can quote back (#1035). `cells` holds
+ * each record's cells by position (FEAT-116): two columns of the same name
+ * stay apart there, where a record keeps only one of them.
  */
-export function parseCsvTable(text: string): { header: string[]; records: Record<string, string>[] } {
+export function parseCsvTable(text: string): { header: string[]; records: Record<string, string>[]; cells: string[][] } {
   if (text.length > MAX_CSV_CHARS) {
     throw new Error('CSV_TOO_LARGE');
   }
   const rows = parseCsvRows(stripBom(text));
-  if (rows.length === 0) return { header: [], records: [] };
+  if (rows.length === 0) return { header: [], records: [], cells: [] };
 
   const original = rows[0].map((h) => h.trim());
   const header = original.map((h) => h.toLowerCase());
   const records: Record<string, string>[] = [];
+  const byPosition: string[][] = [];
 
   for (let i = 1; i < rows.length; i++) {
     const cells = rows[i];
@@ -50,13 +53,16 @@ export function parseCsvTable(text: string): { header: string[]; records: Record
     if (cells.length === 1 && cells[0].trim() === '') continue;
 
     const record: Record<string, string> = {};
-    header.forEach((key, idx) => {
-      record[key] = (cells[idx] ?? '').trim();
+    const line = header.map((key, idx) => {
+      const cell = (cells[idx] ?? '').trim();
+      record[key] = cell;
+      return cell;
     });
     records.push(record);
+    byPosition.push(line);
   }
 
-  return { header: original, records };
+  return { header: original, records, cells: byPosition };
 }
 
 /**

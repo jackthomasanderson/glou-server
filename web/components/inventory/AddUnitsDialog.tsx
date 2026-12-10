@@ -18,6 +18,8 @@ import { wineName } from '@/lib/products/stock';
 import type { UnitWrite } from '@/lib/products/client';
 import type { Product, ProductItem } from '@/lib/products/types';
 import { SingleSelect } from '@/components/ui/SingleSelect';
+import { cellarMemoryKind, rememberLastCellar, rememberedCellar } from '@/lib/inventory/lastCellar';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 const NO_CELLAR = 'none';
 
@@ -57,6 +59,12 @@ export interface AddUnitsFormProps {
   start?: AddUnitsStart;
   /** Label of the cancel button ("Annuler" by default). */
   cancelLabel?: string;
+  /**
+   * FEAT-118 (#1045): offers the cellar last chosen on this device when
+   * nothing else says where the bottles go, and remembers the cellar of the
+   * bottles added. Off for the scan, which keeps its own default (FEAT-04).
+   */
+  remembersCellar?: boolean;
 }
 
 /**
@@ -64,13 +72,20 @@ export interface AddUnitsFormProps {
  * again from the wine as it is. Rendered inside a modal's content: from the
  * drawer, "Vous avez déjà ce vin" in the add form, the scan.
  */
-export function AddUnitsForm({ product, onDone, onCancel = onDone, onAdded, start: typed = {}, cancelLabel }: AddUnitsFormProps) {
+export function AddUnitsForm({ product, onDone, onCancel = onDone, onAdded, start: typed = {}, cancelLabel, remembersCellar = false }: AddUnitsFormProps) {
   const { t, i18n } = useTranslation();
   const { data: cellars } = useCellars();
   const addUnits = useAddUnits();
   const [start] = useState(() => latestLine(product.items));
   const [quantity, setQuantity] = useState<number | undefined>(typed.quantity ?? 1);
-  const [cellarId, setCellarId] = useState<string | null>(typed.cellarId !== undefined ? typed.cellarId : start?.cellarId ?? null);
+  // The context wins (FEAT-118): the cellar typed or of the page, else that of
+  // the wine's latest line; `undefined` = no such hint, nothing picked yet.
+  const [pickedCellarId, setCellarId] = useState<string | null | undefined>(
+    typed.cellarId !== undefined ? typed.cellarId : start?.cellarId ?? undefined,
+  );
+  const memoryKind = cellarMemoryKind(product.category);
+  const cellarId = pickedCellarId !== undefined ? pickedCellarId
+    : remembersCellar ? rememberedCellar(memoryKind, cellars) ?? null : null;
   const [price, setPrice] = useState<number | undefined>(typed.purchasePrice ?? start?.purchasePrice ?? undefined);
   const [bottleSize, setBottleSize] = useState(typed.bottleSize || start?.bottleSize || '');
   // D6: a day, the YYYY-MM-DD text of the field — never a local Date. #834:
@@ -113,7 +128,13 @@ export function AddUnitsForm({ product, onDone, onCancel = onDone, onAdded, star
           purchasedAt: purchasedAt || null,
         },
       },
-      { onSuccess: (write) => { onAdded?.(write); onDone(); } },
+      {
+        onSuccess: (write) => {
+          if (remembersCellar) rememberLastCellar(memoryKind, cellarId);
+          onAdded?.(write);
+          onDone();
+        },
+      },
     );
   };
 
@@ -254,10 +275,11 @@ export function AddUnitsAction({ product, start }: AddUnitsActionProps) {
         variant={isMain ? 'solid' : 'bordered'}
         startContent={<Plus size={15} />}
         onPress={() => setIsOpen(true)}
+        className={PHONE_TARGET}
       >
         {t(product.category === 'cigar' ? 'addUnits.actionCigar' : 'addUnits.action')}
       </OfflineBlockedButton>
-      <AddUnitsModal isOpen={isOpen} product={product} start={start} onDone={() => setIsOpen(false)} />
+      <AddUnitsModal isOpen={isOpen} product={product} start={start} onDone={() => setIsOpen(false)} remembersCellar />
     </>
   );
 }

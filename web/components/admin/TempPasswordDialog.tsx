@@ -5,6 +5,7 @@ import { Check, Copy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
 import { copyText } from '@/lib/clipboard';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 interface TempPasswordDialogProps {
   /** The member's new temporary password, shown once; the dialog is open while this is set. */
@@ -45,7 +46,7 @@ export function TempPasswordDialog({ result, onClose }: TempPasswordDialogProps)
               <p className="text-sm text-foreground-500">{t('admin.users.resetPasswordResultHint')}</p>
               <div className="flex items-center gap-2 bg-default-100 rounded-lg px-3 py-2">
                 <code className="text-sm font-mono font-bold flex-1 select-all">{result?.tempPassword}</code>
-                <Button isIconOnly size="sm" variant="light" aria-label={t('actions.copy')} onPress={() => { void handleCopy(); }}>
+                <Button isIconOnly size="sm" variant="light" aria-label={t('actions.copy')} onPress={() => { void handleCopy(); }} className={PHONE_TARGET}>
                   {copy === 'copied' ? <Check size={16} className="text-success" /> : <Copy size={16} />}
                 </Button>
               </div>

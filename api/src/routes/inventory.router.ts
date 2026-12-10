@@ -3,6 +3,9 @@ import { ZodError } from 'zod';
 import { inventoryInputSchema, inventoryPatchSchema, bulkUpdateSchema, rollbackFieldSchema, emptyTrashSchema } from '../schemas/inventory.schema';
 import { scanJobIdHintSchema } from '../schemas/scan.schema';
 import { distinctFromSchema } from '../schemas/product.schema';
+import { createExtrasSchema, providersOf } from '../schemas/enrichment.schema';
+import { assertSourcesOn } from '../services/enrichment/switches';
+import { SOURCE_READING_KEYS } from '../../../shared/enrichment';
 import { inventoryService, type BulkEditEntry } from '../services/inventory.service';
 import { inventoryExportService } from '../services/inventory-export.service';
 import { scanService } from '../services/scan.service';
@@ -138,8 +141,17 @@ router.post('/', async (req: Request, res: Response): Promise<void> => {
     // itself, only the job id, so it can't spoof provenance; see
     // scanService.computeOcrFieldSources.
     const scanJobIdResult = scanJobIdHintSchema.safeParse((req.body as Record<string, unknown>).scanJobId);
-    const fieldSources = scanJobIdResult.success && scanJobIdResult.data
+    const ocrSources = scanJobIdResult.success && scanJobIdResult.data
       ? await scanService.computeOcrFieldSources(req.userId, scanJobIdResult.data, data.category)
+      : undefined;
+    // FEAT-121: a review applied in the add form — the values checked keep
+    // their source (a switched-on one), the readings come along. Checked as
+    // the entry is (a source goes with a value written).
+    const extras = createExtrasSchema.parse({ ...req.body, ...data });
+    await assertSourcesOn(providersOf(extras.fieldSources));
+    const fieldSources = ocrSources || extras.fieldSources ? { ...ocrSources, ...extras.fieldSources } : undefined;
+    const readings = SOURCE_READING_KEYS.some((key) => extras[key] !== undefined)
+      ? { vivinoRating: extras.vivinoRating, seenPrice: extras.seenPrice, vivinoTaste: extras.vivinoTaste }
       : undefined;
 
     // #471 (FEAT-97): no duplicate refusal any more — "Vous avez déjà ce vin"
@@ -148,8 +160,8 @@ router.post('/', async (req: Request, res: Response): Promise<void> => {
     const distinctFrom = distinctFromSchema.optional().parse((req.body as Record<string, unknown>).distinctFrom) ?? [];
 
     const item = distinctFrom.length > 0
-      ? await inventoryService.createApart(req.userId, data, distinctFrom, fieldSources)
-      : await inventoryService.createItem(req.userId, data, undefined, fieldSources);
+      ? await inventoryService.createApart(req.userId, data, distinctFrom, fieldSources, readings)
+      : await inventoryService.createItem(req.userId, data, undefined, fieldSources, readings);
     const apart = distinctFrom.length > 0 ? { distinctFrom } : {};
     void auditLog({ userId: req.userId, action: 'CREATE', status: 'success', ip, bottleId: item.id, productId: item.productId, details: { category: data.category, ...apart } });
     res.status(201).json({ data: item });

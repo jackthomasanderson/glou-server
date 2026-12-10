@@ -31,7 +31,7 @@ function family(fields: Record<string, unknown> = {}) {
     ...Object.fromEntries(PRODUCT_FIELDS.map((field) => [field, null])),
     category: 'wine', name: 'Cuvée X', producer: 'Domaine Y', vintage: 2020,
     tags: [], grapeVarieties: [], otherPhotoUrls: [], alertsPaused: false, alertStatus: 'none',
-    lockedFields: [], fieldSources: null, deletedAt: null,
+    fieldSources: null, deletedAt: null,
     createdAt: new Date('2026-01-01T00:00:00Z'), updatedAt: new Date('2026-01-01T00:00:00Z'),
     ...fields,
   };
@@ -46,7 +46,7 @@ function unit(fields: Record<string, unknown> = {}) {
     location: null, purchasePrice: 20, estimatedValue: null, purchasePlace: null,
     purchasedAt: new Date('2026-01-15T00:00:00Z'), bottleSize: null, quantity: 1, cigarsPerBox: null, cigarsLeft: null,
     isOpened: false, fillLevel: null, openedAt: null, parentItemId: null, writtenOffAt: null, needsReview: false,
-    fieldSources: null, lockedFields: [], deletedAt: null,
+    fieldSources: null, deletedAt: null,
     createdAt: new Date('2026-01-15T09:00:00Z'), updatedAt: new Date('2026-01-15T09:00:00Z'),
     ...fields,
   };
@@ -170,7 +170,7 @@ describe('reviewService.list (FEAT-102 c1, c4, c5)', () => {
 describe('reviewService.merge (FEAT-102 c2)', () => {
   const older = () => family({
     id: 'p1', region: 'Bordeaux', tags: ['garde'], notes: 'Acheté à la foire', alertsPaused: true,
-    reminderDate: new Date('2027-05-01T00:00:00Z'), lockedFields: ['region'], fieldSources: { region: 'ocr', color: 'ocr' },
+    reminderDate: new Date('2027-05-01T00:00:00Z'), fieldSources: { region: 'ocr', color: 'ocr' },
     createdAt: new Date('2026-01-01T10:00:00Z'), updatedAt: new Date('2026-03-01T00:00:00Z'),
   });
   const newer = () => family({
@@ -220,7 +220,6 @@ describe('reviewService.merge (FEAT-102 c2)', () => {
       notes: '2026-01-01\nAcheté à la foire\n\n2026-02-01\nCadeau',
       alertsPaused: false,
       reminderDate: new Date('2027-01-01T00:00:00Z'),
-      lockedFields: ['region'],
       // Per field, the source of the family whose value was kept.
       fieldSources: { region: 'ocr', color: 'import_csv' },
       updatedBy: 'u2',
@@ -233,6 +232,33 @@ describe('reviewService.merge (FEAT-102 c2)', () => {
       { field: 'tags', from: ['garde'], to: ['garde', 'fête'] },
     ]));
     expect(outcome.changes.map((change) => change.field)).not.toContain('region');
+  });
+
+  // FEAT-121: a reading of a source is a block — the most recent one is kept whole, with its provenance.
+  it('keeps the most recent reading of each source as a block, with its provenance, and the curve with its origin', async () => {
+    const vivino = (id: number) => ({ source: 'enrichment', provider: 'vivino', url: `https://www.vivino.com/w/${id}` });
+    families(
+      family({
+        id: 'p1', curveShape: 'BELL', createdAt: new Date('2026-01-01T10:00:00Z'), updatedAt: new Date('2026-02-01T00:00:00Z'),
+        vivinoRating: 4.1, vivinoRatingCount: 120, vivinoRatingReadAt: new Date('2026-11-01T00:00:00Z'),
+        seenPrice: 30, seenPriceCurrency: 'EUR', seenPriceReadAt: new Date('2026-11-01T00:00:00Z'),
+        fieldSources: { vivinoRating: vivino(1), seenPrice: vivino(1) },
+      }),
+      family({
+        id: 'p2', curveShape: 'EARLY', createdAt: new Date('2026-02-01T10:00:00Z'), updatedAt: new Date('2026-09-01T00:00:00Z'),
+        vivinoRating: 4.3, vivinoRatingCount: 300, vivinoRatingReadAt: new Date('2026-12-01T00:00:00Z'),
+        fieldSources: { vivinoRating: vivino(2), curveShape: 'maturity_reference' },
+      }),
+    );
+
+    await reviewService.merge('u2', { productIds: ['p1', 'p2'] });
+
+    expect(productUpdate().data).toMatchObject({
+      vivinoRating: 4.3, vivinoRatingCount: 300, vivinoRatingReadAt: new Date('2026-12-01T00:00:00Z'),
+      seenPrice: 30, seenPriceCurrency: 'EUR', seenPriceReadAt: new Date('2026-11-01T00:00:00Z'),
+      curveShape: 'EARLY',
+      fieldSources: { vivinoRating: vivino(2), seenPrice: vivino(1), curveShape: 'maturity_reference' },
+    });
   });
 
   it('keeps identical notes once, dated by the oldest family holding them, in chronological order', async () => {
@@ -305,7 +331,7 @@ describe('reviewService.merge (FEAT-102 c2)', () => {
     families(older(), newer());
     vi.mocked(prisma.inventoryItem.findMany).mockResolvedValue([
       unit({ id: 'b1', quantity: 3, purchasePlace: 'Foire', createdAt: new Date('2026-01-15T09:00:00Z') }),
-      unit({ id: 'b2', quantity: 2, location: 'Rack A', lockedFields: ['location'], createdAt: new Date('2026-02-15T09:00:00Z') }),
+      unit({ id: 'b2', quantity: 2, location: 'Rack A', createdAt: new Date('2026-02-15T09:00:00Z') }),
       unit({ id: 'b3', quantity: 4, purchasePrice: 25 }),
     ] as never);
 
@@ -316,7 +342,7 @@ describe('reviewService.merge (FEAT-102 c2)', () => {
     });
     expect(prisma.inventoryItem.update).toHaveBeenCalledWith({
       where: { id: 'b1' },
-      data: expect.objectContaining({ quantity: 5, purchasePlace: 'Foire', location: 'Rack A', lockedFields: ['location'], updatedBy: 'u2' }),
+      data: expect.objectContaining({ quantity: 5, purchasePlace: 'Foire', location: 'Rack A', updatedBy: 'u2' }),
     });
     // FEAT-93: the absorbed group's cells too (item_slots).
     for (const table of ['item_slots', 'tasting_notes', 'audit_logs', 'inventory_count_entries', 'wishlist_items', 'bottles']) {

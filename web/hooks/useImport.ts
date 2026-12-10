@@ -1,7 +1,7 @@
 'use client';
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { importClient } from '@/lib/import/client';
-import { CsvImportChoice, CsvImportPreview, CsvImportResult, CsvImportRow } from '@/lib/import/types';
+import { CsvColumnChoice, CsvImportChoice, CsvImportPreview, CsvImportResult, CsvImportRow } from '@/lib/import/types';
 import { notifyError } from '@/lib/toast';
 import { invalidateAfterInventoryChange, mutationKeys } from '@/lib/queryKeys';
 
@@ -10,11 +10,17 @@ const EXPLAINED_CONFIRM_ERRORS = new Set(['LINE_TOO_LARGE', 'QUANTITY_TOO_LARGE'
 
 // ─── CSV Import hooks (FEAT-56 Onboarding Setup Wizard) ─────────────────────
 
+/** FEAT-116: the file, read with the columns the member changed (none = as the import recognizes them). */
+export interface CsvPreviewInput {
+  file: File;
+  choices?: readonly CsvColumnChoice[];
+}
+
 export function useCsvPreview() {
-  return useMutation<CsvImportPreview, Error, File>({
+  return useMutation<CsvImportPreview, Error, CsvPreviewInput>({
     // Said by CsvImportStep.
     meta: { handlesError: true },
-    mutationFn: (file) => importClient.previewCsv(file),
+    mutationFn: ({ file, choices }) => importClient.previewCsv(file, choices),
   });
 }
 

@@ -15,6 +15,9 @@ import {
 import type { BulkWinesAction } from '@shared/product';
 import type { Product } from '@/lib/products/types';
 import { CountField, isCountIn } from './StockLineDialogParts';
+import { BatchProgress } from '@/components/ui/BatchProgress';
+import type { BatchOutcome } from '@/hooks/useBatchedAction';
+import type { BulkStockResult } from '@shared/product';
 
 export type BulkWinesActionName = BulkWinesAction['action'];
 
@@ -56,6 +59,7 @@ export function BulkWinesDialog({ action, products, selectedIds, cigars, viewedC
     setShownFor(action);
     setDestination(null);
     setAnswers({});
+    bulk.reset();
   }
 
   const wines = useMemo(() => winesInStock(products, selectedIds), [products, selectedIds]);
@@ -88,25 +92,40 @@ export function BulkWinesDialog({ action, products, selectedIds, cigars, viewedC
       : action === 'trash'
         ? { action, productIds }
         : drinkRequest(choices, answers, viewedCellarIds);
-    bulk.mutate(request, {
-      onSuccess: (result) => {
-        notifySuccess(`bulkWines.${action}.done`, { units: t(unitsKey, { count: result.units }), context: cigars ? 'cigar' : undefined });
-        onDone();
-      },
-    });
+    void bulk.run(request).then(finish);
+  };
+
+  // FEAT-117: all through, the selection is over; stopped part way, the
+  // dialog says how many are done and offers the rest (BatchProgress).
+  const finish = (outcome: BatchOutcome<BulkStockResult>) => {
+    if (!outcome.complete || !action) return;
+    const units = outcome.results.reduce((sum, result) => sum + result.units, 0);
+    notifySuccess(`bulkWines.${action}.done`, { units: t(unitsKey, { count: units }), context: cigars ? 'cigar' : undefined });
+    onDone();
+  };
+  const interrupted = bulk.progress?.status === 'interrupted';
+  const busy = bulk.isPending;
+  // Something was done: closing keeps it, and the lists show it.
+  const close = () => {
+    if (busy) return;
+    bulk.reset();
+    if (interrupted) onDone();
+    else onClose();
   };
 
   const title = action ? t(`bulkWines.${action}.title`, { context: cigars ? 'cigar' : undefined }) : '';
 
   return (
-    <ResponsiveModal isOpen={action !== null} onClose={onClose} size="sm" radius="lg" backdrop="opaque" placement="top" scrollBehavior="inside">
+    <ResponsiveModal isOpen={action !== null} onClose={close} size="sm" radius="lg" backdrop="opaque" placement="top" scrollBehavior="inside">
       <ModalContent data-testid="bulk-wines-dialog">
         {() => (
           <form
             className="contents"
             onSubmit={(event) => {
               event.preventDefault();
-              if (!bulk.isPending && !offline) confirm();
+              if (busy || offline) return;
+              if (interrupted) void bulk.resume().then(finish);
+              else confirm();
             }}
           >
             <ModalHeader className="flex flex-col gap-0.5 pb-1">
@@ -142,17 +161,18 @@ export function BulkWinesDialog({ action, products, selectedIds, cigars, viewedC
               {action !== 'drink' && (
                 <p className="text-xs text-foreground-500">{t('bulkWines.partHint')}</p>
               )}
+              <BatchProgress progress={bulk.progress} unit={cigars ? 'cigar' : 'wine'} onResume={() => void bulk.resume().then(finish)} />
             </ModalBody>
             <ModalFooter className="flex gap-2 px-4 pb-4 pt-2">
-              <Button variant="light" onPress={onClose} isDisabled={bulk.isPending} className="flex-1">
+              <Button variant="light" onPress={close} isDisabled={busy} className="flex-1">
                 {t('actions.cancel')}
               </Button>
               <OfflineBlockedButton
                 blocked={offline}
                 type="submit"
                 color={action === 'trash' ? 'danger' : 'primary'}
-                isDisabled={!canConfirm}
-                isLoading={bulk.isPending}
+                isDisabled={!canConfirm || interrupted}
+                isLoading={busy}
                 className="flex-1"
               >
                 {action ? t(`bulkWines.${action}.confirm`, { context: cigars ? 'cigar' : undefined }) : ''}

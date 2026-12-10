@@ -97,6 +97,14 @@ const isCorrectionReason = (value: unknown): value is CorrectionReason =>
   (CORRECTION_REASONS as readonly unknown[]).includes(value);
 
 /**
+ * #1081 (FEAT-121): the manual-entry lock is gone; a change of it an older
+ * entry may hold is not told any more (no screen names locked fields).
+ */
+const RETIRED_HISTORY_FIELDS: ReadonlySet<string> = new Set(['lockedFields']);
+const withoutRetiredFields = (changes: FieldChange[] | null): FieldChange[] | null =>
+  changes && changes.filter((change) => !RETIRED_HISTORY_FIELDS.has(change.field));
+
+/**
  * The successful field-history entries matching `where`, most recent first,
  * with the actor's display name. #471: read for one unit
  * (`{ bottleId }`) or for a whole family (`{ productId }`: its description
@@ -133,7 +141,7 @@ export async function readFieldHistory(where: Prisma.AuditLogWhereInput): Promis
       actorName: guestName ?? (log.userId ? userMap.get(log.userId) : undefined) ?? log.actorName ?? log.userId ?? '',
       ...(viaGuest ? { viaGuest: true } : {}),
       itemId: log.bottleId,
-      changes: details?.['changes'] as FieldChange[] | null ?? null,
+      changes: withoutRetiredFields(details?.['changes'] as FieldChange[] | null ?? null),
       // #471: what the drawer tells of a move, a new price or a correction.
       ...(typeof details?.['count'] === 'number' ? { count: details['count'] } : {}),
       ...(isCorrectionReason(details?.['reason']) ? { reason: details['reason'] } : {}),

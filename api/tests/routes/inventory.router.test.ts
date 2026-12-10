@@ -18,6 +18,9 @@ vi.mock('../../src/services/inventory.service', () => ({
 vi.mock('../../src/services/inventory-export.service', () => ({ inventoryExportService: { exportCsv: vi.fn() } }));
 vi.mock('../../src/services/scan.service', () => ({ scanService: {} }));
 vi.mock('../../src/services/audit.service', () => ({ auditLog: vi.fn() }));
+vi.mock('../../src/services/system-config.service', () => ({
+  systemConfigService: { enabledEnrichmentSources: vi.fn(async () => ['vivino']) },
+}));
 
 import { inventoryRouter } from '../../src/routes/inventory.router';
 import { inventoryService } from '../../src/services/inventory.service';
@@ -77,7 +80,7 @@ describe('POST /api/inventory (FEAT-97)', () => {
     const res = await request(app).post('/api/inventory').send({ ...wine, distinctFrom: ['p1'] });
 
     expect(res.status).toBe(201);
-    expect(inventoryService.createApart).toHaveBeenCalledWith('u1', expect.objectContaining({ name: 'Cuvée X' }), ['p1'], undefined);
+    expect(inventoryService.createApart).toHaveBeenCalledWith('u1', expect.objectContaining({ name: 'Cuvée X' }), ['p1'], undefined, undefined);
     expect(inventoryService.createItem).not.toHaveBeenCalled();
     expect(vi.mocked(auditLog).mock.calls[0]?.[0]).toMatchObject({ action: 'CREATE', status: 'success', productId: 'p2', details: { distinctFrom: ['p1'] } });
   });
@@ -91,6 +94,53 @@ describe('POST /api/inventory (FEAT-97)', () => {
     expect(res.status).toBe(400);
     expect(inventoryService.createItem).not.toHaveBeenCalled();
     expect(inventoryService.createApart).not.toHaveBeenCalled();
+  });
+});
+
+// FEAT-121 (AC4): a review applied in the add form is saved with the new wine.
+describe('POST /api/inventory — a review applied in the add form (FEAT-121)', () => {
+  const vivino = { source: 'enrichment', provider: 'vivino', url: 'https://www.vivino.com/w/1?year=2020' };
+  const readAt = '2026-12-04T10:00:00.000Z';
+
+  it('FEAT-121-AC4: creates the wine with the values checked, their source and the readings', async () => {
+    vi.mocked(inventoryService.createItem).mockResolvedValue({ id: 'b2', productId: 'p2' } as never);
+
+    const res = await request(app).post('/api/inventory').send({
+      ...wine, region: 'Margaux', aromaticProfile: 'Fruits noirs, Chêne',
+      seenPrice: { amount: 18, currency: 'EUR', readAt },
+      fieldSources: { region: vivino, aromaticProfile: vivino, seenPrice: vivino },
+    });
+
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    expect(inventoryService.createItem).toHaveBeenCalledWith(
+      'u1', expect.objectContaining({ region: 'Margaux', aromaticProfile: 'Fruits noirs, Chêne' }), undefined,
+      { region: vivino, aromaticProfile: vivino, seenPrice: vivino },
+      { vivinoRating: undefined, seenPrice: { amount: 18, currency: 'EUR', readAt }, vivinoTaste: undefined },
+    );
+  });
+
+  it('FEAT-121-AC1: refuses a source switched off, and creates nothing', async () => {
+    const res = await request(app).post('/api/inventory').send({
+      ...wine, region: 'Graves', fieldSources: { region: { source: 'enrichment', provider: 'link', url: 'https://shop.example/w' } },
+    });
+
+    expect(res.status).toBe(404);
+    expect(res.body.error).toBe('ENRICHMENT_SOURCE_DISABLED');
+    expect(inventoryService.createItem).not.toHaveBeenCalled();
+  });
+
+  it('FEAT-121-AC3: refuses a source on a value the entry does not write', async () => {
+    const res = await request(app).post('/api/inventory').send({ ...wine, fieldSources: { region: vivino } });
+
+    expect(res.status).toBe(400);
+    expect(inventoryService.createItem).not.toHaveBeenCalled();
+  });
+
+  it('FEAT-121-AC15: takes the aromatic profile of a wine, 500 characters at most', async () => {
+    const res = await request(app).post('/api/inventory').send({ ...wine, aromaticProfile: 'x'.repeat(501) });
+
+    expect(res.status).toBe(400);
+    expect(inventoryService.createItem).not.toHaveBeenCalled();
   });
 });
 

@@ -29,8 +29,14 @@ export interface NoLocationStat {
   count: number;
 }
 
+/**
+ * The units in stock by computed maturity step (FEAT-119, shared/maturity.ts):
+ * too young (`preserve`), ready to drink, at its peak, past it, or without a
+ * drinking window.
+ */
 export interface MaturityPlanning {
   preserve: { count: number; percent: number };
+  ready: { count: number; percent: number };
   atPeak: { count: number; percent: number };
   pastPeak: { count: number; percent: number };
   /** ISSUE_100: items with no peak-maturity window, not tracked for readiness at all. */
@@ -99,7 +105,7 @@ export interface AnalyticsStats {
   totalLiquidLiters: number;
   /** Cigars in stock. */
   cigarCount: number;
-  /** Units in stock at or past their peak. */
+  /** Units in stock at their peak or past it (FEAT-119: not those only ready to drink). */
   urgentDegustationCount: number;
   /** Units in stock, bottles and cigars together (the sum of `categoryBreakdown`). */
   totalActiveItems: number;

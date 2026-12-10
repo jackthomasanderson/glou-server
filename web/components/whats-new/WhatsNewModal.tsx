@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { RELEASE_NOTE_SECTIONS, type ReleaseNote, type ReleaseNoteSection, type ReleaseNotesRelease, type ReleaseNotesView } from '@shared/release-notes';
 import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
 import { frenchSpaces } from '@/lib/frenchTypography';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 /** `unseen`: opened by itself after an update; `all`: reopened from a link. */
 export type WhatsNewMode = 'unseen' | 'all';
@@ -120,7 +121,7 @@ export function WhatsNewModal({ view, mode, isOpen, onClose, isError = false }: 
           )}
         </ModalBody>
         <ModalFooter>
-          <Button color="primary" variant="solid" onPress={onClose}>{t('whatsNew.gotIt')}</Button>
+          <Button color="primary" variant="solid" onPress={onClose} className={PHONE_TARGET}>{t('whatsNew.gotIt')}</Button>
         </ModalFooter>
       </ModalContent>
     </ResponsiveModal>

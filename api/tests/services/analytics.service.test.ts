@@ -87,7 +87,7 @@ describe('getAnalytics — aggregation invariants', () => {
     const items: ItemRow[] = [
       item({ category: 'wine', estimatedValue: 100, alertStatus: 'none' }),
       item({ category: 'wine', purchasePrice: 40, alertStatus: 'approaching' }),
-      item({ category: 'spirit', estimatedValue: 60, alertStatus: 'peak', region: 'Speyside' }),
+      item({ category: 'spirit', estimatedValue: 60, alertStatus: 'peak', region: 'Speyside', peakMaturityFrom: thisYear, peakMaturityTo: thisYear, curveShape: 'PLATEAU' }),
       item({ category: 'cigar', estimatedValue: 20, alertStatus: 'past', region: null, leafOrigin: 'Cuba' }),
     ];
     vi.mocked(prisma.inventoryItem.findMany).mockResolvedValue(items as never);
@@ -98,7 +98,7 @@ describe('getAnalytics — aggregation invariants', () => {
     expect(stats.categoryBreakdown.reduce((s, c) => s + c.count, 0)).toBe(4);
 
     const m = stats.maturityPlanning;
-    expect(m.noWindow.count + m.preserve.count + m.atPeak.count + m.pastPeak.count).toBe(4);
+    expect(m.noWindow.count + m.preserve.count + m.ready.count + m.atPeak.count + m.pastPeak.count).toBe(4);
     // ISSUE_100: alertStatus 'none' (no peak-maturity window) is its own
     // bucket, distinct from — and no longer folded into — a "ready now" claim.
     expect(m.noWindow.count).toBe(1);
@@ -110,6 +110,42 @@ describe('getAnalytics — aggregation invariants', () => {
     expect(stats.totalValuation).toBe(220);
     expect(stats.cigarCount).toBe(1);
     expect(stats.urgentDegustationCount).toBe(2); // peak + past
+  });
+
+  it('FEAT-121-AC7: the price seen on a source never enters the valuation', async () => {
+    // The rows as the database gives them once a review applied the readings.
+    const withReadings = (row: ItemRow): ItemRow => ({
+      ...row,
+      product: { ...row.product, seenPrice: 18, seenPriceCurrency: 'EUR', vivinoRating: 4.2, vivinoRatingCount: 1234 },
+    } as ItemRow);
+    const plain = [item({ estimatedValue: 100 }), item({ purchasePrice: 40 }), item({ quantity: 2 })];
+    vi.mocked(prisma.inventoryItem.findMany).mockResolvedValue(plain as never);
+    const before = await getAnalytics();
+    vi.mocked(prisma.inventoryItem.findMany).mockResolvedValue(plain.map(withReadings) as never);
+    const after = await getAnalytics();
+
+    // 100 (estimated) + 40 (purchase) + nothing for a bottle worth nothing known: 18 € seen changes none of it.
+    expect(before.totalValuation).toBe(140);
+    expect(after.totalValuation).toBe(before.totalValuation);
+  });
+
+  it('FEAT-119-AC9 counts a wine at its peak as urgent, never one only ready to drink', async () => {
+    vi.mocked(prisma.inventoryItem.findMany).mockResolvedValue([
+      // In its window this year, plateau: 100 %, at its peak.
+      item({ quantity: 2, alertStatus: 'peak', peakMaturityFrom: thisYear - 1, peakMaturityTo: thisYear + 1, curveShape: 'PLATEAU' }),
+      // In its window this year, linear, first year: 55 %, ready to drink.
+      item({ quantity: 3, alertStatus: 'peak', peakMaturityFrom: thisYear, peakMaturityTo: thisYear + 10, curveShape: 'LINEAR' }),
+      item({ alertStatus: 'past', peakMaturityFrom: thisYear - 10, peakMaturityTo: thisYear - 5 }),
+      item({ alertStatus: 'approaching', peakMaturityFrom: thisYear + 5, peakMaturityTo: thisYear + 10 }),
+    ] as never);
+
+    const stats = await getAnalytics();
+
+    expect(stats.urgentDegustationCount).toBe(3); // 2 at their peak + 1 past
+    expect(stats.maturityPlanning.atPeak.count).toBe(2);
+    expect(stats.maturityPlanning.ready.count).toBe(3);
+    expect(stats.maturityPlanning.pastPeak.count).toBe(1);
+    expect(stats.maturityPlanning.preserve.count).toBe(1);
   });
 
   it('regionBreakdown is capped at 10, sorted by count desc, and uses leafOrigin for cigars', async () => {
@@ -319,6 +355,7 @@ describe('getAnalytics — finished bottles are out of the maturity planning (#5
     // (not over the 3 rows) and add up to 100.
     expect(stats.maturityPlanning).toEqual({
       preserve: { count: 1, percent: 50 },
+      ready: { count: 0, percent: 0 },
       atPeak: { count: 0, percent: 0 },
       pastPeak: { count: 0, percent: 0 },
       noWindow: { count: 1, percent: 50 },
@@ -328,7 +365,7 @@ describe('getAnalytics — finished bottles are out of the maturity planning (#5
 
   it('keeps an opened bottle whose fill level was never entered in the maturity planning', async () => {
     vi.mocked(prisma.inventoryItem.findMany).mockResolvedValue([
-      item({ alertStatus: 'peak', peakMaturityFrom: thisYear, peakMaturityTo: thisYear, isOpened: true, fillLevel: null }),
+      item({ alertStatus: 'peak', peakMaturityFrom: thisYear, peakMaturityTo: thisYear, curveShape: 'PLATEAU', isOpened: true, fillLevel: null }),
     ] as never);
 
     const stats = await getAnalytics();
@@ -448,7 +485,7 @@ describe('getAnalytics — units, value and spending of groups (#471, FEAT-96)',
 
   it('splits the maturity planning and the garde histogram by bottles, not by rows', async () => {
     vi.mocked(prisma.inventoryItem.findMany).mockResolvedValue([
-      item({ quantity: 3, alertStatus: 'peak', peakMaturityFrom: thisYear, peakMaturityTo: thisYear }),
+      item({ quantity: 3, alertStatus: 'peak', peakMaturityFrom: thisYear, peakMaturityTo: thisYear, curveShape: 'PLATEAU' }),
       item({ alertStatus: 'none' }),
     ] as never);
 

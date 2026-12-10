@@ -10,6 +10,7 @@ import { useHasMounted } from '@/hooks/useHasMounted';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { formatDateTime, formatDeviceLabel } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/toast';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 export function SessionsPanel() {
   const { t, i18n } = useTranslation();
@@ -117,7 +118,7 @@ export function SessionsPanel() {
                   size="sm"
                   variant="light"
                   color="danger"
-                  className="shrink-0"
+                  className={`shrink-0 ${PHONE_TARGET}`}
                   onPress={() => setSessionToRevoke(session)}
                 >
                   {t('profile.sessions.revoke')}
@@ -130,7 +131,7 @@ export function SessionsPanel() {
               size="sm"
               variant="flat"
               color="danger"
-              className="self-start"
+              className={`self-start ${PHONE_TARGET}`}
               onPress={() => setConfirmRevokeOthers(true)}
             >
               {t('profile.sessions.revokeOthers')}

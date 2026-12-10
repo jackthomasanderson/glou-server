@@ -15,7 +15,7 @@ All three secrets live in your `.env`. Changing **`JWT_SECRET`** logs everyone o
 | Secret | Used for | If you change it |
 |---|---|---|
 | `JWT_SECRET` | Signs session tokens and the "trusted device" cookie | Every session becomes invalid: all users must sign in again, and trusted devices are asked for their 2FA code again. No data is lost. |
-| `CONFIG_ENCRYPTION_KEY` (64 hex characters) | Encrypts, in the database, the **SMTP password and Gotify token** (and the Vivino/Whiskybase keys of older versions, which nothing reads), and **each member's two-factor secret** (the seed of the authenticator app's codes) | The stored values can no longer be decrypted: sending emails and Gotify notifications fails (the API log shows `Unsupported state or unable to authenticate data`), and authenticator codes are refused. Passwords and backup codes are **not** affected. |
+| `CONFIG_ENCRYPTION_KEY` (64 hex characters) | Encrypts, in the database, the **SMTP password and Gotify token**, and **each member's two-factor secret** (the seed of the authenticator app's codes) | The stored values can no longer be decrypted: sending emails and Gotify notifications fails (the API log shows `Unsupported state or unable to authenticate data`), and authenticator codes are refused. Passwords and backup codes are **not** affected. |
 | `DB_PASSWORD` | Authenticates the API (and you, via `psql`) to the Postgres role | Nothing, until you also change the role's password inside Postgres (see below). The two must be changed together. |
 
 Generate new values with:
@@ -37,7 +37,7 @@ openssl rand -base64 32   # DB_PASSWORD
 3. Clear the values encrypted with the old key, then recreate the API:
    ```bash
    docker compose exec db psql -U glou -d glou_db -c \
-     'UPDATE "SystemConfig" SET "smtpPassEnc"=NULL, "gotifyTokenEnc"=NULL, "vivinoKeyEnc"=NULL, "whiskybaseKeyEnc"=NULL;'
+     'UPDATE "SystemConfig" SET "smtpPassEnc"=NULL, "gotifyTokenEnc"=NULL;'
    docker compose up -d api
    ```
    (Use your own `DB_USER` / `DB_NAME` if you changed them.)

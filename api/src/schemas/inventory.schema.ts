@@ -3,7 +3,8 @@ import { CURVE_SHAPES } from '../lib/maturity-curve';
 import { categorySchema } from '../lib/category';
 import { manufactureYearSchema, vintageSchema } from '../lib/years';
 import { ALERT_STATUSES, SPARKLING_TYPES, SUGAR_LEVELS, WINE_COLORS } from '../../../shared/inventory';
-import { MAX_COPIES, NAME_MAX_LENGTH } from '../../../shared/product';
+import { MAX_BULK_ITEMS, MAX_COPIES, NAME_MAX_LENGTH } from '../../../shared/product';
+import { AROMATIC_PROFILE_MAX_LENGTH } from '../../../shared/enrichment';
 import { unitPrice } from './stock.schema';
 import { slotCellSchema } from './cellar.schema';
 
@@ -57,7 +58,6 @@ export const commonInventorySchema = z.object({
   // when absent, none when null.
   quantity: z.number().int().min(1).max(MAX_COPIES).optional(),
   purchasedAt: z.iso.date().nullable().optional(),
-  lockedFields: z.array(z.string()).default([]),
   // Collector/expert-mode fields (data-model audit, Tasks 2/3), available on
   // every category — not just their originally-assumed one. Appellation and
   // classification apply to protected-designation spirits too (Cognac AOC,
@@ -107,6 +107,8 @@ export const wineInventorySchema = commonInventorySchema.extend({
   peakMaturityTo: z.number().int().min(1800).max(2200).optional().nullable(),
   needsAeration: z.boolean().optional(),
   serviceTemp: z.string().max(50).optional(),
+  // FEAT-121 (ux-ui.md §10.4.1): open to wines and sparkling wines too.
+  aromaticProfile: z.string().max(AROMATIC_PROFILE_MAX_LENGTH).optional(),
   // lotNumber/appellation/classification/cask fields moved to
   // commonInventorySchema (available on every category, see there).
 }).refine(peakWindowInOrder, PEAK_WINDOW_ORDER);
@@ -128,6 +130,7 @@ export const sparklingInventorySchema = commonInventorySchema.extend({
   serviceTemp: z.string().max(50).optional(),
   alcoholDegree: z.number().min(0).max(100).optional(),
   bottleSize: z.string().max(50).optional(),
+  aromaticProfile: z.string().max(AROMATIC_PROFILE_MAX_LENGTH).optional(),
 }).refine(peakWindowInOrder, PEAK_WINDOW_ORDER);
 
 // ─── Spirit-specific schema ──────────────────────────────────────────────────
@@ -141,7 +144,7 @@ export const spiritInventorySchema = commonInventorySchema.extend({
   alcoholDegree: z.number().min(0).max(100),
   declaredAge: z.number().int().min(0).max(200).optional(),
   additions: z.string().max(500).optional(),
-  aromaticProfile: z.string().max(500).optional(),
+  aromaticProfile: z.string().max(AROMATIC_PROFILE_MAX_LENGTH).optional(),
   bottleSize: z.string().max(50).optional(),
   // lotNumber/caskType/batchDate/isSingleCask/caskNumber/caskProof moved to
   // commonInventorySchema (available on every category, see there).
@@ -262,11 +265,6 @@ export const inventoryPatchObject = z.object({
   reminderDate: z.coerce.date().optional().nullable(),
   alertStatus: z.enum(ALERT_STATUSES).optional().nullable(),
   alertsPaused: z.boolean().optional(),
-  // ISSUE_031: `lockedFields` is an internal bookkeeping field written only
-  // by `InventoryService.updateItem` itself — the client has no legitimate
-  // reason to set it directly, and the detail form used to round-trip it
-  // unchanged on every save, which silently disabled the auto-lock that a
-  // plain field edit is supposed to trigger (see InventoryForm.tsx).
   // Wine/Sparkling
   vintage: vintageSchema().optional().nullable(),
   color: z.enum(WINE_COLORS).optional().nullable(),
@@ -293,7 +291,7 @@ export const inventoryPatchObject = z.object({
   declaredAge: z.number().int().min(0).max(200).optional().nullable(),
   caskType: z.string().max(100).optional().nullable(),
   additions: z.string().max(500).optional().nullable(),
-  aromaticProfile: z.string().max(500).optional().nullable(),
+  aromaticProfile: z.string().max(AROMATIC_PROFILE_MAX_LENGTH).optional().nullable(),
   // Spirit cask/batch collector fields (Task 3, expert mode only)
   batchDate: z.coerce.date().optional().nullable(),
   isSingleCask: z.boolean().optional().nullable(),
@@ -369,7 +367,7 @@ export const bulkPatchSchema = inventoryPatchSchema.superRefine((patch, ctx) => 
 });
 
 export const bulkUpdateSchema = z.object({
-  ids: z.array(z.string().guid()).min(1).max(500),
+  ids: z.array(z.string().guid()).min(1).max(MAX_BULK_ITEMS),
   patch: bulkPatchSchema,
 });
 

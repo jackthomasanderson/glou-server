@@ -2,6 +2,7 @@
 import React from 'react';
 import { Card, CardBody, CardFooter, Chip, Button, Tooltip } from '@heroui/react';
 import { ACCESSIBLE_POPOVER } from '@/components/ui/accessiblePopover';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 import { Pencil, Trash2 } from 'lucide-react';
 import { Collection } from '@/lib/collections/types';
 import { useTranslation } from 'react-i18next';
@@ -61,6 +62,7 @@ export function CollectionCard({ collection, onEdit, onDelete, onClick }: Collec
             size="sm"
             variant="light"
             aria-label={t('actions.edit')}
+            className={PHONE_TARGET}
             onPress={() => {
               onEdit(collection);
             }}
@@ -75,6 +77,7 @@ export function CollectionCard({ collection, onEdit, onDelete, onClick }: Collec
             variant="light"
             color="danger"
             aria-label={t('actions.delete')}
+            className={PHONE_TARGET}
             onPress={() => onDelete(collection)}
           >
             <Trash2 size={16} />

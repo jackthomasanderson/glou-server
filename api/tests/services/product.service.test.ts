@@ -46,7 +46,7 @@ function family(fields: Record<string, unknown> = {}) {
     ...Object.fromEntries(PRODUCT_FIELDS.map((field) => [field, null])),
     category: 'wine', name: 'Cuvée X', producer: 'Domaine Y',
     tags: [], grapeVarieties: [], otherPhotoUrls: [], alertsPaused: false, alertStatus: 'none',
-    lockedFields: [], fieldSources: null, deletedAt: null,
+    fieldSources: null, deletedAt: null,
     createdAt: new Date('2026-01-01T00:00:00Z'), updatedAt: new Date('2026-10-01T10:00:00Z'),
     collections: [],
     ...fields,
@@ -60,7 +60,7 @@ function unit(fields: Record<string, unknown> = {}) {
     location: null, purchasePrice: new Prisma.Decimal('20.00'), estimatedValue: null, purchasePlace: null,
     purchasedAt: new Date('2026-01-15T00:00:00Z'), bottleSize: null, quantity: 6, cigarsPerBox: null, cigarsLeft: null,
     isOpened: false, fillLevel: null, openedAt: null, parentItemId: null, writtenOffAt: null, needsReview: false,
-    fieldSources: null, lockedFields: [], deletedAt: null,
+    fieldSources: null, deletedAt: null,
     createdAt: new Date('2026-01-15T09:00:00Z'), updatedAt: new Date('2026-01-15T09:00:00Z'),
     // Mirror of the description, never served by /api/products.
     name: 'stale mirror', region: 'stale', notes: 'stale',
@@ -240,6 +240,96 @@ describe('productService.get — history of moves, new prices and corrections (#
   });
 });
 
+// FEAT-121: a review applied, then a hand edit.
+describe('productService.updateDescription — values from a source (FEAT-121)', () => {
+  const vivino = { source: 'enrichment' as const, provider: 'vivino' as const, url: 'https://www.vivino.com/w/1?year=2015' };
+  const readAt = '2026-12-04T10:00:00.000Z';
+
+  beforeEach(() => {
+    vi.mocked(prisma.product.findFirst).mockResolvedValue(family() as never);
+    vi.mocked(prisma.product.findUniqueOrThrow).mockResolvedValue(family({ region: 'Graves' }) as never);
+  });
+
+  it('FEAT-121-AC3: writes the fields checked with « selon Vivino », the window as one block, the others untouched', async () => {
+    await productService.updateDescription('u2', 'p1', {
+      region: 'Margaux', peakMaturityFrom: 2026, peakMaturityTo: 2035,
+      fieldSources: { region: vivino, peakMaturityFrom: vivino, peakMaturityTo: vivino },
+    });
+
+    const { data } = vi.mocked(prisma.product.update).mock.calls[0][0];
+    expect(data).toMatchObject({
+      region: 'Margaux', peakMaturityFrom: 2026, peakMaturityTo: 2035,
+      fieldSources: { region: vivino, peakMaturityFrom: vivino, peakMaturityTo: vivino },
+    });
+    expect(data).not.toHaveProperty('color');
+  });
+
+  it('FEAT-121-AC3: a value then changed by hand loses its mention, the others keep theirs', async () => {
+    vi.mocked(prisma.product.findUniqueOrThrow).mockResolvedValue(family({
+      region: 'Margaux', appellation: 'Margaux', fieldSources: { region: vivino, appellation: vivino },
+    }) as never);
+
+    await productService.updateDescription('u2', 'p1', { region: 'Médoc' });
+
+    expect(vi.mocked(prisma.product.update).mock.calls[0][0].data).toMatchObject({ region: 'Médoc', fieldSources: { appellation: vivino } });
+  });
+
+  it('FEAT-121-AC7 / AC14: writes the rating, the price seen and the taste as blocks, with their source', async () => {
+    await productService.updateDescription('u2', 'p1', {
+      vivinoRating: { rating: 4.2, ratingCount: 1234, readAt },
+      seenPrice: { amount: 18, currency: 'EUR', readAt },
+      vivinoTaste: { structure: { intensity: 0.8, tannin: 0.5 }, flavorGroups: ['black_fruit', 'oak'], readAt },
+      fieldSources: { vivinoRating: vivino, seenPrice: vivino, vivinoTaste: vivino },
+    });
+
+    const { data } = vi.mocked(prisma.product.update).mock.calls[0][0];
+    expect(data).toMatchObject({
+      vivinoRating: 4.2, vivinoRatingCount: 1234, vivinoRatingReadAt: new Date(readAt),
+      seenPrice: 18, seenPriceCurrency: 'EUR', seenPriceReadAt: new Date(readAt),
+      vivinoTaste: { structure: { intensity: 0.8, tannin: 0.5 }, flavorGroups: ['black_fruit', 'oak'] },
+      vivinoTasteReadAt: new Date(readAt),
+      fieldSources: { vivinoRating: vivino, seenPrice: vivino, vivinoTaste: vivino },
+    });
+  });
+
+  it('FEAT-121-AC7: a reading left unchecked is not written, the one already read stays', async () => {
+    vi.mocked(prisma.product.findUniqueOrThrow).mockResolvedValue(family({
+      vivinoRating: 4.0, vivinoRatingCount: 900, vivinoRatingReadAt: new Date('2026-06-01T00:00:00Z'), fieldSources: { vivinoRating: vivino },
+    }) as never);
+
+    await productService.updateDescription('u2', 'p1', { region: 'Margaux', fieldSources: { region: vivino } });
+
+    const { data } = vi.mocked(prisma.product.update).mock.calls[0][0];
+    expect(data).not.toHaveProperty('vivinoRating');
+    expect(data.fieldSources).toEqual({ vivinoRating: vivino, region: vivino });
+  });
+
+  it('FEAT-121-AC7: serves the price seen as a number and the taste as read', async () => {
+    vi.mocked(prisma.product.findUniqueOrThrow).mockResolvedValue(family() as never);
+    vi.mocked(prisma.product.update).mockResolvedValue(family({
+      seenPrice: new Prisma.Decimal('18.50'), seenPriceCurrency: 'EUR', seenPriceReadAt: new Date(readAt),
+      vivinoTaste: { structure: { acidity: 0.4, unknown: 3 }, flavorGroups: ['oak', 'nonsense'] }, vivinoTasteReadAt: new Date(readAt),
+      fieldSources: { seenPrice: vivino },
+    }) as never);
+    vi.mocked(prisma.product.findMany).mockResolvedValue([family({
+      seenPrice: new Prisma.Decimal('18.50'), seenPriceCurrency: 'EUR', seenPriceReadAt: new Date(readAt),
+      vivinoTaste: { structure: { acidity: 0.4, unknown: 3 }, flavorGroups: ['oak', 'nonsense'] }, vivinoTasteReadAt: new Date(readAt),
+      fieldSources: { seenPrice: vivino }, items: [],
+    })] as never);
+    vi.mocked(prisma.inventoryItem.findMany).mockResolvedValue([] as never);
+    vi.mocked(prisma.tastingNote.groupBy).mockResolvedValue([] as never);
+    vi.mocked(prisma.inventoryItem.groupBy).mockResolvedValue([] as never);
+
+    const [view] = await productService.views(['p1']);
+
+    expect(view).toMatchObject({
+      seenPrice: 18.5, seenPriceCurrency: 'EUR',
+      vivinoTaste: { structure: { acidity: 0.4 }, flavorGroups: ['oak'] },
+      fieldSources: { seenPrice: vivino },
+    });
+  });
+});
+
 describe('productService.updateDescription (FEAT-92 c4)', () => {
   beforeEach(() => {
     vi.mocked(prisma.product.findFirst).mockResolvedValue(family() as never);
@@ -251,7 +341,7 @@ describe('productService.updateDescription (FEAT-92 c4)', () => {
 
     expect(prisma.product.update).toHaveBeenCalledWith({
       where: { id: 'p1' },
-      data: { region: 'Médoc', lockedFields: ['region'], updatedBy: 'u2' },
+      data: { region: 'Médoc', updatedBy: 'u2' },
     });
     expect(prisma.$executeRaw).not.toHaveBeenCalled();
     expect(prisma.inventoryItem.update).not.toHaveBeenCalled();
@@ -353,17 +443,16 @@ describe('productService.updateDescription (FEAT-92 c4)', () => {
     }
   });
 
-  it('#593: drops the locks and sources of the cleared window, the others kept', async () => {
+  it('#593: drops the sources of the cleared window, the others kept', async () => {
     vi.mocked(prisma.product.findUniqueOrThrow).mockResolvedValue(family({
-      peakMaturityFrom: 2026, peakMaturityTo: 2030,
-      lockedFields: ['region', 'peakMaturityFrom'], fieldSources: { region: 'ocr', peakMaturityTo: 'import_csv' },
+      peakMaturityFrom: 2026, peakMaturityTo: 2030, curveShape: 'BELL',
+      fieldSources: { region: 'ocr', peakMaturityTo: 'import_csv', curveShape: 'maturity_reference' },
     }) as never);
     vi.mocked(prisma.inventoryItem.findMany).mockResolvedValue([] as never);
 
     await productService.updateDescription('u2', 'p1', { category: 'spirit', peakMaturityTo: 2031 });
 
     const { data } = vi.mocked(prisma.product.update).mock.calls[0][0];
-    expect(data.lockedFields).toEqual(['region', 'category']);
     expect(data.fieldSources).toEqual({ region: 'ocr' });
   });
 
@@ -502,13 +591,13 @@ describe('productService.rollbackField (FEAT-05 on a wine)', () => {
     vi.mocked(prisma.auditLog.findMany).mockResolvedValue([logged([{ field: 'region', from: 'Bordeaux', to: 'Médoc' }])] as never);
   });
 
-  it('writes a value of the wine\'s history back on the family, locked as a manual entry', async () => {
+  it('writes a value of the wine\'s history back on the family, as a manual entry', async () => {
     const result = await productService.rollbackField('u2', 'p1', restore('region', 'Bordeaux'));
 
     expect(vi.mocked(prisma.auditLog.findMany).mock.calls[0][0]!.where).toMatchObject({ productId: 'p1' });
     expect(prisma.product.update).toHaveBeenCalledWith({
       where: { id: 'p1' },
-      data: { region: 'Bordeaux', lockedFields: ['region'], updatedBy: 'u2' },
+      data: { region: 'Bordeaux', updatedBy: 'u2' },
     });
     // D22: the bottles are not written (no copy of the description since lot Z).
     expect(prisma.$executeRaw).not.toHaveBeenCalled();
@@ -521,7 +610,7 @@ describe('productService.rollbackField (FEAT-05 on a wine)', () => {
 
     await productService.rollbackField('u2', 'p1', restore('region', 'Bordeaux'));
 
-    expect(vi.mocked(prisma.product.update).mock.calls[0][0].data).toMatchObject({ lockedFields: ['region'], fieldSources: {} });
+    expect(vi.mocked(prisma.product.update).mock.calls[0][0].data).toMatchObject({ fieldSources: {} });
   });
 
   it('accepts a value changed through one of its bottles before the families', async () => {

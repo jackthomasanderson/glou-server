@@ -1,20 +1,14 @@
 // #466: inventory value lists and rules shared by api/ and web/. Import only from shared/.
 
 /** Asset categories (Prisma enum BottleCategory, checked by an API test). */
+import type { EnrichmentFieldSource } from './enrichment';
+
 export const CATEGORY_VALUES = ['wine', 'sparkling', 'spirit', 'cigar'] as const;
 export type InventoryCategory = (typeof CATEGORY_VALUES)[number];
 
 /** Peak-window alert computed by the API (Prisma enum AlertStatus). */
 export const ALERT_STATUSES = ['none', 'approaching', 'peak', 'past'] as const;
 export type AlertStatus = (typeof ALERT_STATUSES)[number];
-
-/**
- * #644: which wine should be drunk first — past its window, then at its peak,
- * then approaching it (possibly years ahead, #506), then without a window.
- * The one order of the alerts list, the list sort, the bell and the pairing
- * suggestions.
- */
-export const ALERT_URGENCY_ORDER: Readonly<Record<AlertStatus, number>> = { past: 0, peak: 1, approaching: 2, none: 3 };
 
 /**
  * #593: the categories that have a drinking window (peak window and
@@ -46,9 +40,14 @@ export const SUGAR_LEVELS = ['extra-brut', 'brut', 'extra-sec', 'sec', 'demi-sec
 
 /**
  * FEAT-05: origin of a field's current value; a field absent from
- * `fieldSources` is 'manual'. 'ocr' comes from the label scan (FEAT-04).
+ * `fieldSources` is 'manual'. 'ocr' comes from the label scan (FEAT-04),
+ * 'import_csv' from an imported file; FEAT-121: 'maturity_reference' is a
+ * curve shape taken from a maturity reference, and an object is a value
+ * received from an enrichment source, with its page of origin.
  */
-export type FieldSource = 'manual' | 'ocr' | 'import_csv';
+export const FIELD_SOURCE_TAGS = ['manual', 'ocr', 'import_csv', 'maturity_reference'] as const;
+export type FieldSourceTag = (typeof FIELD_SOURCE_TAGS)[number];
+export type FieldSource = FieldSourceTag | EnrichmentFieldSource;
 
 /** Days an item stays in the trash before the nightly cleanup deletes it for good. */
 export const TRASH_RETENTION_DAYS = 7;

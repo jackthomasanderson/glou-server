@@ -70,7 +70,7 @@ describe('useCsvPreview', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 400, json: async () => ({ error: 'INVALID_FILE_TYPE' }) }));
     const { result } = renderHook(() => useCsvPreview(), { wrapper });
 
-    result.current.mutate(file);
+    result.current.mutate({ file });
 
     await waitFor(() => expect(result.current.error?.message).toBe('INVALID_FILE_TYPE'));
   });
@@ -80,7 +80,7 @@ describe('useCsvPreview', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => { throw new SyntaxError('not json'); } }));
     const { result } = renderHook(() => useCsvPreview(), { wrapper });
 
-    result.current.mutate(file);
+    result.current.mutate({ file });
 
     await waitFor(() => expect(result.current.error?.message).toBe('UNEXPECTED_ERROR'));
   });
@@ -91,9 +91,37 @@ describe('useCsvPreview', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 413, json: async () => { throw new SyntaxError('not json'); } }));
     const { result } = renderHook(() => useCsvPreview(), { wrapper });
 
-    result.current.mutate(file);
+    result.current.mutate({ file });
 
     await waitFor(() => expect(result.current.error?.message).toBe('FILE_TOO_LARGE'));
+  });
+});
+
+describe('useCsvPreview — column choices (FEAT-116)', () => {
+  const file = new File(['x'], 'cave.csv', { type: 'text/csv' });
+
+  it('FEAT-116-AC4: sends the columns the member changed with the file', async () => {
+    const fetch = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ data: {} }) });
+    vi.stubGlobal('fetch', fetch);
+    const { result } = renderHook(() => useCsvPreview(), { wrapper });
+
+    result.current.mutate({ file, choices: [{ column: 0, field: 'name' }] });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    const body = fetch.mock.calls[0][1].body as FormData;
+    expect(body.get('file')).toBeInstanceOf(File);
+    expect(JSON.parse(body.get('choices') as string)).toEqual([{ column: 0, field: 'name' }]);
+  });
+
+  it('FEAT-116: sends no choices field when the member changed nothing', async () => {
+    const fetch = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ data: {} }) });
+    vi.stubGlobal('fetch', fetch);
+    const { result } = renderHook(() => useCsvPreview(), { wrapper });
+
+    result.current.mutate({ file });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect((fetch.mock.calls[0][1].body as FormData).has('choices')).toBe(false);
   });
 });
 

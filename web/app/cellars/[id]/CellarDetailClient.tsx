@@ -133,8 +133,9 @@ export function CellarDetailClient() {
   // #707: "Ajouter une bouteille ici" — the add form, this cellar preselected.
   const [adding, setAdding] = useState(false);
   // #690: saved as everywhere else — this cellar for an untouched cellar
-  // field, the collections picked in the form.
-  const { create, isPending: isCreating } = useCreateFromForm({ defaultCellarId: cellarId });
+  // field, the collections picked in the form. FEAT-118: the cellar chosen
+  // is remembered on this device for the next add.
+  const { create, isPending: isCreating } = useCreateFromForm({ defaultCellarId: cellarId, remembersCellar: true });
   const handleAdd = async (values: InventoryEntry, collectionIds: string[]) => {
     // A failure is reported by the mutation's toast; the form stays open with the entry.
     if (await create(values, collectionIds)) setAdding(false);
@@ -343,6 +344,7 @@ export function CellarDetailClient() {
         open={adding}
         defaultCellarId={cellarId}
         defaultCategory={cellar.type === 'HUMIDOR' ? 'cigar' : undefined}
+        remembersCellar
         onSubmit={(values, collectionIds) => void handleAdd(values, collectionIds)}
         onClose={() => setAdding(false)}
         isSubmitting={isCreating}

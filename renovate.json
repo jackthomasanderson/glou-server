@@ -61,6 +61,32 @@
       "matchPackageNames": ["postgres"],
       "matchUpdateTypes": ["major"],
       "enabled": false
+    },
+    {
+      "description": "Glou's own images: users follow the latest/beta tags, never pin them to a digest in the compose files",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/jackthomasanderson/glou-server-api", "ghcr.io/jackthomasanderson/glou-server-web"],
+      "enabled": false
+    },
+    {
+      "description": "ua-parser-js 2.x is AGPL-3.0, incompatible with distributing Glou under PolyForm Noncommercial: stay on 1.x (MIT)",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["ua-parser-js"],
+      "allowedVersions": "<2.0.0"
+    },
+    {
+      "description": "TypeScript 7: typescript-eslint and eslint-config-next still require typescript <6.1.0; re-enable once they support it",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["typescript"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "Vitest and jest-dom move together: jest-dom 8 requires vitest 5",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["vitest", "/^@vitest\\//", "@testing-library/jest-dom"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "vitest"
     }
   ]
 }

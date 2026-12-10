@@ -5,15 +5,12 @@ import { ResponsiveModal } from '@/components/ui/ResponsiveModal';
 import { Download, Trash2, RotateCcw, ShieldAlert, ListFilter, Upload } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useCsvExport } from '@/hooks/useCsvExport';
-import { useCsvConfirmPending } from '@/hooks/useImport';
 import { useExportData, useRequestAccountDeletion, useCancelAccountDeletion, PublicUser, ExportCategory } from '@/hooks/useAuth';
 import { formatDate } from '@/lib/format';
-import { CsvImportStep } from '@/components/onboarding/steps/CsvImportStep';
-import type { CsvImportResult } from '@/lib/import/types';
-import { importedText } from '@/lib/import/summary';
-import { notifySuccess } from '@/lib/toast';
+import { ImportFileDialog } from '@/components/import/ImportFileDialog';
 import { authErrorMessage } from '@/lib/auth/error-message';
 import { ACCOUNT_DELETION_GRACE_DAYS, EXPORT_CATEGORIES } from '@shared/auth';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 interface GdprSectionProps {
   user: PublicUser;
@@ -29,7 +26,6 @@ export function GdprSection({ user }: GdprSectionProps) {
   const [filterOpen, setFilterOpen] = useState(false);
   // #641: the file import, outside the first-run wizard.
   const [importOpen, setImportOpen] = useState(false);
-  const importing = useCsvConfirmPending();
   const [selectedCategories, setSelectedCategories] = useState<ExportCategory[]>([...EXPORT_CATEGORIES]);
 
   const exportMutation = useExportData();
@@ -51,12 +47,6 @@ export function GdprSection({ user }: GdprSectionProps) {
         i18n.language,
       )
     : null;
-
-  const handleImported = (result: CsvImportResult) => {
-    setImportOpen(false);
-    const what = importedText(result, t);
-    notifySuccess(what ? 'onboarding.summary.imported' : 'onboarding.summary.nothingImported', what ? { what } : undefined);
-  };
 
   const closeDeleteModal = () => {
     setDeleteModalOpen(false);
@@ -100,6 +90,7 @@ export function GdprSection({ user }: GdprSectionProps) {
                 isLoading={cancelMutation.isPending}
                 startContent={<RotateCcw size={14} />}
                 onPress={() => cancelMutation.mutate()}
+                className={PHONE_TARGET}
               >
                 {t('gdpr.cancelDeletion')}
               </Button>
@@ -121,6 +112,7 @@ export function GdprSection({ user }: GdprSectionProps) {
                   isLoading={exportMutation.isPending}
                   startContent={<Download size={14} />}
                   onPress={() => exportMutation.mutate(undefined)}
+                  className={PHONE_TARGET}
                 >
                   {t('gdpr.exportButton')}
                 </Button>
@@ -130,6 +122,7 @@ export function GdprSection({ user }: GdprSectionProps) {
                   color="primary"
                   startContent={<ListFilter size={14} />}
                   onPress={() => setFilterOpen((v) => !v)}
+                  className={PHONE_TARGET}
                 >
                   {t('gdpr.exportFilterToggle')}
                 </Button>
@@ -155,7 +148,7 @@ export function GdprSection({ user }: GdprSectionProps) {
                   size="sm"
                   variant="bordered"
                   color="primary"
-                  className="self-start"
+                  className={`self-start ${PHONE_TARGET}`}
                   isLoading={exportMutation.isPending}
                   isDisabled={selectedCategories.length === 0}
                   startContent={<Download size={14} />}
@@ -177,7 +170,7 @@ export function GdprSection({ user }: GdprSectionProps) {
               size="sm"
               variant="flat"
               color="default"
-              className="shrink-0"
+              className={`shrink-0 ${PHONE_TARGET}`}
               isLoading={csvExport.isPending}
               startContent={<Download size={14} />}
               onPress={() => csvExport.mutate(i18n.language)}
@@ -196,7 +189,7 @@ export function GdprSection({ user }: GdprSectionProps) {
               size="sm"
               variant="flat"
               color="default"
-              className="shrink-0"
+              className={`shrink-0 ${PHONE_TARGET}`}
               startContent={<Upload size={14} />}
               onPress={() => setImportOpen(true)}
             >
@@ -217,7 +210,7 @@ export function GdprSection({ user }: GdprSectionProps) {
                 color="danger"
                 startContent={<Trash2 size={14} />}
                 onPress={() => setDeleteModalOpen(true)}
-                className="shrink-0"
+                className={`shrink-0 ${PHONE_TARGET}`}
               >
                 {t('gdpr.deleteButton')}
               </Button>
@@ -226,28 +219,7 @@ export function GdprSection({ user }: GdprSectionProps) {
         </CardBody>
       </Card>
 
-      <ResponsiveModal
-        isOpen={importOpen}
-        onClose={() => { if (!importing) setImportOpen(false); }}
-        // Review of #908: closed while the import is confirmed, its result would never show.
-        isDismissable={!importing}
-        isKeyboardDismissDisabled={importing}
-        hideCloseButton={importing}
-        size="2xl"
-        scrollBehavior="inside"
-        aria-label={t('gdpr.importTitle')}
-      >
-        <ModalContent>
-          <ModalBody className="p-0">
-            <CsvImportStep
-              cellarId={null}
-              onImported={handleImported}
-              onBack={() => setImportOpen(false)}
-              backLabel={t('actions.cancel')}
-            />
-          </ModalBody>
-        </ModalContent>
-      </ResponsiveModal>
+      <ImportFileDialog isOpen={importOpen} onClose={() => setImportOpen(false)} />
 
       {/* Confirmation modal */}
       <ResponsiveModal isOpen={deleteModalOpen} onClose={closeDeleteModal} size="sm" placement="center">
@@ -282,7 +254,7 @@ export function GdprSection({ user }: GdprSectionProps) {
             )}
           </ModalBody>
           <ModalFooter className="gap-2">
-            <Button variant="light" size="sm" onPress={closeDeleteModal}>
+            <Button variant="light" size="sm" onPress={closeDeleteModal} className={PHONE_TARGET}>
               {t('actions.cancel')}
             </Button>
             <Button
@@ -291,6 +263,7 @@ export function GdprSection({ user }: GdprSectionProps) {
               isLoading={deleteMutation.isPending}
               isDisabled={confirmText !== t('gdpr.deleteKeyword') || !password}
               onPress={handleConfirmDelete}
+              className={PHONE_TARGET}
             >
               {t('gdpr.deleteConfirm')}
             </Button>

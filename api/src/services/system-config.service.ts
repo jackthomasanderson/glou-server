@@ -3,6 +3,7 @@ import { encrypt, decrypt, maskSecret } from '../lib/crypto';
 import { SystemConfig } from '@prisma/client';
 import { instanceTimeZone } from '../lib/quiet-hours';
 import type { SmtpSecurity } from '../../../shared/admin-config';
+import { ENRICHMENT_SOURCES, type EnrichmentSourceId } from '../../../shared/enrichment';
 
 export interface SmtpConfig {
   smtpEnabled: boolean;
@@ -51,6 +52,19 @@ export type RegistrationConfig = {
   registrationOpen: boolean;
 };
 
+// ─── FEAT-121: the switch of each enrichment source ──────────────────────────
+
+export type EnrichmentConfig = {
+  enrichmentVivinoEnabled: boolean;
+  enrichmentLinkEnabled: boolean;
+};
+
+/** The column of each source's switch (one per source, off by default). */
+const ENRICHMENT_SWITCHES = {
+  vivino: 'enrichmentVivinoEnabled',
+  link: 'enrichmentLinkEnabled',
+} as const satisfies Record<EnrichmentSourceId, keyof EnrichmentConfig>;
+
 const DEFAULT_APP_URL = 'http://localhost:3000';
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -78,6 +92,8 @@ export type PublicSystemConfig = {
   // Resolved URL actually used by the app (publicUrl, or APP_URL, or the localhost default).
   effectivePublicUrl: string;
   registrationOpen: boolean;
+  enrichmentVivinoEnabled: boolean;
+  enrichmentLinkEnabled: boolean;
   backupEnabled: boolean;
   backupRetentionDays: number;
   /** #761: an hour of `timeZone`. */
@@ -182,6 +198,8 @@ export const systemConfigService = {
       publicUrl: cfg.publicUrl,
       effectivePublicUrl: resolveEffectivePublicUrl(cfg.publicUrl),
       registrationOpen: cfg.registrationOpen,
+      enrichmentVivinoEnabled: cfg.enrichmentVivinoEnabled,
+      enrichmentLinkEnabled: cfg.enrichmentLinkEnabled,
       backupEnabled: cfg.backupEnabled,
       backupRetentionDays: cfg.backupRetentionDays,
       backupHour: cfg.backupHour,
@@ -347,6 +365,17 @@ export const systemConfigService = {
 
   async updateRegistrationConfig(data: RegistrationConfig, userId: string): Promise<PublicSystemConfig> {
     await saveAndLog(userId, 'registration', data);
+    return this.getPublic();
+  },
+
+  /** FEAT-121: the sources a member may use, read at each lookup (switching one off takes effect at once). */
+  async enabledEnrichmentSources(): Promise<EnrichmentSourceId[]> {
+    const cfg = await getOrCreate();
+    return ENRICHMENT_SOURCES.filter((source) => cfg[ENRICHMENT_SWITCHES[source]]);
+  },
+
+  async updateEnrichment(data: EnrichmentConfig, userId: string): Promise<PublicSystemConfig> {
+    await saveAndLog(userId, 'enrichment', data);
     return this.getPublic();
   },
 

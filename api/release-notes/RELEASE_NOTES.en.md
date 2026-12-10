@@ -8,6 +8,24 @@ One plain-text line per note, no Markdown. Releasing moves the upcoming notes un
 
 ## Upcoming
 
+## v2026.12.1
+
+### New
+- Import a file from the Bottles, Cigars and Cellars pages when they are empty, and from the header of the Bottles and Cigars pages once they have some: the preview shows each column of the file with what it fills, and you can choose what each one holds, for example a "Cuvée perso" column for the name.
+- Tastings: select several tastings in the journal, across its pages and searches, and delete them at once after one confirmation. The stock does not change.
+- The add form remembers the last cellar chosen on this device, one for bottles and one for cigars, and offers it for the next add; the cellar of the page you add from still comes first.
+- Select all in the selection mode of Bottles, Cigars and the tasting journal: the whole page, then everything matching the filters, with no 500 limit any more; a large bulk action shows its progress and can relaunch the rest if it stops part way.
+- Audit log: deleting a tasting is now noted there, with the member, the wine and the day tasted, and a bulk delete takes a single entry with the number of tastings deleted.
+- Complete a sheet from Vivino or from the address of a page: on a wine's drawer and in the add form, a review screen shows field by field what would change, and only the boxes you check are written, with the mention « according to Vivino »; the rating, the price seen and the taste according to Vivino are kept apart, outside your cellar's value. Each source is switched on in Administration → System configuration, off by default.
+
+### Improved
+- Maturity: the same four words everywhere, "Too young", "Ready to drink", "At its peak" and "Past its best", based on your dates on the cards and based on your tasting in the journal ("At its best" becomes "Ready to drink"); a wine is "At its peak" from 90% of its curve, and the consumption plan and the tasting urgency counter now only keep the wines at their peak or past their best, so their figures may drop.
+- Bottles, Cigars and each category: "Add" moves to the page header, last at the right after "Stock count" and "Import a file"; on a phone the buttons, tabs, menus, switches and check boxes of the main pages offer at least 44 px under the finger, and Profile no longer scrolls sideways.
+
+### Fixed
+- The aromatic profile of a wine or sparkling wine can now be seen and corrected in the form, under Show more, with a limit of 500 characters; it only appeared for a spirit.
+- Bottles, Cigars and Collections: removing the last items of the last page now shows the new last page instead of a blank one.
+
 ## v2026.12.0
 
 ### Points of attention

@@ -7,6 +7,7 @@ import { Copy, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAppVersion } from '@/hooks/useAppVersion';
 import { copyText } from '@/lib/clipboard';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 /**
  * The running version with a copy button (#696), for any signed-in user:
@@ -48,6 +49,7 @@ export function AppVersion() {
           startContent={copied ? <Check size={14} /> : <Copy size={14} />}
           onPress={copy}
           aria-label={t('actions.copy')}
+          className={PHONE_TARGET}
         />
       </div>
     </section>

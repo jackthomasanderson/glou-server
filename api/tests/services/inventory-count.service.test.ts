@@ -45,11 +45,10 @@ describe('applyCorrections', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
-  // ISSUE_034: `mark_consumed` used to be skipped with reason 'fields_locked'
-  // whenever fillLevel/isOpened had once been set by hand — the very fields a
-  // previous slider tweak locks. The bottle then came back as "missing" at
+  // ISSUE_034: `mark_consumed` used to be skipped whenever fillLevel/isOpened
+  // had once been set by hand. The bottle then came back as "missing" at
   // every subsequent count, forever and without any visible error.
-  it('marks a bottle as consumed even when fillLevel/isOpened are locked', async () => {
+  it('marks a bottle as consumed even when fillLevel/isOpened were set by hand', async () => {
     vi.mocked(prisma.inventoryCountSession.findUnique).mockResolvedValue({
       id: 's1',
       cellarId: 'c1',
@@ -63,7 +62,6 @@ describe('applyCorrections', () => {
       isOpened: false,
       fillLevel: null,
       cigarsLeft: null,
-      lockedFields: ['fillLevel', 'isOpened'],
       product: { category: 'wine' },
     }, [slot({ itemId: 'b1', column: 2, row: 3 })]);
 
@@ -93,12 +91,12 @@ describe('applyCorrections', () => {
     expect(tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(tx.update.mock.invocationCallOrder[0]);
   });
 
-  it('moves a bottle into the session scope even when cellarId is locked', async () => {
+  it('moves a bottle into the session scope even when cellarId was set by hand', async () => {
     vi.mocked(prisma.inventoryCountSession.findUnique).mockResolvedValue({
       id: 's1',
       cellarId: 'c1',
     } as never);
-    const tx = mockTransactionClient({ id: 'b1', productId: 'p1', deletedAt: null, lockedFields: ['cellarId'], cellarId: 'c2' });
+    const tx = mockTransactionClient({ id: 'b1', productId: 'p1', deletedAt: null, cellarId: 'c2' });
 
     const result = await applyCorrections('s1', [{ itemId: 'b1', action: 'move_to_scope' }], 'u1');
 
@@ -116,7 +114,7 @@ describe('applyCorrections', () => {
       cellarId: 'c1',
     } as never);
     const tx = mockTransactionClient({
-      id: 'b1', productId: 'p1', deletedAt: null, lockedFields: [], cellarId: 'c2',
+      id: 'b1', productId: 'p1', deletedAt: null, cellarId: 'c2',
     }, [slot({ itemId: 'b1', cellarId: 'c2', column: 2, row: 3 })]);
 
     const result = await applyCorrections('s1', [{ itemId: 'b1', action: 'move_to_scope' }], 'u1');
@@ -163,7 +161,7 @@ describe('applyCorrections', () => {
       id: 's1',
       cellarId: null,
     } as never);
-    const tx = mockTransactionClient({ id: 'b1', deletedAt: null, lockedFields: [] });
+    const tx = mockTransactionClient({ id: 'b1', deletedAt: null });
 
     const result = await applyCorrections('s1', [{ itemId: 'b1', action: 'move_to_scope' }], 'u1');
 

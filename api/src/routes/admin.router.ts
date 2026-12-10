@@ -13,7 +13,7 @@ import { maturityReferenceSchema, maturityReferencePatchSchema, maturityReferenc
 import { retentionConfigSchema, maintenanceRunsQuerySchema } from '../schemas/retention.schema';
 import { networkConfigSchema } from '../schemas/network-config.schema';
 import { registrationConfigSchema } from '../schemas/registration-config.schema';
-import { smtpConfigSchema, smtpTestSchema, gotifyConfigSchema } from '../schemas/system-config.schema';
+import { smtpConfigSchema, smtpTestSchema, gotifyConfigSchema, enrichmentConfigSchema } from '../schemas/system-config.schema';
 import { memberRoleSchema, memberStatusSchema, memberDeletionSchema } from '../schemas/admin-user.schema';
 import { backupConfigSchema, backupRunsQuerySchema, backupRestoreSchema, purgeSchema } from '../schemas/backup.schema';
 import { maturityReferenceService } from '../services/maturity-reference.service';
@@ -743,6 +743,18 @@ adminRouter.put('/config/gotify', stepUpLimiter, async (req: Request, res: Respo
   const audit = configAudit('CONFIG_UPDATE', 'gotify');
   if (!(await stepUp(req, res, audit))) return;
   const config = await systemConfigService.updateGotify(parsed, req.userId);
+  auditSuccess(req, audit);
+  res.json({ data: config });
+});
+
+// FEAT-121: switching an enrichment source on sends what members look up
+// (a wine's producer, name and vintage, or the address they paste) out of the
+// instance, as Gotify does: each save asks for the step-up (ux-ui §10.16.6).
+adminRouter.put('/config/enrichment', stepUpLimiter, async (req: Request, res: Response): Promise<void> => {
+  const parsed = enrichmentConfigSchema.parse(req.body);
+  const audit = configAudit('CONFIG_UPDATE', 'enrichment');
+  if (!(await stepUp(req, res, audit))) return;
+  const config = await systemConfigService.updateEnrichment(parsed, req.userId);
   auditSuccess(req, audit);
   res.json({ data: config });
 });

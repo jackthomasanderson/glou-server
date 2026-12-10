@@ -1,6 +1,6 @@
 # GitHub Actions workflows
 
-This repository has two workflows: `docker-publish.yml` (tests, end-to-end checks, image publishing) and `nightly-e2e-fuzz.yml` (scheduled UI fuzzing).
+This repository has two workflows: `docker-publish.yml` (tests, end-to-end checks, image publishing) and `nightly-e2e-fuzz.yml` (UI fuzzing, once per release).
 
 ## `docker-publish.yml` — Build & Publish Docker Images
 
@@ -36,7 +36,7 @@ Download with `gh run download <run-id> -n <name>`:
 
 - `third-party-notices` (7 days): uploaded when the notices check fails; contains the regenerated `THIRD_PARTY_NOTICES.md`, ready to commit.
 - `playwright-report` (7 days): the Playwright report of the `e2e` job, uploaded unless the run was cancelled.
-- `fuzz-report` (14 days): same, for the nightly fuzz.
+- `fuzz-report` (14 days): same, for the UI fuzz.
 
 ## Things that break the `test` job
 
@@ -45,10 +45,10 @@ Download with `gh run download <run-id> -n <name>`:
 
 ## `nightly-e2e-fuzz.yml` — Nightly UI Fuzz (gremlins)
 
-- **Triggers**: schedule at 03:17 UTC daily, and manual `workflow_dispatch` with an optional `seed`.
+- **Triggers**: each push to `main` (a promotion from `dev`, so once per release), and manual `workflow_dispatch` with an optional `seed` (to fuzz `dev` before a release). No schedule: the name is historical.
 - **Job `fuzz`** (a single job): builds and starts the E2E stack, then runs `monkey.spec.ts` (gremlins clicking at random) with `E2E_MONKEY=1`, 30 min timeout. A failure means a page threw an uncaught exception, logged a console error or hit a crash screen.
 - **Seed**: the run number by default, or the `seed` input to replay a given run.
-- **On failure of a scheduled run**: opens an issue titled "Nightly fuzz failed", or comments on it if already open.
+- **On failure of a run on `main`**: opens an issue titled "Nightly fuzz failed", or comments on it if already open.
 
 ## Files not pushed to this public repository
 

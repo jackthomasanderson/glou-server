@@ -77,6 +77,8 @@ Sur la carte, cliquez sur l'icône **corbeille**. Une boîte de dialogue de conf
 > [!CAUTION]
 > La suppression d'une note de dégustation est définitive. Aucune corbeille ni restauration n'est disponible.
 
+Pour en supprimer plusieurs : **Sélectionner**, cochez les cartes, puis **Supprimer** dans la barre du bas. **Tout sélectionner sur la page** coche la page ; si la recherche trouve des dégustations sur d'autres pages, **Sélectionner les N qui correspondent aux filtres** les prend toutes (changer la recherche ensuite efface cette sélection). Il n'y a pas de limite au nombre : une grande suppression montre son avancement et, si elle s'interrompt, propose **Relancer le reste**.
+
 ### 6. Naviguer entre les pages
 
 Si vous avez plus de 20 notes, des boutons **<** et **>** apparaissent en bas de la liste pour passer d'une page à l'autre.

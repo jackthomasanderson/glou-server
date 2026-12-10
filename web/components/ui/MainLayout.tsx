@@ -77,7 +77,8 @@ function PageBreadcrumb({ appName, crumb }: { appName: string; crumb?: string })
   return (
     <span className="min-w-0 max-sm:flex-1 text-xs font-bold tracking-[.1rem] uppercase flex items-center gap-1">
       {/* #1049: on a phone a house icon replaces the app name (16 px instead of ~40) so the page names fit; still a link home with the name for screen readers (#913). */}
-      <Link href="/" className="shrink-0 max-sm:p-1.5 max-sm:-m-1.5 text-foreground-500 hover:text-foreground transition-colors">
+      {/* #1084: its hit area reaches 44 px on a phone (16 px icon, 6 px padding, 8 px invisible overhang). */}
+      <Link href="/" className="shrink-0 max-sm:relative max-sm:p-1.5 max-sm:-m-1.5 max-sm:after:absolute max-sm:after:-inset-2 max-sm:after:content-[''] text-foreground-500 hover:text-foreground transition-colors">
         {pageTitle && <House size={16} aria-hidden="true" className="sm:hidden" />}
         <span className={pageTitle ? 'max-sm:sr-only' : undefined}>{appName}</span>
       </Link>

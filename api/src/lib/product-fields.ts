@@ -1,7 +1,8 @@
 import { Prisma, type Product } from '@prisma/client';
 import type { PrismaClientOrTx } from './prisma';
-import type { AlertStatus, FieldSource } from '../../../shared/inventory';
-import type { ItemView } from '../../../shared/product';
+import { FIELD_SOURCE_TAGS, type AlertStatus, type FieldSource } from '../../../shared/inventory';
+import { isEnrichmentSource } from '../../../shared/enrichment';
+import type { FieldSources, ItemView } from '../../../shared/product';
 
 /**
  * #471 (FEAT-92/94): the input fields that belong to the family (`Product`)
@@ -10,9 +11,9 @@ import type { ItemView } from '../../../shared/product';
  * included, plus what is true of every bottle of
  * the wine (drinking window, alerts, reminder, photo, notes, tags).
  *
- * Bookkeeping columns (`lockedFields`, `fieldSources`, `updatedBy`, `userId`,
- * `deletedAt`) are written by the services themselves, never copied from an
- * input. The families migration copies exactly these columns; a test
+ * Bookkeeping columns (`fieldSources`, `updatedBy`, `userId`, `deletedAt`)
+ * are written by the services themselves, never copied from an input; so are
+ * the readings of a source (FEAT-121, `SOURCE_READING_COLUMNS`). The families migration copies exactly these columns; a test
  * keeps the two lists equal.
  */
 export const PRODUCT_FIELDS = [
@@ -71,8 +72,20 @@ export const purchaseDayFromInput = (day: string | null | undefined): Date | nul
  */
 export type ProductWrite = Pick<
   Prisma.ProductUncheckedUpdateInput,
-  ProductField | 'lockedFields' | 'fieldSources' | 'updatedBy' | 'updatedAt'
+  ProductField | SourceReadingColumn | 'fieldSources' | 'updatedBy' | 'updatedAt'
 >;
+
+/**
+ * FEAT-121: the columns of what a source read about the wine (note Vivino,
+ * prix vu, goût selon Vivino) — on the family only, never description fields
+ * (not in `PRODUCT_FIELDS`, not in `productKey`, not a disagreement).
+ */
+export const SOURCE_READING_COLUMNS = [
+  'vivinoRating', 'vivinoRatingCount', 'vivinoRatingReadAt',
+  'seenPrice', 'seenPriceCurrency', 'seenPriceReadAt',
+  'vivinoTaste', 'vivinoTasteReadAt',
+] as const satisfies readonly Prisma.ProductScalarFieldEnum[];
+export type SourceReadingColumn = (typeof SOURCE_READING_COLUMNS)[number];
 
 /**
  * #471: the one way to write a family's fields: `Product` only (bumping its
@@ -88,9 +101,9 @@ export async function writeProductFields(client: PrismaClientOrTx, productId: st
  * #471 (F2 review): serialises every write of a family's fields. Two members
  * changing the region and the colour through two sibling bottles, or each one
  * end of the drinking window, used to read the family outside the
- * transaction and recompute its locks, sources, window and alert from that
- * stale copy: one lock was lost, or the window ended up reversed. Call it in
- * the transaction, before reading the family.
+ * transaction and recompute its sources, window and alert from that stale
+ * copy: one source was lost, or the window ended up reversed. Call it in the
+ * transaction, before reading the family.
  */
 export async function lockFamily(client: PrismaClientOrTx, productId: string): Promise<void> {
   await client.$queryRaw`SELECT 1 FROM "products" WHERE "id" = ${productId} FOR UPDATE`;
@@ -124,9 +137,8 @@ export async function writeAlertStatus(client: PrismaClientOrTx, productId: stri
 
 /** A unit row read with its family (and the family's collections, when included). */
 export interface ItemWithProduct {
-  lockedFields: string[];
   fieldSources: Prisma.JsonValue;
-  product: Pick<Product, ProductField | 'lockedFields' | 'fieldSources'>;
+  product: Pick<Product, ProductField | 'fieldSources'>;
 }
 
 /**
@@ -136,32 +148,55 @@ export interface ItemWithProduct {
  */
 export type FlatItemView<I extends ItemWithProduct> = Omit<I, 'product' | ProductField | 'fieldSources' | 'purchasedAt' | 'finishedAt' | 'finishedBy'>
   & Pick<I['product'], ProductField>
-  & { fieldSources: Record<string, string> | null }
+  & { fieldSources: FieldSources | null }
   // D6: the purchase day goes out as `YYYY-MM-DD`.
   & (I extends { purchasedAt: Date | null } ? { purchasedAt: string | null } : unknown)
   & (I['product'] extends { collections: infer C } ? { collections: C } : unknown);
 
-/** A `fieldSources` column (`Json?`, shape `{ [field]: source }`) as a plain map. */
-export const fieldSourcesOf = (value: Prisma.JsonValue): Record<string, string> =>
-  value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, string>) : {};
+const FIELD_SOURCE_TAG_SET: ReadonlySet<string> = new Set(FIELD_SOURCE_TAGS);
+
+/**
+ * One `fieldSources` entry as stored, or null when it cannot be read: a known
+ * tag, or (FEAT-121) a value received from a source with its `https` page.
+ */
+export function readFieldSource(value: unknown): FieldSource | null {
+  if (typeof value === 'string') return FIELD_SOURCE_TAG_SET.has(value) ? value as FieldSource : null;
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return null;
+  const entry = value as Record<string, unknown>;
+  if (entry.source !== 'enrichment' || !isEnrichmentSource(entry.provider) || typeof entry.url !== 'string') return null;
+  if (!entry.url.startsWith('https://')) return null;
+  return { source: 'enrichment', provider: entry.provider, url: entry.url };
+}
+
+/**
+ * A `fieldSources` column (`Json?`, shape `{ [field]: source }`) as a map of
+ * readable entries; an entry that cannot be read is left out (manual).
+ */
+export function fieldSourcesOf(value: Prisma.JsonValue): FieldSources {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return {};
+  const sources: FieldSources = {};
+  for (const [field, entry] of Object.entries(value)) {
+    const source = readFieldSource(entry);
+    if (source) sources[field] = source;
+  }
+  return sources;
+}
 
 /**
  * #471: the flat view of a unit — the contract of `/api/inventory*` for the
- * readers not migrated to families yet. The description, its locks, its field
- * sources and its collections are read on the family (the source of truth),
- * the rest on the unit.
+ * readers not migrated to families yet. The description, its field sources
+ * and its collections are read on the family (the source of truth), the rest
+ * on the unit.
  */
 export function toItemView<I extends ItemWithProduct>(item: I): FlatItemView<I> {
   const { product, finishedAt: _at, finishedBy: _by, ...unit } = item as I & { finishedAt?: unknown; finishedBy?: unknown };
   const description = Object.fromEntries(PRODUCT_FIELDS.map((field) => [field, product[field]]));
-  const unitLocks = unit.lockedFields.filter((field) => !isProductField(field));
   const unitSources = Object.entries(fieldSourcesOf(unit.fieldSources)).filter(([field]) => !isProductField(field));
   const fieldSources = { ...Object.fromEntries(unitSources), ...fieldSourcesOf(product.fieldSources) };
   return {
     ...unit,
     ...description,
     ...('purchasedAt' in unit ? { purchasedAt: purchaseDayOf(unit.purchasedAt as Date | null) } : {}),
-    lockedFields: [...new Set([...product.lockedFields, ...unitLocks])],
     fieldSources: Object.keys(fieldSources).length > 0 ? fieldSources : null,
     ...('collections' in product ? { collections: product.collections } : {}),
   } as unknown as FlatItemView<I>;
@@ -169,40 +204,27 @@ export function toItemView<I extends ItemWithProduct>(item: I): FlatItemView<I> 
 
 /**
  * FEAT-05 bookkeeping of one table — the family or the unit, each for its
- * own fields (#471, D1), told apart by `belongs`: a manual edit locks the
- * touched fields and clears their stale non-manual source, `fieldSources`
- * tags the fields this call filled. Returns only the columns that change.
+ * own fields (#471, D1), told apart by `belongs`. A field written by this
+ * call loses its provenance (the value is the member's, #1081), unless the
+ * call gives it one (`fieldSources`: a value received from a source and
+ * checked in the review screen, FEAT-121). Returns the column only when it
+ * changes.
  */
-export function nextLocksAndSources(
-  current: { lockedFields: string[]; fieldSources: Prisma.JsonValue },
+export function nextSources(
+  current: { fieldSources: Prisma.JsonValue },
   belongs: (field: string) => boolean,
-  options: { touched: string[]; fieldSources?: Partial<Record<string, FieldSource>>; isManualEdit: boolean; autoLock: boolean },
-): { lockedFields?: string[]; fieldSources?: Record<string, string> } {
-  const { fieldSources, isManualEdit, autoLock } = options;
-  const touched = options.touched.filter(belongs);
-  const result: { lockedFields?: string[]; fieldSources?: Record<string, string> } = {};
-
-  if (autoLock) {
-    const fieldsToLock = touched.filter((key) => !current.lockedFields.includes(key));
-    if (fieldsToLock.length > 0) result.lockedFields = [...current.lockedFields, ...fieldsToLock];
+  options: { touched: string[]; fieldSources?: Partial<FieldSources> },
+): { fieldSources?: FieldSources } {
+  const given = options.fieldSources ?? {};
+  const existing = fieldSourcesOf(current.fieldSources);
+  const next: FieldSources = { ...existing };
+  for (const key of options.touched.filter(belongs)) {
+    if (!(key in given)) delete next[key];
   }
-
-  const existingSources = fieldSourcesOf(current.fieldSources);
-  const nextSources: Record<string, string> = { ...existingSources };
-  for (const [key, source] of Object.entries(fieldSources ?? {})) {
-    if (source && belongs(key)) nextSources[key] = source;
+  for (const [key, source] of Object.entries(given)) {
+    if (source && belongs(key)) next[key] = source;
   }
-  if (isManualEdit) {
-    // A field the user just edited by hand reclaims 'manual' status — any
-    // stale non-manual tag is cleared unless this very call re-tags it
-    // (e.g. a future OCR confirmation step calling updateItem with both
-    // isManualEdit: true and an explicit fieldSources entry).
-    for (const key of touched) {
-      if (!fieldSources || !(key in fieldSources)) delete nextSources[key];
-    }
-  }
-  if (JSON.stringify(nextSources) !== JSON.stringify(existingSources)) result.fieldSources = nextSources;
-  return result;
+  return JSON.stringify(next) !== JSON.stringify(existing) ? { fieldSources: next } : {};
 }
 
 /**

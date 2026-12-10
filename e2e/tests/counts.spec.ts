@@ -1,4 +1,5 @@
 import { test, expect, type APIRequestContext, type APIResponse } from '@playwright/test';
+import { instanceMonth } from './_helpers';
 
 /**
  * #471 (FEAT-96): every number Glou shows counts bottles and cigars in stock —
@@ -14,8 +15,10 @@ import { test, expect, type APIRequestContext, type APIResponse } from '@playwri
 
 const stamp = () => `${Date.now()}-${Math.round(Math.random() * 1e4)}`;
 const year = new Date().getFullYear();
-// A window holding "now" on either side of New Year, whatever the API's clock.
-const AT_PEAK = { peakMaturityFrom: year - 1, peakMaturityTo: year + 1 };
+// A window holding "now" on either side of New Year, whatever the API's clock;
+// a plateau curve keeps it at its peak all through (FEAT-119: ready to drink
+// below 90 % of the curve, and only a wine at its peak is suggested).
+const AT_PEAK = { peakMaturityFrom: year - 1, peakMaturityTo: year + 1, curveShape: 'PLATEAU' };
 
 type Row = { id: string };
 type Counts = { bottles: number; cigars: number };
@@ -128,11 +131,10 @@ test('a finished bottle leaves the stock and the value, not the spending (FEAT-9
       (await okData<{ spent: number }>(await api.get(`/api/wishlist/budget-envelopes/${envelopeId}/progress`))).spent;
 
     // This month, and last year (nothing bought by this test).
-    const now = new Date();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const lastDay = String(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()).padStart(2, '0');
-    const thisMonth = await createEnvelope(`${now.getFullYear()}-${month}-01`, `${now.getFullYear()}-${month}-${lastDay}`);
-    const lastYear = await createEnvelope(`${year - 1}-01-01`, `${year - 1}-12-31`);
+    // #1071: the instance's month, the one its purchases are dated in.
+    const m = await instanceMonth(api);
+    const thisMonth = await createEnvelope(`${m.year}-${m.month}-01`, `${m.year}-${m.month}-${m.lastDay}`);
+    const lastYear = await createEnvelope(`${m.year - 1}-01-01`, `${m.year - 1}-12-31`);
     const spentBefore = await spent(thisMonth);
     const spentLastYear = await spent(lastYear);
 

@@ -37,15 +37,16 @@ export function useOfflineBlocked(): boolean {
  * A button that needs the network. Offline it stays visible and reachable
  * (never hidden, still focusable), says it is unavailable (`aria-disabled`)
  * and gives the reason on hover and on focus — "Disponible au retour de la
- * connexion" — without doing anything.
+ * connexion", or the button's own `reason` (FEAT-116: « L'import a besoin du
+ * réseau ») — without doing anything.
  */
-export function OfflineBlockedButton({ blocked, onPress, className, children, ...props }: ButtonProps & { blocked: boolean }) {
+export function OfflineBlockedButton({ blocked, reason: ownReason, onPress, className, children, ...props }: ButtonProps & { blocked: boolean; reason?: string }) {
   const { t } = useTranslation();
   const reasonId = useId();
   if (!blocked) {
     return <Button {...props} className={className} onPress={onPress}>{children}</Button>;
   }
-  const reason = t('offline.blocked');
+  const reason = ownReason ?? t('offline.blocked');
   return (
     <>
       <Tooltip {...ACCESSIBLE_POPOVER} content={reason} delay={0}>

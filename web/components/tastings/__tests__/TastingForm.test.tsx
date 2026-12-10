@@ -1,10 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import type { ChangeEvent, ReactElement, ReactNode } from 'react';
 import type { InventoryItem } from '@/lib/inventory/types';
 import type { Product } from '@/lib/products/types';
 import type { TastingNote } from '@/lib/tastings/types';
 import { tastingToFormValues } from '@/lib/tastings/formValues';
+import { frenchT } from '@/lib/products/__tests__/i18n';
 
 // #642: editing a tasting showed its perceived maturity and expert grid empty,
 // saving lost the maturity, and any re-render of the page (a background
@@ -12,8 +13,15 @@ import { tastingToFormValues } from '@/lib/tastings/formValues';
 // #595 / #586: the stock question after a tasting put an opened bottle back
 // to 50 %, and emptied a whole cigar box for one smoked cigar.
 
+// FEAT-119-AC4: the maturity words are the real French bundle's; every other key reads as itself.
+let frT: Awaited<ReturnType<typeof frenchT>>;
+beforeAll(async () => { frT = await frenchT(); });
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o?.count !== undefined ? `${k}|${o.count}` : k), i18n: { language: 'fr' } }),
+  useTranslation: () => ({
+    t: (k: string, o?: Record<string, unknown>) =>
+      (k.startsWith('maturity.') ? frT(k, o) : o?.count !== undefined ? `${k}|${o.count}` : k),
+    i18n: { language: 'fr' },
+  }),
 }));
 
 let inventory: InventoryItem[] = [];
@@ -117,9 +125,15 @@ vi.mock('@heroui/react', async () => {
     Input,
     Textarea,
     // A native select: each SelectItem child becomes an option keyed like it.
-    Select: ({ label, selectedKeys, onSelectionChange, children }: {
+    // `renderValue` (FEAT-119: the step chosen with its source) is shown beside it.
+    Select: ({ label, selectedKeys, onSelectionChange, children, renderValue }: {
       label?: string; selectedKeys?: Iterable<string>; onSelectionChange: (keys: Set<string>) => void; children?: ReactElement | ReactElement[];
+      renderValue?: (items: Array<{ key: string }>) => ReactNode;
     }) => (
+      <>
+      {renderValue && Array.from(selectedKeys ?? []).length > 0 && (
+        <output aria-label={`${label} value`}>{renderValue(Array.from(selectedKeys ?? [], (key) => ({ key })))}</output>
+      )}
       <select
         aria-label={label}
         value={Array.from(selectedKeys ?? [])[0] ?? ''}
@@ -130,6 +144,7 @@ vi.mock('@heroui/react', async () => {
           <option key={String(item.key)} value={String(item.key)}>{String(item.key)}</option>
         ))}
       </select>
+      </>
     ),
     SelectItem: () => null,
     RadioGroup: ({ label, value, onValueChange, children }: {
@@ -221,6 +236,12 @@ describe('editing a tasting (#642)', () => {
     expect(field('tastings.fields.acidite')).toHaveValue(3);
     expect(field('tastings.fields.longueurBouche')).toHaveValue(12);
     expect(field('tastings.fields.notes')).toHaveValue('Long and silky');
+  });
+
+  it('FEAT-119-AC4: writes the felt step with its source « selon votre dégustation »', async () => {
+    render(<TastingForm open onClose={vi.fn()} editNote={editNoteOf(expertTasting)} />);
+    await waitFor(() => expect(field('tastings.fields.readiness')).toHaveValue('PERFECT'));
+    expect(screen.getByRole('status', { name: 'tastings.fields.readiness value' })).toHaveTextContent('À boire · selon votre dégustation');
   });
 
   // Review #818: its bottle (maybe in the trash by now) is not resent unchanged.

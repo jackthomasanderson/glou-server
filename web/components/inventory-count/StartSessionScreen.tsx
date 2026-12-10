@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { useCellars } from '@/hooks/useCellars';
 import { useStartCountSession } from '@/hooks/useInventoryCount';
 import { SingleSelect } from '@/components/ui/SingleSelect';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 type ScopeMode = 'cellar' | 'custom';
 
@@ -65,6 +66,7 @@ export function StartSessionScreen() {
             color="default"
             size="sm"
             fullWidth
+            classNames={{ tab: PHONE_TARGET }}
             aria-label={t('inventoryCount.start.scopeModeAria')}
           >
             <Tab key="cellar" title={t('inventoryCount.start.modeCellar')} />
@@ -124,6 +126,7 @@ export function StartSessionScreen() {
             isDisabled={mode === 'cellar' && (cellars?.length ?? 0) === 0}
             isLoading={startMutation.isPending}
             onPress={handleStart}
+            className={PHONE_TARGET}
           >
             {t('inventoryCount.start.submit')}
           </Button>

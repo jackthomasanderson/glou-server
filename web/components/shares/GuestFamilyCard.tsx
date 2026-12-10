@@ -10,6 +10,7 @@ import { OpenedLevel } from '@/components/inventory/FamilyStockLines';
 import { OpenedReminderDialog } from '@/components/inventory/OpenedReminderDialog';
 import { WhichBottlesDialog } from '@/components/inventory/WhichBottlesDialog';
 import { formatCurrency, formatDate } from '@/lib/format';
+import { SourceReadingsBlocks } from '@/components/enrichment/SourceReadingsBlocks';
 import { familyLines, formatPurchaseDay, hasOwnLevel, lineParts, type LineContext } from '@/lib/products/lines';
 import { movePatch, movesFor, type StockMove } from '@/lib/products/openDrink';
 import { firstStep, footerMoves, fullStep, type FirstStep } from '@/lib/products/openedReminder';
@@ -242,6 +243,8 @@ export function GuestFamilyCard({ family, token, meta, onNoteTasting, onLinkGone
       </ul>
 
       {family.notes && <p className="text-xs text-foreground-500 italic line-clamp-2">{family.notes}</p>}
+      {/* FEAT-121: what a source read, read only (a guest has no « Compléter » button). */}
+      <SourceReadingsBlocks readings={family.readings} />
 
       {writable && (
         <div className="pt-2 mt-1 border-t border-divider flex flex-wrap gap-2">

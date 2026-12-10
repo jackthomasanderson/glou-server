@@ -29,6 +29,11 @@ function draw(isBulkDialogOpen = false) {
       onApply={vi.fn()}
       isSubmitting={false}
       onWinesAction={vi.fn()}
+      selectAll={{
+        pageSelected: false, togglePage: vi.fn(), line: null, pageCount: 1, matchingCount: 1, selectedCount: 1,
+        selectAllMatching: vi.fn(async () => {}), clearSelection: vi.fn(), loading: false, failed: false, allMatching: false, cleared: false,
+      }}
+      onExit={vi.fn()}
     />,
   );
 }

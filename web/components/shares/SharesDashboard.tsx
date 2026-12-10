@@ -20,6 +20,7 @@ import { CreatedGuestShare, ShareFormValues } from '@/lib/shares/types';
 import { ShareCard } from './ShareCard';
 import { ShareForm } from './ShareForm';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 export function SharesDashboard() {
   const { t } = useTranslation();
@@ -93,6 +94,7 @@ export function SharesDashboard() {
               variant="flat"
               startContent={<Plus size={14} />}
               onPress={() => setFormOpen(true)}
+              className={PHONE_TARGET}
             >
               {t('shares.create')}
             </Button>

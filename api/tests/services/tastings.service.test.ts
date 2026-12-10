@@ -2,10 +2,11 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 vi.mock('../../src/lib/prisma', () => ({
   prisma: {
-    tastingNote: { findMany: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), count: vi.fn() },
+    tastingNote: { findMany: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), count: vi.fn(), deleteMany: vi.fn() },
     inventoryItem: { findFirst: vi.fn() },
     product: { findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn() },
     $executeRaw: vi.fn(),
+    $queryRaw: vi.fn(),
     $transaction: vi.fn(),
   },
 }));
@@ -400,5 +401,119 @@ describe('tastingsService — the bottle tasted, as it was (#837)', () => {
     expect(data).not.toHaveProperty('cellarName');
     expect(data).not.toHaveProperty('purchasedAt');
     expect(data).not.toHaveProperty('snapshotAt');
+  });
+});
+
+// FEAT-113: the tastings selected in the journal, deleted for good at once.
+describe('tastingsService.bulkDelete (FEAT-113)', () => {
+  /** The ids the DELETE … RETURNING statement hands back. */
+  const returning = (...ids: string[]) => vi.mocked(prisma.$queryRaw).mockResolvedValue(ids.map((id) => ({ id })) as never);
+  /** The statement sent, its parameters (the ids) apart. */
+  const statement = () => {
+    const [strings, ...values] = vi.mocked(prisma.$queryRaw).mock.calls[0] as unknown as [TemplateStringsArray, ...unknown[]];
+    return { sql: strings.join('?'), values };
+  };
+
+  it('FEAT-113-AC2: deletes every tasting given, in one statement', async () => {
+    returning('t1', 't2', 't3');
+
+    const result = await tastingsService.bulkDelete(['t1', 't2', 't3']);
+
+    expect(result).toEqual({ deleted: 3, notFound: 0, deletedIds: ['t1', 't2', 't3'] });
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(statement().sql).toMatch(/DELETE FROM "tasting_notes" WHERE "id" = ANY\(\?::text\[\]\) RETURNING "id"/);
+    expect(statement().values).toEqual([['t1', 't2', 't3']]);
+  });
+
+  it('FEAT-113: counts the tastings already gone (deleted by another member), the others deleted', async () => {
+    returning('t1');
+
+    const result = await tastingsService.bulkDelete(['t1', 'gone', 'gone-too']);
+
+    expect(result).toEqual({ deleted: 1, notFound: 2, deletedIds: ['t1'] });
+  });
+
+  it('FEAT-120-AC4: names only the tastings this request deleted, in the order sent', async () => {
+    // The database returns rows in no promised order; one was deleted meanwhile.
+    returning('t5', 't1', 't3', 't2');
+
+    const result = await tastingsService.bulkDelete(['t1', 't2', 'gone', 't3', 't5']);
+
+    expect(result).toEqual({ deleted: 4, notFound: 1, deletedIds: ['t1', 't2', 't3', 't5'] });
+  });
+
+  it('FEAT-113-AC4: touches no bottle and no wine: the stock is unchanged', async () => {
+    returning('t1', 't2');
+
+    await tastingsService.bulkDelete(['t1', 't2']);
+
+    // The mocked client has no write on bottles or wines: any would throw.
+    // Nothing is read either: the tastings alone are deleted.
+    expect(prisma.inventoryItem.findFirst).not.toHaveBeenCalled();
+    expect(prisma.product.findFirst).not.toHaveBeenCalled();
+    expect(prisma.product.create).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+});
+
+describe('tastingsService.delete (FEAT-120)', () => {
+  const tastedAt = new Date('2026-10-12T19:00:00.000Z');
+
+  it('FEAT-120-AC1: deletes the tasting and says which wine and day it was', async () => {
+    vi.mocked(prisma.tastingNote.findFirst).mockResolvedValue({
+      tastedAt, product: { producer: 'Domaine Y', name: 'Cuvée X', vintage: 2020 }, item: null,
+    } as never);
+    vi.mocked(prisma.tastingNote.deleteMany).mockResolvedValue({ count: 1 } as never);
+
+    const deleted = await tastingsService.delete('t1');
+
+    expect(deleted).toEqual({ label: 'Domaine Y — Cuvée X (2020)', tastedAt });
+    expect(prisma.tastingNote.deleteMany).toHaveBeenCalledWith({ where: { id: 't1' } });
+  });
+
+  it('FEAT-120-AC1: a tasting known by its bottle only is named by the bottle\'s wine', async () => {
+    vi.mocked(prisma.tastingNote.findFirst).mockResolvedValue({
+      tastedAt, product: null, item: { product: { producer: null, name: 'Cuvée X', vintage: 2020 } },
+    } as never);
+    vi.mocked(prisma.tastingNote.deleteMany).mockResolvedValue({ count: 1 } as never);
+
+    expect(await tastingsService.delete('t1')).toEqual({ label: 'Cuvée X (2020)', tastedAt });
+  });
+
+  it('FEAT-120-AC6: a tasting already deleted is null, and so is one deleted between the read and the delete', async () => {
+    vi.mocked(prisma.tastingNote.findFirst).mockResolvedValueOnce(null as never);
+    expect(await tastingsService.delete('gone')).toBeNull();
+    expect(prisma.tastingNote.deleteMany).not.toHaveBeenCalled();
+
+    vi.mocked(prisma.tastingNote.findFirst).mockResolvedValueOnce({ tastedAt, product: null, item: null } as never);
+    vi.mocked(prisma.tastingNote.deleteMany).mockResolvedValue({ count: 0 } as never);
+    expect(await tastingsService.delete('raced')).toBeNull();
+  });
+});
+
+describe('tastingsService.matchingIds (FEAT-117)', () => {
+  it('FEAT-117-AC3: gives every id the journal shows for the search, newest first, without paging', async () => {
+    vi.mocked(prisma.tastingNote.findMany).mockResolvedValue([{ id: 't2' }, { id: 't1' }] as never);
+
+    const result = await tastingsService.matchingIds(undefined, ' Talbot ', undefined);
+
+    expect(result).toEqual({ ids: ['t2', 't1'] });
+    const args = vi.mocked(prisma.tastingNote.findMany).mock.calls[0]?.[0];
+    expect(args).toMatchObject({ select: { id: true }, orderBy: { tastedAt: 'desc' } });
+    expect(args).not.toHaveProperty('take');
+    expect(args).not.toHaveProperty('skip');
+    expect((args?.where as { OR: unknown[] }).OR).toEqual([
+      { foodPairing: { contains: 'Talbot', mode: 'insensitive' } },
+      { product: { is: { name: { contains: 'Talbot', mode: 'insensitive' } } } },
+      { product: { is: { producer: { contains: 'Talbot', mode: 'insensitive' } } } },
+    ]);
+  });
+
+  it('FEAT-117-AC3: the same filters as the list: by wine, no search', async () => {
+    vi.mocked(prisma.tastingNote.findMany).mockResolvedValue([] as never);
+
+    await tastingsService.matchingIds(undefined, undefined, 'p1');
+
+    expect(vi.mocked(prisma.tastingNote.findMany).mock.calls[0]?.[0]?.where).toEqual({ productId: 'p1' });
   });
 });

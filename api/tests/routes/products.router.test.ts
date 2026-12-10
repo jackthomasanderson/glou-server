@@ -22,6 +22,9 @@ vi.mock('../../src/services/inventory.service', () => ({
 }));
 vi.mock('../../src/services/audit.service', () => ({ auditLog: vi.fn() }));
 vi.mock('../../src/services/stock-movement.service', () => ({ listMovements: vi.fn() }));
+vi.mock('../../src/services/system-config.service', () => ({
+  systemConfigService: { enabledEnrichmentSources: vi.fn(async () => ['vivino']) },
+}));
 
 import { productsRouter } from '../../src/routes/products.router';
 import { errorMiddleware } from '../../src/middleware/error.middleware';
@@ -163,6 +166,53 @@ describe('PATCH /api/products/:id (FEAT-92 c4)', () => {
     const res = await request(app).patch('/api/products/p1').send({ region: 'Médoc' });
 
     expect(res.status).toBe(404);
+  });
+});
+
+// FEAT-121: a review applied writes the values checked with their source, and the readings.
+describe('PATCH /api/products/:id — a review applied (FEAT-121)', () => {
+  const vivino = { source: 'enrichment', provider: 'vivino', url: 'https://www.vivino.com/w/1?year=2015' };
+  const readAt = '2026-12-04T10:00:00.000Z';
+
+  it('FEAT-121-AC3: hands the values checked over with their source and the readings', async () => {
+    vi.mocked(productService.updateDescription).mockResolvedValue({ product: { id: 'p1' }, changes: [] } as never);
+    const body = {
+      region: 'Margaux', peakMaturityFrom: 2026, peakMaturityTo: 2035,
+      vivinoRating: { rating: 4.2, ratingCount: 1234, readAt },
+      fieldSources: { region: vivino, peakMaturityFrom: vivino, peakMaturityTo: vivino, vivinoRating: vivino },
+    };
+
+    const res = await request(app).patch('/api/products/p1').send(body);
+
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(productService.updateDescription).toHaveBeenCalledWith('u1', 'p1', body);
+  });
+
+  it('FEAT-121-AC1: refuses a value said to come from a source switched off, and writes nothing', async () => {
+    const res = await request(app).patch('/api/products/p1').send({
+      region: 'Graves', fieldSources: { region: { source: 'enrichment', provider: 'link', url: 'https://shop.example/w' } },
+    });
+
+    expect(res.status).toBe(404);
+    expect(res.body.error).toBe('ENRICHMENT_SOURCE_DISABLED');
+    expect(productService.updateDescription).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a scan source sent by the client', { region: 'Graves', fieldSources: { region: 'ocr' } }],
+    ['a source on a field the sources never propose', { notes: 'x', fieldSources: { notes: vivino } }],
+    ['a source without the value it tags', { fieldSources: { region: vivino } }],
+    ['a reading without its source', { vivinoRating: { rating: 4, ratingCount: 3, readAt } }],
+    ['a rating said to come from a pasted page', {
+      vivinoRating: { rating: 4, ratingCount: 3, readAt },
+      fieldSources: { vivinoRating: { source: 'enrichment', provider: 'link', url: 'https://shop.example/w' } },
+    }],
+    ['a page of origin that is not https', { region: 'Graves', fieldSources: { region: { ...vivino, url: 'http://www.vivino.com/w/1' } } }],
+  ])('FEAT-121-AC3: refuses %s (400)', async (_case, body) => {
+    const res = await request(app).patch('/api/products/p1').send(body);
+
+    expect(res.status).toBe(400);
+    expect(productService.updateDescription).not.toHaveBeenCalled();
   });
 });
 

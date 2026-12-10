@@ -1,9 +1,10 @@
 import { Router, Request, Response } from 'express';
 import { tastingsService } from '../services/tastings.service';
-import { tastingCreateSchema, tastingPatchSchema } from '../schemas/tastings.schema';
+import { bulkDeleteTastingsSchema, tastingCreateSchema, tastingPatchSchema } from '../schemas/tastings.schema';
 import { paginationQuerySchema } from '../schemas/pagination.schema';
 import { authMiddleware } from '../middleware/auth.middleware';
 import { firstStr, routeParam } from '../lib/http';
+import { logTastingBulkDeletion, logTastingDeletion } from '../lib/tasting-audit';
 
 const router = Router();
 router.use(authMiddleware);
@@ -25,6 +26,17 @@ router.get('/', async (req: Request, res: Response) => {
   const search = firstStr(req.query.search);
   const productId = firstStr(req.query.productId);
   const result = await tastingsService.list(query.data.page, query.data.limit, itemId, search, productId);
+  res.json({ data: result });
+});
+
+// FEAT-117: the ids of every tasting matching the journal's filters, for
+// "Sélectionner les N qui correspondent aux filtres" (same filters as GET /).
+router.get('/ids', async (req: Request, res: Response) => {
+  const result = await tastingsService.matchingIds(
+    firstStr(req.query.itemId),
+    firstStr(req.query.search),
+    firstStr(req.query.productId),
+  );
   res.json({ data: result });
 });
 
@@ -53,8 +65,23 @@ router.patch('/:id', async (req: Request, res: Response) => {
 router.delete('/:id', async (req: Request, res: Response) => {
   const id = routeParam(req.params.id);
   const deleted = await tastingsService.delete(id);
+  logTastingDeletion(req, id, deleted);
   if (!deleted) return res.status(404).json({ error: 'TASTING_NOT_FOUND' });
   res.status(204).send();
+});
+
+// FEAT-113: POST rather than DELETE with a body (which proxies may drop),
+// like /api/products/bulk-trash. Same rights as deleting one tasting: any
+// member (a guest has no session, refused by authMiddleware). FEAT-120: one
+// audit row for the whole action, however many tastings.
+router.post('/bulk-delete', async (req: Request, res: Response) => {
+  const validation = bulkDeleteTastingsSchema.safeParse(req.body);
+  if (!validation.success) {
+    return res.status(400).json({ error: 'VALIDATION_ERROR', details: validation.error.format() });
+  }
+  const { deleted, notFound, deletedIds } = await tastingsService.bulkDelete(validation.data.ids);
+  logTastingBulkDeletion(req, deletedIds, notFound);
+  res.json({ data: { deleted, notFound } });
 });
 
 router.get('/stats/:itemId', async (req: Request, res: Response) => {

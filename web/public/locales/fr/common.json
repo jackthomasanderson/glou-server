@@ -99,15 +99,15 @@
       },
       "BELL": {
         "label": "Cloche",
-        "description": "Monte vers un pic au centre de la fenêtre, puis décline."
+        "description": "Monte vers un pic au centre de la fenêtre de dégustation, puis décline."
       },
       "EARLY_BELL": {
         "label": "Cloche précoce",
-        "description": "Pic tôt dans la fenêtre — vins de soif, Beaujolais, blancs vifs."
+        "description": "Pic tôt dans la fenêtre de dégustation — vins de soif, Beaujolais, blancs vifs."
       },
       "LATE_BELL": {
         "label": "Cloche tardive",
-        "description": "Pic en fin de fenêtre — Bordeaux de garde, certains grands crus."
+        "description": "Pic en fin de fenêtre de dégustation — Bordeaux de garde, certains grands crus."
       },
       "TWIN_PEAK": {
         "label": "Double pic",
@@ -115,15 +115,28 @@
       },
       "PLATEAU": {
         "label": "Plateau",
-        "description": "Maturité constante sur toute la fenêtre — la forme importe peu."
+        "description": "Maturité constante sur toute la fenêtre de dégustation — la forme importe peu."
       }
-    }
+    },
+    "steps": {
+      "tooYoung": "Trop jeune",
+      "ready": "À boire",
+      "atPeak": "À l'apogée",
+      "past": "Passé"
+    },
+    "noWindow": "Fenêtre non définie",
+    "source": {
+      "dates": "selon vos dates",
+      "tasting": "selon votre dégustation"
+    },
+    "withSource": "{{step}} · {{source}}",
+    "withSourceSpoken": "{{step}}, {{source}}"
   },
   "inventory": {
     "validation": {
       "required": "Ce champ est obligatoire",
       "missingFields": "Complétez les champs obligatoires avant d'enregistrer",
-      "peakWindowOrder": "La fin de l'apogée ne peut pas précéder son début",
+      "peakWindowOrder": "La fin de la fenêtre de dégustation ne peut pas précéder son début",
       "tags": "{{max}} étiquettes au plus, de {{length}} caractères chacune",
       "bottleCount": "Entre 1 et {{max}} bouteilles",
       "range": "Entre {{min}} et {{max}}",
@@ -225,11 +238,11 @@
       "fillLevel": "Niveau restant",
       "openedAt": "Ouverte le",
       "reminderDate": "Rappel de consommation",
-      "alertStatus": "Statut apogée",
+      "alertStatus": "Maturité selon vos dates",
       "peakMaturityFrom": "Début",
-      "peakMaturityFromHint": "Première année de la période idéale",
+      "peakMaturityFromHint": "Première année de la fenêtre de dégustation",
       "peakMaturityTo": "Fin",
-      "peakMaturityToHint": "Dernière année de la période idéale",
+      "peakMaturityToHint": "Dernière année de la fenêtre de dégustation",
       "vintage": "Millésime",
       "noVintage": "Laisser vide si sans millésime",
       "color": "Couleur",
@@ -240,9 +253,9 @@
       "alcoholDegree": "Degré d'alcool (%)",
       "alcoholDegreeOptional": "Laissez vide si vous ne le connaissez pas",
       "bottleSize": "Taille de bouteille",
-      "peakMaturity": "Période idéale de dégustation",
+      "peakMaturity": "Fenêtre de dégustation",
       "curveShape": "Courbe de consommation",
-      "curveShapeHint": "Comment la maturité évolue dans la fenêtre. Remplace la référence de cave pour ce vin seulement (toutes ses bouteilles).",
+      "curveShapeHint": "Comment la maturité évolue dans la fenêtre de dégustation. Remplace la référence de cave pour ce vin seulement (toutes ses bouteilles).",
       "needsAeration": "Nécessite aération",
       "serviceTemp": "Température de service",
       "serviceTempPlaceholder": "ex : 16–18 °C",
@@ -280,9 +293,8 @@
       "cellarId": "Cave",
       "slotColumn": "Colonne",
       "slotRow": "Rangée",
-      "alertsPaused": "Alertes d'apogée en pause",
+      "alertsPaused": "Alertes de fenêtre de dégustation en pause",
       "consumptionPostponedUntil": "Reportée jusqu'au",
-      "lockedFields": "Champs verrouillés",
       "isOpened_box": "Boîte entamée",
       "isOpened_cigar": "Cigare entamé",
       "openedAt_cigar": "Entamé le",
@@ -302,17 +314,6 @@
       "white": "Blanc",
       "rosé": "Rosé",
       "orange": "Orange"
-    },
-    "alertStatus": {
-      "none": "Non défini",
-      "approaching": "Approche de l'apogée",
-      "peak": "À l'apogée",
-      "past": "Passé l'apogée"
-    },
-    "alertStatusShort": {
-      "approaching": "Bientôt prêt",
-      "peak": "À boire",
-      "past": "Apogée passé"
     },
     "sealedStatus": {
       "sealed": "Scellé",
@@ -366,8 +367,11 @@
       "sortOptions": {
         "default": "Par défaut",
         "value": "Valeur estimée ↓",
-        "urgency": "Urgence d'apogée",
+        "urgency": "Urgence de dégustation",
         "name": "Nom A→Z"
+      },
+      "sortOptionsHint": {
+        "urgency": "Selon vos dates"
       },
       "minValue": "Min €",
       "maxValue": "Max €",
@@ -410,11 +414,11 @@
     },
     "maturitySuggestion": {
       "apply": "Appliquer",
-      "window": "Apogée : {{from}} – {{to}}"
+      "window": "Fenêtre de dégustation : {{from}} – {{to}}"
     }
   },
   "alerts": {
-    "title": "Alertes d'apogée",
+    "title": "Alertes de fenêtre de dégustation",
     "from": "À partir de",
     "until": "Jusqu'en",
     "paused": "Alerte suspendue",
@@ -467,7 +471,12 @@
       "deleteSuccess": "Dégustation supprimée",
       "createError": "Impossible d'enregistrer la dégustation",
       "updateError": "Impossible de mettre à jour la dégustation",
-      "deleteError": "Impossible de supprimer la dégustation"
+      "deleteError": "Impossible de supprimer la dégustation",
+      "bulkDeleteSuccess_one": "{{count}} dégustation supprimée",
+      "bulkDeleteSuccess_other": "{{count}} dégustations supprimées",
+      "bulkDeletePartial_one": "Dégustations supprimées : {{deleted}}. Une autre n'existait plus (supprimée entre-temps).",
+      "bulkDeletePartial_other": "Dégustations supprimées : {{deleted}}. {{count}} autres n'existaient plus (supprimées entre-temps).",
+      "bulkDeleteError": "Impossible de supprimer les dégustations"
     },
     "wishlist": {
       "createSuccess": "Souhait ajouté",
@@ -777,7 +786,7 @@
     "map": "Plan de cave",
     "columns": {
       "cellar": "Cave",
-      "peak": "Apogée",
+      "peak": "Fenêtre de dégustation",
       "status": "Statut"
     }
   },
@@ -1101,6 +1110,12 @@
       "prevPage": "Précédent",
       "nextPage": "Suivant",
       "pageInfo": "Page {{page}} / {{pages}} — {{total}} entrées",
+      "details": {
+        "tastingDeleted": "{{wine}}, dégustée le {{date}}",
+        "tastingDeletedNoWine": "Dégustée le {{date}}",
+        "tastingsDeleted_one": "{{count}} dégustation supprimée",
+        "tastingsDeleted_other": "{{count}} dégustations supprimées"
+      },
       "actions": {
         "LIST": "Consultation d'une liste",
         "CREATE": "Ajout",
@@ -1158,6 +1173,8 @@
         "SHARE_CREATE": "Lien invité créé",
         "SHARE_REVOKE": "Lien invité révoqué",
         "TRASH_DELETE": "Supprimé définitivement de la corbeille",
+        "TASTING_DELETE": "Dégustation supprimée",
+        "TASTING_BULK_DELETE": "Dégustations supprimées en une fois",
         "ADMIN_MEMBER_DELETE": "Membre supprimé par un administrateur",
         "ADMIN_DELETION_SCHEDULE": "Suppression de compte programmée ou annulée par un administrateur",
         "ADMIN_MEMBER_EXPORT": "Données d'un membre exportées par un administrateur"
@@ -1170,11 +1187,11 @@
       }
     },
     "maturityRefs": {
-      "title": "Références d'apogée",
+      "title": "Références de fenêtre de dégustation",
       "subtitle": "Définissez des fenêtres de dégustation de référence par catégorie, région, couleur ou producteur.",
       "cascadeHint": "Les règles sont évaluées de haut en bas — la première qui correspond à une bouteille l'emporte. Placez vos règles les plus spécifiques au-dessus des règles générales.",
       "add": "Ajouter une référence",
-      "addTitle": "Nouvelle référence d'apogée",
+      "addTitle": "Nouvelle référence de fenêtre de dégustation",
       "editTitle": "Modifier la référence",
       "empty": "Aucune référence configurée.",
       "anyColor": "Toutes les couleurs",
@@ -1187,14 +1204,14 @@
         "name": "Nom",
         "category": "Catégorie",
         "criteria": "Critères",
-        "window": "Fenêtre",
+        "window": "Fenêtre de dégustation",
         "curve": "Courbe",
         "bottles": "Bouteilles",
         "actions": "Actions"
       },
       "fields": {
         "name": "Nom de la référence",
-        "mode": "Calcul de la fenêtre",
+        "mode": "Calcul de la fenêtre de dégustation",
         "windowFromRelative": "Prêt à boire après (ans)",
         "windowToRelative": "Décline après (ans)",
         "windowFromAbsolute": "Première année",
@@ -1211,12 +1228,12 @@
       "hints": {
         "criteria": "Correspondance optionnelle",
         "windowRelative": "Ex : 5 → 15 pour une bouteille buvable de 5 à 15 ans après le millésime",
-        "windowAbsolute": "Ex : 2010 → 2030 pour une fenêtre calendaire fixe",
+        "windowAbsolute": "Ex : 2010 → 2030 pour une fenêtre de dégustation en années fixes",
         "curveShape": "Forme de la courbe de maturité appliquée aux vins correspondants"
       },
       "errors": {
         "nameRequired": "Le nom est obligatoire.",
-        "windowInvalid": "La fin de la fenêtre ne peut pas précéder son début."
+        "windowInvalid": "La fin de la fenêtre de dégustation ne peut pas précéder son début."
       },
       "bottleCount_one": "{{count}} bouteille",
       "bottleCount_other": "{{count}} bouteilles",
@@ -1283,8 +1300,10 @@
     }
   },
   "bulk": {
-    "selected_one": "{{count}} sélectionné",
-    "selected_other": "{{count}} sélectionnés",
+    "selected_one": "{{count, number}} sélectionné",
+    "selected_other": "{{count, number}} sélectionnés",
+    "selected_cigar_one": "{{count, number}} sélectionnée",
+    "selected_cigar_other": "{{count, number}} sélectionnées",
     "title": "Actions groupées",
     "subtitle_one": "Modifier {{count}} bouteille",
     "subtitle_other": "Modifier {{count}} bouteilles simultanément",
@@ -1446,7 +1465,7 @@
       "item": "Produit dégusté",
       "tastedAt": "Date de dégustation",
       "rating": "Note",
-      "readiness": "Maturité perçue",
+      "readiness": "Maturité ressentie",
       "context": "Contexte",
       "notes": "Notes de dégustation",
       "foodPairing": "Accord mets",
@@ -1463,8 +1482,8 @@
     },
     "readiness": {
       "TOO_YOUNG": "Trop jeune",
-      "PERFECT": "À point",
-      "PEAK": "À son apogée",
+      "PERFECT": "À boire",
+      "PEAK": "À l'apogée",
       "PAST": "Passé"
     },
     "stockUpdate": {
@@ -1564,6 +1583,19 @@
       "load": "Impossible de charger les dégustations.",
       "saveFailed": "Impossible d'enregistrer la dégustation. Veuillez réessayer.",
       "required": "Ce champ est obligatoire"
+    },
+    "selection": {
+      "region": "Dégustations sélectionnées",
+      "selected_one": "{{count, number}} sélectionnée",
+      "selected_other": "{{count, number}} sélectionnées",
+      "select": "Sélectionner la dégustation de {{name}} du {{date}}",
+      "delete": "Supprimer"
+    },
+    "bulkDelete": {
+      "title_one": "Supprimer {{count, number}} dégustation ?",
+      "title_other": "Supprimer {{count, number}} dégustations ?",
+      "confirm_one": "Cette dégustation sera supprimée définitivement : elle ne pourra pas être restaurée. Le stock ne change pas.",
+      "confirm_other": "Ces {{count, number}} dégustations seront supprimées définitivement : elles ne pourront pas être restaurées. Le stock ne change pas."
     }
   },
   "consumptionPlan": {
@@ -1585,7 +1617,7 @@
     "suggestions": {
       "title": "À boire maintenant / prochainement",
       "empty": "Aucune suggestion pour le moment",
-      "emptyHint": "Vos bouteilles à leur apogée ou entamées apparaîtront ici.",
+      "emptyHint": "Vos bouteilles à l'apogée, passées ou entamées apparaîtront ici.",
       "loadError": "Impossible de charger les suggestions.",
       "consume": "Consommer",
       "postpone": "Reporter",
@@ -1594,7 +1626,7 @@
       "finishOpenedBox_other": "Finir la boîte entamée ({{count}} restants)"
     },
     "reasons": {
-      "peak_window": "Apogée",
+      "peak_window": "Fenêtre de dégustation",
       "opened": "Entamée",
       "rotation": "Rotation de stock"
     }
@@ -1750,7 +1782,7 @@
       "cigarHumidor": "Cigares en humidor",
       "cigarHumidorHint": "Préservés sous hygrométrie contrôlée",
       "urgentDegustation": "Urgence de dégustation",
-      "urgentDegustationHint": "Bouteilles à l'apogée ou l'ayant dépassé",
+      "urgentDegustationHint": "Bouteilles à l'apogée ou passées, selon vos dates",
       "cigarCount_one": "{{count}} cigare",
       "cigarCount_other": "{{count}} cigares"
     },
@@ -1844,38 +1876,39 @@
     },
     "garde": {
       "title": "Planning de garde",
-      "subtitle": "Distribution temporelle des bouteilles par année d'apogée optimale",
-      "noData": "Aucune fenêtre d'apogée renseignée dans votre inventaire.",
-      "bottles_one": "bouteille à l'apogée",
-      "bottles_other": "bouteilles à l'apogée",
-      "chartSummary": "Graphique en barres : nombre de bouteilles atteignant leur apogée chaque année, {{years}} années de {{from}} à {{to}}.",
+      "subtitle": "Répartition des bouteilles sur les années de leur fenêtre de dégustation",
+      "noData": "Aucune fenêtre de dégustation renseignée dans votre inventaire.",
+      "bottles_one": "bouteille à boire",
+      "bottles_other": "bouteilles à boire",
+      "chartSummary": "Graphique en barres : nombre de bouteilles à boire chaque année, {{years}} années de {{from}} à {{to}}.",
       "showData": "Afficher les données",
       "yearColumn": "Année",
-      "countColumn": "Bouteilles à l'apogée"
+      "countColumn": "Bouteilles à boire"
     },
     "caves": {
       "title": "Répartition par cave",
       "noCellar": "Sans cave"
     },
     "maturity": {
-      "title": "Planning optimal de consommation (Apogée)",
+      "title": "Maturité selon vos dates",
       "season": "Saison {{year}}",
-      "description": "Cette projection indique la période idéale pour consommer vos bouteilles afin de préserver l'intégrité de leurs arômes.",
-      "preserve": "À préserver en cave / humidor",
-      "atPeak": "À l'apogée (À consommer en priorité)",
-      "pastPeak": "Apogée dépassé (À consommer d'urgence)",
-      "noWindow": "Sans fenêtre de maturité renseignée",
+      "description": "Où en sont vos bouteilles dans leur fenêtre de dégustation, cette année.",
+      "preserve": "Trop jeune",
+      "atPeak": "À l'apogée",
+      "pastPeak": "Passé",
+      "noWindow": "Fenêtre non définie",
       "countLabel_one": "{{count}} ({{percent}} %)",
       "countLabel_other": "{{count}} ({{percent}} %)",
       "humidorTip": "Conseil de l'Humidor",
-      "humidorTipText": "Les cigares cubains bénéficient d'une hygrométrie stable de 70 %. Évitez les chocs thermiques pour préserver la souplesse de la cape."
+      "humidorTipText": "Les cigares cubains bénéficient d'une hygrométrie stable de 70 %. Évitez les chocs thermiques pour préserver la souplesse de la cape.",
+      "ready": "À boire"
     },
     "tastingInsights": {
       "title": "Statistiques de dégustation",
       "producers": "Producteurs les mieux notés",
       "topItems": "Meilleures entrées",
       "flopItems": "Entrées les moins bien notées",
-      "readiness": "Distribution des maturités",
+      "readiness": "Maturité ressentie, selon vos dégustations",
       "empty": "Notez vos dégustations pour voir vos statistiques personnelles apparaître ici."
     },
     "valuation": {
@@ -2136,7 +2169,7 @@
       "securityLocked": "Les alertes de sécurité (connexion depuis un nouvel appareil, changement de mot de passe, d'email, de nom d'utilisateur ou de double authentification) vous préviennent quand quelqu'un d'autre utilise votre compte : elles ne peuvent pas être désactivées. Elles partent toujours à l'email de votre compte, même si le canal email est désactivé. Gotify n'en reçoit une copie que si vous l'avez activé.",
       "securityLockedNoChannel": "Les alertes de sécurité (connexion depuis un nouvel appareil, changement de mot de passe, d'email, de nom d'utilisateur ou de double authentification) vous préviennent quand quelqu'un d'autre utilise votre compte : elles ne peuvent pas être désactivées. Ce serveur ne peut envoyer ni email ni message Gotify : elles ne peuvent pas vous parvenir tant que votre administrateur n'a pas configuré l'email.",
       "securityLockedNoEmail": "Les alertes de sécurité (connexion depuis un nouvel appareil, changement de mot de passe, d'email, de nom d'utilisateur ou de double authentification) vous préviennent quand quelqu'un d'autre utilise votre compte : elles ne peuvent pas être désactivées. Ce serveur ne peut pas envoyer d'email : elles ne vous parviennent que par Gotify, si vous l'activez. Demandez à votre administrateur de configurer l'email.",
-      "peak": "Apogée atteint",
+      "peak": "Fenêtre de dégustation ouverte",
       "temperature": "Variations température/hygrométrie",
       "security": "Sécurité du compte",
       "backup": "Échec des sauvegardes",
@@ -2148,8 +2181,8 @@
       "description": "Aucune notification pendant cette plage horaire",
       "droppedLead": "Supprimés, pas différés.",
       "dropped": "Un message qui tombe dans cette plage est perdu : il n'est pas envoyé plus tard.",
-      "details": "Les alertes d'apogée et le contrôle quotidien de l'humidor partent à {{hour}} h ; les alertes de sécurité de votre compte passent toujours.",
-      "detailsAdmin": "Les alertes d'apogée et le contrôle quotidien de l'humidor partent à {{hour}} h ; les alertes de sécurité de votre compte, les échecs de sauvegarde et les avis sur les comptes des membres passent toujours.",
+      "details": "Les alertes de fenêtre de dégustation et le contrôle quotidien de l'humidor partent à {{hour}} h ; les alertes de sécurité de votre compte passent toujours.",
+      "detailsAdmin": "Les alertes de fenêtre de dégustation et le contrôle quotidien de l'humidor partent à {{hour}} h ; les alertes de sécurité de votre compte, les échecs de sauvegarde et les avis sur les comptes des membres passent toujours.",
       "timeZone": "Heures du fuseau de l'instance : {{timeZone}}.",
       "otherTimeZone": "Votre appareil est réglé sur {{deviceTimeZone}} : choisissez les heures telles qu'elles se lisent à {{timeZone}}.",
       "from": "De",
@@ -2201,7 +2234,11 @@
       "network": "Les liens de réinitialisation du mot de passe sont construits à partir de l'URL publique : sa modification est confirmée.",
       "retention": "Des délais plus courts suppriment définitivement les données plus anciennes au prochain nettoyage, entrées du journal d'audit comprises : cette modification est confirmée.",
       "backup": "Couper les sauvegardes automatiques, ou garder leurs fichiers moins de jours, laisse moins de moyens de récupérer les données : cette modification est confirmée.",
-      "registration": "Ouvrir l'inscription permet à quiconque atteint cette instance de créer un compte : cette modification est confirmée."
+      "registration": "Ouvrir l'inscription permet à quiconque atteint cette instance de créer un compte : cette modification est confirmée.",
+      "enrichment": {
+        "vivino": "Cette source envoie le producteur, le nom et le millésime d'un vin à Vivino : sa modification est confirmée.",
+        "link": "Cette source ouvre les pages dont les membres collent l'adresse : sa modification est confirmée."
+      }
     },
     "tabs": {
       "notifications": "Notifications",
@@ -2302,7 +2339,7 @@
         "backup": "Sauvegardes",
         "network": "URL publique et réseau",
         "registration": "Inscription",
-        "integrations": "Intégrations"
+        "enrichment": "Compléter les fiches depuis des sites"
       },
       "fields": {
         "smtpEnabled": "Envoi d'e-mails",
@@ -2327,8 +2364,8 @@
         "publicUrl": "URL publique",
         "accessMode": "Mode d'accès",
         "registrationOpen": "Inscription de nouveaux comptes",
-        "vivinoKeyEnc": "Clé API Vivino",
-        "whiskybaseKeyEnc": "Clé API Whiskybase"
+        "enrichmentVivinoEnabled": "Source Vivino",
+        "enrichmentLinkEnabled": "Source « Coller un lien »"
       },
       "values": {
         "accessMode": {
@@ -2487,6 +2524,25 @@
       "description": "Une fois le premier compte (l'admin de l'instance) créé, l'inscription anonyme est fermée par défaut. Activez-la pour permettre à de nouveaux membres de s'inscrire eux-mêmes.",
       "enabled": "Autoriser l'inscription de nouveaux comptes",
       "saved": "Paramètre d'inscription enregistré."
+    },
+    "enrichment": {
+      "title": "Compléter les fiches depuis des sites",
+      "description": "Chaque source ajoute aux fiches des vins des boutons « Compléter depuis… ». Le membre valide chaque valeur avant qu'elle soit enregistrée.",
+      "sources": {
+        "vivino": {
+          "name": "Vivino",
+          "explanation": "Quand un membre complète une fiche, ou saisit un nom et un producteur dans le formulaire d'ajout, le serveur de votre instance interroge vivino.com avec le producteur, le nom et le millésime du vin. Rien d'autre n'est envoyé : ni vos caves, ni les noms de vos membres. Le membre valide chaque valeur avant qu'elle soit enregistrée."
+        },
+        "link": {
+          "name": "Coller un lien",
+          "explanation": "Quand un membre colle l'adresse d'une page, le serveur de votre instance ouvre cette page et lit les informations qu'elle publie sur le produit. Seule l'adresse collée est contactée."
+        }
+      },
+      "note": "Désactivé par défaut. Vivino n'offre pas d'accès officiel et ses conditions d'utilisation n'autorisent pas cette lecture : vous êtes responsable des sources que vous activez. Les membres ne sont pas prévenus individuellement : votre choix vaut consentement. Éteindre une source retire ses boutons immédiatement.",
+      "on": "Activé",
+      "off": "Désactivé",
+      "switchLabel": "{{source}}, {{state}}",
+      "saved": "Sources enregistrées."
     }
   },
   "onboarding": {
@@ -2591,7 +2647,12 @@
       "confirmError": "L'import a échoué : réessayez. Les bouteilles déjà en stock ne seront pas importées une seconde fois.",
       "uploadErrors": {
         "FILE_TOO_LARGE": "Ce fichier est trop volumineux pour être envoyé (2 Mo au maximum). Scindez-le en plusieurs fichiers plus petits.",
-        "INVALID_FILE_TYPE": "Ce fichier n'est pas un CSV. Enregistrez-le au format « CSV UTF-8 » puis réessayez."
+        "INVALID_FILE_TYPE": "Ce fichier n'est pas un CSV. Enregistrez-le au format « CSV UTF-8 » puis réessayez.",
+        "INVALID_COLUMN_CHOICES": "Le choix des colonnes n'a pas pu être lu. Choisissez de nouveau le fichier, puis réessayez.",
+        "UNKNOWN_FIELD": "Cette information ne peut pas être importée. Choisissez-en une autre dans la liste.",
+        "DUPLICATE_FIELD": "Cette information est déjà lue dans une autre colonne. Une information ne vient que d'une colonne à la fois.",
+        "UNKNOWN_COLUMN": "Cette colonne n'existe plus dans le fichier. Choisissez de nouveau le fichier, puis réessayez.",
+        "DUPLICATE_COLUMN": "Cette colonne a reçu deux choix à la fois. Choisissez de nouveau le fichier, puis réessayez."
       },
       "rowQuantity_one": "{{count}} bouteille",
       "rowQuantity_other": "{{count}} bouteilles",
@@ -2633,6 +2694,7 @@
         "REGION_TOO_LONG": "La région dépasse 200 caractères",
         "MISSING_COLUMNS_one": "Colonne obligatoire absente : {{columns}}. Aucune ligne n'a été lue.",
         "MISSING_COLUMNS_other": "Colonnes obligatoires absentes : {{columns}}. Aucune ligne n'a été lue.",
+        "TOO_MANY_COLUMNS": "Ce fichier a plus de {{max}} colonnes : ce n'est pas un export de cave reconnu. Supprimez les colonnes inutiles dans votre tableur, puis réessayez.",
         "INVALID_ROW": "Ligne invalide",
         "UNRECOGNIZED_COLUMNS": "En-tête non reconnu : aucune colonne attendue (nom, producteur, catégorie, millésime…) n'a été trouvée",
         "INVALID_ENCODING": "Ce fichier n'est pas enregistré en UTF-8 : les caractères accentués ont été perdus. Dans Excel, utilisez « Fichier → Enregistrer sous » et choisissez « CSV UTF-8 (délimité par des virgules) », puis réessayez.",
@@ -2650,7 +2712,42 @@
         "LOCATION_TOO_LONG": "L'emplacement dépasse 200 caractères",
         "INVALID_ESTIMATED_VALUE": "Valeur estimée invalide",
         "INVALID_NEEDS_REVIEW": "Valeur « à vérifier » invalide (oui ou non)"
-      }
+      },
+      "columns": {
+        "title": "Colonnes du fichier",
+        "noneRecognized": "Glou n'a reconnu aucune colonne. Choisissez ce que contient chacune.",
+        "allRequired": "Nom, producteur et catégorie sont renseignés",
+        "requiredFrom": "{{field}} : « {{header}} »",
+        "missing": {
+          "name": "Il manque une colonne pour le nom.",
+          "producer": "Il manque une colonne pour le producteur.",
+          "category": "Il manque une colonne pour la catégorie."
+        },
+        "confirmMissing": {
+          "name": "Associez une colonne au nom pour continuer.",
+          "producer": "Associez une colonne au producteur pour continuer.",
+          "category": "Associez une colonne à la catégorie pour continuer."
+        },
+        "confirmUpdating": "Calcul de l'aperçu en cours.",
+        "updating": "Mise à jour…",
+        "example": "Exemple : {{value}}",
+        "empty": "(vide)",
+        "nth": "{{header}} (colonne {{position}})",
+        "ignored": "Ignorée",
+        "states": {
+          "recognized": "Reconnue",
+          "chosen": "Choisie",
+          "ignored": "Ignorée"
+        },
+        "takenBy": "vient de « {{header}} »",
+        "selectLabel": "Information de la colonne « {{header}} », exemple « {{sample}} », {{state}}",
+        "selectLabelEmpty": "Information de la colonne « {{header}} », sans exemple, {{state}}",
+        "moved_one": "{{field}} vient maintenant de « {{header}} » ; {{displaced}} est ignorée.",
+        "moved_other": "{{field}} vient maintenant de « {{header}} » ; {{displaced}} sont ignorées.",
+        "quoted": "« {{header}} »"
+      },
+      "confirmUnits": "Importer {{what}}",
+      "confirmBoth": "Importer {{bottles}} et {{cigars}}"
     },
     "summary": {
       "title": "Tout est prêt !",
@@ -2820,7 +2917,8 @@
       "rejected": "Non enregistré : le serveur a refusé cette valeur.",
       "changed": "Non enregistré : la ligne a changé entre-temps.",
       "slotChoice": "Non enregistré : cette ligne est rangée dans des cases du plan. Refaites le geste depuis la fiche du vin pour dire de quelle case vient la bouteille."
-    }
+    },
+    "blockedSearch": "Cette recherche a besoin du réseau"
   },
   "scan": {
     "launchButton": "Scanner une étiquette",
@@ -3079,10 +3177,10 @@
       "goneCigar": "Plus de cigare",
       "lastActivity": "Dernière fois le {{date}}",
       "spoken": {
-        "bottles_one": "{{count}} bouteille",
-        "bottles_other": "{{count}} bouteilles",
-        "cigars_one": "{{count}} cigare",
-        "cigars_other": "{{count}} cigares",
+        "bottles_one": "{{count, number}} bouteille",
+        "bottles_other": "{{count, number}} bouteilles",
+        "cigars_one": "{{count, number}} cigare",
+        "cigars_other": "{{count, number}} cigares",
         "full_one": "{{count}} bouteille pleine",
         "full_other": "{{count}} bouteilles pleines",
         "openedLevel": "1 entamée à {{level}} %",
@@ -3134,10 +3232,10 @@
     },
     "selectWine": "Sélectionner {{name}}",
     "bulkSummary": "{{wines}}, {{bottles}}",
-    "wines_one": "{{count}} vin",
-    "wines_other": "{{count}} vins",
-    "wines_cigar_one": "{{count}} référence",
-    "wines_cigar_other": "{{count}} références",
+    "wines_one": "{{count, number}} vin",
+    "wines_other": "{{count, number}} vins",
+    "wines_cigar_one": "{{count, number}} référence",
+    "wines_cigar_other": "{{count, number}} références",
     "stats": {
       "gone_one": "{{count}} bue ou partie, non comptée",
       "gone_other": "{{count}} bues ou parties, non comptées",
@@ -3542,5 +3640,214 @@
       "removed": "Retiré"
     },
     "onlyAttention": "Seulement des points d'attention, affichés plus haut."
+  },
+  "importFile": {
+    "button": "Importer un fichier",
+    "offline": "L'import a besoin du réseau",
+    "moreActions": "Plus d'actions",
+    "emptyHint": "Vous venez d'une autre application ? Importez l'export de CellarTracker, de Vivino ou d'un tableur.",
+    "emptyHintCigars": "Importez votre fichier, par exemple depuis un tableur.",
+    "emptyHintCellars": "Votre fichier peut nommer vos caves : Glou les crée à l'import."
+  },
+  "enrichment": {
+    "mention": {
+      "text": "selon {{site}}",
+      "label": "selon {{site}}, voir la page d'origine (nouvel onglet)"
+    },
+    "section": "Compléter la fiche",
+    "fromVivino": "Compléter depuis Vivino",
+    "fromLink": "Compléter depuis un lien",
+    "pending": "Recherche en cours…",
+    "readOn": "lue le {{date}}",
+    "readOn_masculine": "lu le {{date}}",
+    "announce": {
+      "searching": "Recherche Vivino en cours",
+      "applied_one": "{{count}} champ appliqué",
+      "applied_other": "{{count}} champs appliqués",
+      "applied_zero": "Aucun champ appliqué",
+      "ready": "Propositions prêtes"
+    },
+    "reason": {
+      "producer": "Indiquez le producteur."
+    },
+    "auto": {
+      "searching": "Recherche d'une fiche Vivino…",
+      "found": "Une fiche Vivino correspond.",
+      "see": "Voir les propositions",
+      "none": "Aucune proposition de Vivino pour l'instant."
+    },
+    "link": {
+      "title": "Compléter depuis un lien",
+      "address": "Adresse de la page",
+      "invalid": "Cette adresse n'est pas valide.",
+      "search": "Chercher",
+      "needAddress": "Collez l'adresse de la page pour chercher."
+    },
+    "message": {
+      "noMatch": "Aucune fiche Vivino ne correspond assez à ce vin.",
+      "noMatchHint": "Vérifiez le producteur, le nom et le millésime.",
+      "otherColor": "Vivino ne connaît ce producteur qu'en une autre couleur.",
+      "changed": "Vivino a changé ses pages, cette source est momentanément inutilisable.",
+      "unavailable": "Vivino est indisponible, réessayez dans quelques minutes.",
+      "tooMany": "Trop de recherches, réessayez dans quelques minutes.",
+      "noData": "Cette page ne publie aucune donnée lisible sur le vin.",
+      "linkUnreachable": "Cette page ne répond pas. Vérifiez l'adresse ou réessayez dans quelques minutes.",
+      "tooLarge": "Cette page est trop volumineuse pour être lue.",
+      "disabled": "Cette source a été désactivée par l'administrateur.",
+      "photoFailed": "Les champs cochés sont appliqués. La photo n'a pas pu être récupérée.",
+      "photoTooLarge": "Les champs cochés sont appliqués. La photo est trop lourde.",
+      "unchanged": "La fiche n'a pas changé."
+    },
+    "value": {
+      "rating_one": "{{rating}} / 5 · {{formattedCount}} avis",
+      "rating_other": "{{rating}} / 5 · {{formattedCount}} avis",
+      "rating_zero": "{{rating}} / 5 · {{formattedCount}} avis",
+      "window": "{{from}} à {{to}}",
+      "windowFrom": "à partir de {{from}}",
+      "windowTo": "jusqu'en {{to}}"
+    },
+    "review": {
+      "title": "Compléter depuis {{site}}",
+      "proposals": "Propositions selon {{site}}",
+      "seePage": "Voir la page",
+      "seePageLabel": "Voir la page sur {{site}} (nouvel onglet)",
+      "columns": {
+        "field": "Champ",
+        "current": "Valeur actuelle",
+        "proposed": "Valeur proposée",
+        "box": "Case"
+      },
+      "currentShort": "Actuelle :",
+      "proposedShort": "Proposée :",
+      "notSet": "Non renseigné",
+      "add": "Ajouter",
+      "replace": "Remplacer",
+      "boxAdd": "{{field}} : ajouter « {{to}} », selon {{site}}",
+      "boxReplace": "{{field}} : remplacer « {{from}} » par « {{to}} », selon {{site}}",
+      "photo": "Photo",
+      "noPhoto": "Aucune photo",
+      "photoKept": "Photo actuelle",
+      "usePhoto": "Utiliser cette photo",
+      "photoAlt": "Photo proposée par {{site}} pour {{name}}",
+      "photoStored": "Glou la télécharge et la range avec vos photos.",
+      "previewUnavailable": "Aperçu de la photo indisponible",
+      "rating": "Note Vivino",
+      "seenPrice": "Prix vu",
+      "seenPriceVivino": "Prix vu sur Vivino",
+      "taste": "Goût selon Vivino",
+      "apart": "Gardé à part, hors de la valeur de votre cave",
+      "apartHint": "Ces informations ne comptent ni dans la valeur de votre cave ni dans vos dépenses.",
+      "needOne": "Cochez au moins un champ pour appliquer.",
+      "apply_one": "Appliquer {{count}} champ",
+      "apply_other": "Appliquer {{count}} champs",
+      "apply_zero": "Appliquer",
+      "count_one": "{{count}} champ coché sur {{total}}",
+      "count_other": "{{count}} champs cochés sur {{total}}",
+      "count_zero": "{{count}} champ coché sur {{total}}"
+    },
+    "onVivino": {
+      "title": "Sur Vivino",
+      "notCounted": "Ne compte pas dans la valeur de votre cave."
+    },
+    "tasteBlock": {
+      "title": "Goût selon Vivino",
+      "aromas": "Arômes les plus cités"
+    },
+    "taste": {
+      "balanced": "équilibré",
+      "between": ", entre {{low}} et {{high}}",
+      "step": {
+        "very": "très {{pole}}",
+        "rather": "plutôt {{pole}}"
+      },
+      "intensity": {
+        "name": "Corps",
+        "low": "léger",
+        "high": "puissant"
+      },
+      "sweetness": {
+        "name": "Sucrosité",
+        "low": "sec",
+        "high": "doux"
+      },
+      "tannin": {
+        "name": "Tanins",
+        "low": "souple",
+        "high": "tannique"
+      },
+      "acidity": {
+        "name": "Acidité",
+        "low": "douce",
+        "high": "vive"
+      },
+      "fizziness": {
+        "name": "Effervescence",
+        "low": "fine",
+        "high": "vive"
+      }
+    },
+    "flavor": {
+      "black_fruit": "Fruits noirs",
+      "red_fruit": "Fruits rouges",
+      "citrus_fruit": "Agrumes",
+      "tree_fruit": "Fruits à pépins ou à noyau",
+      "tropical_fruit": "Fruits tropicaux",
+      "dried_fruit": "Fruits secs",
+      "oak": "Boisé",
+      "earth": "Terre",
+      "spices": "Épices",
+      "floral": "Floral",
+      "vegetal": "Végétal",
+      "microbio": "Fermentation",
+      "non_oak": "Sans bois"
+    },
+    "received": {
+      "title": "Reçu d'une source",
+      "hint": "Ces valeurs viennent d'un site ; modifiez-en une et sa mention disparaît.",
+      "photo": "Photo"
+    }
+  },
+  "selectAll": {
+    "region": "Vins sélectionnés",
+    "region_cigar": "Références sélectionnées",
+    "selectPage": "Tout sélectionner sur la page",
+    "unselectPage": "Désélectionner la page",
+    "pageSelected_one": "Celui de cette page est sélectionné.",
+    "pageSelected_other": "Les {{count, number}} de cette page sont sélectionnés.",
+    "pageSelected_cigar_one": "Celle de cette page est sélectionnée.",
+    "pageSelected_cigar_other": "Les {{count, number}} de cette page sont sélectionnées.",
+    "pageSelected_tasting_one": "Celle de cette page est sélectionnée.",
+    "pageSelected_tasting_other": "Les {{count, number}} de cette page sont sélectionnées.",
+    "selectMatching": "Sélectionner les {{n}} qui correspondent aux filtres",
+    "allSelected_one": "Celui qui correspond aux filtres est sélectionné.",
+    "allSelected_other": "Les {{count, number}} qui correspondent aux filtres sont sélectionnés.",
+    "allSelected_cigar_one": "Celle qui correspond aux filtres est sélectionnée.",
+    "allSelected_cigar_other": "Les {{count, number}} qui correspondent aux filtres sont sélectionnées.",
+    "allSelected_tasting_one": "Celle qui correspond aux filtres est sélectionnée.",
+    "allSelected_tasting_other": "Les {{count, number}} qui correspondent aux filtres sont sélectionnées.",
+    "clear": "Effacer la sélection",
+    "allMatchingSuffix": ", tous ceux qui correspondent aux filtres",
+    "allMatchingSuffix_cigar": ", toutes celles qui correspondent aux filtres",
+    "allMatchingSuffix_tasting": ", toutes celles qui correspondent aux filtres",
+    "clearedPrefix": "Sélection effacée, ",
+    "loading": "Récupération de tout ce qui correspond aux filtres…",
+    "loadError": "Impossible de récupérer tout ce qui correspond aux filtres : la sélection n'a pas changé. Réessayez."
+  },
+  "batchProgress": {
+    "label": "Avancement",
+    "value": "{{done}} / {{total}}",
+    "interrupted_one": "Interrompu : {{done}} vin sur {{total}} traité. Le reste n'a pas été modifié.",
+    "interrupted_other": "Interrompu : {{done}} vins sur {{total}} traités. Le reste n'a pas été modifié.",
+    "interrupted_cigar_one": "Interrompu : {{done}} référence sur {{total}} traitée. Le reste n'a pas été modifié.",
+    "interrupted_cigar_other": "Interrompu : {{done}} références sur {{total}} traitées. Le reste n'a pas été modifié.",
+    "interrupted_tasting_one": "Interrompu : {{done}} dégustation sur {{total}} supprimée. Les autres n'ont pas été supprimées.",
+    "interrupted_tasting_other": "Interrompu : {{done}} dégustations sur {{total}} supprimées. Les autres n'ont pas été supprimées.",
+    "resume": "Relancer le reste",
+    "reason": {
+      "other": "La dernière demande a échoué.",
+      "COUNT_ABOVE_STOCK": "Un des vins n'a plus autant de bouteilles en cave.",
+      "QUANTITY_TOO_LARGE": "Une ligne de cette cave dépasserait 1 000 bouteilles.",
+      "CELLAR_NOT_FOUND": "Cette cave n'existe plus."
+    }
   }
 }

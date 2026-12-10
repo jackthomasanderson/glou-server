@@ -1,7 +1,7 @@
 'use client';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Chip, Drawer, DrawerContent, Spinner, Tooltip } from '@heroui/react';
+import { Button, Drawer, DrawerContent, Spinner, Tooltip } from '@heroui/react';
 import { ACCESSIBLE_POPOVER } from '@/components/ui/accessiblePopover';
 import {
   X, Pencil, Flame, Thermometer, Droplets, Wine, BookMarked, Leaf, QrCode,
@@ -10,7 +10,10 @@ import {
 import { isIntactItem, unitKind } from '@shared/units';
 import { useCellars, useRemoveSlot } from '@/hooks/useCellars';
 import { notifyError } from '@/lib/toast';
-import { useProductDetail, useProductMovements } from '@/hooks/useProducts';
+import { useProductDetail, useProductMovements, useUpdateProduct } from '@/hooks/useProducts';
+import { EnrichmentSection } from '@/components/enrichment/EnrichmentSection';
+import { SourceReadingsBlocks } from '@/components/enrichment/SourceReadingsBlocks';
+import type { ReviewApplied, ReviewCurrent } from '@/lib/enrichment/review';
 import { qk } from '@/lib/queryKeys';
 import { useQueryClient } from '@tanstack/react-query';
 import { useUpdateInventoryItem } from '@/hooks/useInventory';
@@ -33,7 +36,7 @@ import { familyLines, formatPurchaseDay, hasOwnLevel, tastingBottleLabel, type L
 import type { InventoryCategory } from '@/lib/inventory/types';
 import type { ProductDetailView, ProductItem } from '@/lib/products/types';
 import { QrCodeModal } from './QrCodeModal';
-import { PHONE_ICON_END, PHONE_ICON_START } from '@/components/ui/touchTarget';
+import { PHONE_ICON_END, PHONE_ICON_START, PHONE_TARGET } from '@/components/ui/touchTarget';
 import { formatHistoryValue, historyFieldLabel } from '@/lib/inventory/history-format';
 import { FieldSourceBadge } from './FieldSourceBadge';
 import { FamilyStockLines } from './FamilyStockLines';
@@ -48,6 +51,8 @@ import { ReviewLineActions } from './ReviewLineActions';
 import { historyNounOf } from '@/lib/products/stockActions';
 import { OfflineBlockedButton, useOfflineBlocked } from '@/components/offline/OfflineBlockedButton';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { computedMaturityStep, TASTING_MATURITY_STEP } from '@shared/maturity';
+import { MaturityStepChip } from './MaturityStep';
 
 
 function InfoCard({ icon, label, value, valueClassName }: {
@@ -84,8 +89,6 @@ const SHEET_FIELDS = [
 const LISTED_VALUES: Partial<Record<(typeof SHEET_FIELDS)[number], string>> = {
   color: 'inventory.color', sparklingType: 'inventory.sparklingTypes', sugarLevel: 'inventory.sugarLevels',
 };
-
-const READINESS_COLOR = { TOO_YOUNG: 'default', PERFECT: 'success', PEAK: 'warning', PAST: 'danger' } as const;
 
 /** Average of the rated tastings, null when none is rated. */
 function averageRating(tastings: ProductDetailView['tastings']): number | null {
@@ -146,6 +149,21 @@ export interface FamilyDrawerProps {
  * The state of a group of bottles is never set from here: only the level
  * of a bottle already opened (a single copy, nothing detached).
  */
+/** What the sheet holds now, as the review of a source shows it (« valeur actuelle »). */
+function enrichmentCurrent(p: ProductDetailView): ReviewCurrent {
+  return {
+    category: p.category,
+    values: {
+      name: p.name, producer: p.producer, vintage: p.vintage, color: p.color, grapeVarieties: p.grapeVarieties,
+      aromaticProfile: p.aromaticProfile, alcoholDegree: p.alcoholDegree, peakMaturityFrom: p.peakMaturityFrom,
+      peakMaturityTo: p.peakMaturityTo, region: p.region, appellation: p.appellation, photoUrl: p.photoUrl,
+    },
+    vivinoRating: p.vivinoRating != null ? { rating: p.vivinoRating, ratingCount: p.vivinoRatingCount ?? 0, readAt: p.vivinoRatingReadAt ?? '' } : null,
+    seenPrice: p.seenPrice != null && p.seenPriceCurrency ? { amount: p.seenPrice, currency: p.seenPriceCurrency, readAt: p.seenPriceReadAt ?? '' } : null,
+    vivinoTaste: p.vivinoTaste ? { ...p.vivinoTaste, readAt: p.vivinoTasteReadAt ?? '' } : null,
+  };
+}
+
 export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryAction, viewedCellarIds, slotContext }: FamilyDrawerProps) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
@@ -155,6 +173,21 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
   const movements = useProductMovements(productId);
   const { data: cellars } = useCellars();
   const updateItem = useUpdateInventoryItem();
+  const updateProduct = useUpdateProduct();
+  // FEAT-121: the rows checked in the review of a source, written once to the sheet (a photo first stored with Glou's).
+  const applyEnrichment = async (p: ProductDetailView, applied: ReviewApplied, photo: { path?: string }) => {
+    await updateProduct.mutateAsync({
+      id: p.id,
+      category: p.category,
+      expectedUpdatedAt: p.updatedAt,
+      patch: {
+        ...applied.values,
+        ...(photo.path ? { photoUrl: photo.path } : {}),
+        fieldSources: { ...applied.fieldSources, ...(photo.path ? { photoUrl: applied.origin } : {}) },
+        ...applied.readings,
+      },
+    });
+  };
   const queryClient = useQueryClient();
   const togglePause = useToggleAlertPause();
   const [tastingOpen, setTastingOpen] = useState(false);
@@ -282,10 +315,14 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
     const drinkingWindow = p.peakMaturityFrom && p.peakMaturityTo
       ? `${p.peakMaturityFrom} – ${p.peakMaturityTo}`
       : p.peakMaturityFrom ? `≥ ${p.peakMaturityFrom}` : p.peakMaturityTo ? `≤ ${p.peakMaturityTo}` : null;
+    // FEAT-119 (ux-ui.md §10.14): the computed step, from the dates then the
+    // curve, written with its source; a tasting's felt step stays beside it.
+    const computedStep = isWineOrSparkling ? computedMaturityStep(p.alertStatus, p.readiness) : null;
     const curveShape = p.curveShape ?? DEFAULT_CURVE_SHAPE;
-    const curveSource = p.lockedFields.includes('curveShape')
-      ? t('maturity.curveSource.manual')
-      : p.curveShape ? t('maturity.curveSource.reference') : t('maturity.curveSource.default');
+    // #1081: a curve filled in from a maturity reference keeps that provenance until touched by hand.
+    const curveSource = !p.curveShape ? t('maturity.curveSource.default')
+      : p.fieldSources?.curveShape === 'maturity_reference' ? t('maturity.curveSource.reference')
+        : t('maturity.curveSource.manual');
     const filledSheet = SHEET_FIELDS.filter((field) => p[field] != null && p[field] !== '');
     // Recette #471: a wine described by nothing shows no empty "Description du vin".
     const hasDescription = Boolean(drinkingWindow || p.grapeVarieties.length > 0 || p.serviceTemp
@@ -303,6 +340,9 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
               ? <img loading="lazy" decoding="async" src={p.photoUrl} alt={p.name} className="max-h-full max-w-full object-contain" />
               : <CategoryIcon category={p.category} size={64} className="opacity-20 text-white" />}
           </div>
+          {typeof p.fieldSources?.photoUrl === 'object' && p.photoUrl && (
+            <p className="-mt-1 mb-2" data-testid="photo-caption"><FieldSourceBadge source={p.fieldSources.photoUrl} t={t} /></p>
+          )}
           <p className="text-sm font-semibold" data-testid="family-drawer-stock" aria-label={[wineName(p), stock.spoken].join(', ')}>
             {keepNumbersWhole(stockText)}
             {stock.value > 0 && <span className="text-foreground-500 font-normal"> · {t('familyDrawer.value', { value: formatCurrency(stock.value, lang) })}</span>}
@@ -331,8 +371,13 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
               <InfoCard
                 icon={<Flame />}
                 label={isCigar ? t('inventory.detail.agingEstimate') : t('inventory.fields.peakMaturity')}
-                value={drinkingWindow}
-                valueClassName="text-warning-700 dark:text-warning"
+                value={computedStep ? (
+                  <span className="flex flex-col items-start gap-1">
+                    <span className="text-warning-700 dark:text-warning">{drinkingWindow}</span>
+                    <MaturityStepChip step={computedStep} source="dates" t={t} />
+                  </span>
+                ) : drinkingWindow}
+                valueClassName={computedStep ? undefined : 'text-warning-700 dark:text-warning'}
               />
             )}
             {isWineOrSparkling && drinkingWindow && (
@@ -402,6 +447,7 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
                 startContent={p.alertsPaused ? <Bell size={14} /> : <BellOff size={14} />}
                 onPress={() => togglePause.mutate(unitInStock.id)}
                 isLoading={togglePause.isPending}
+                className={PHONE_TARGET}
               >
                 {p.alertsPaused ? t('alerts.resumeAlert') : t('alerts.pauseAlert')}
               </Button>
@@ -419,6 +465,24 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
             </div>
           )}
           </>)}
+
+          {/* FEAT-121: « Sur Vivino » and « Goût selon Vivino », read only, then the buttons that complete the sheet (members only). */}
+          <div className={`flex flex-col gap-3 ${hasDescription ? 'mt-3' : ''}`}>
+            <SourceReadingsBlocks readings={p} />
+            {onEdit && (
+              <EnrichmentSection
+                mode="drawer"
+                category={p.category}
+                producer={p.producer}
+                name={p.name}
+                vintage={p.vintage}
+                color={p.color}
+                wineName={wineName(p)}
+                current={enrichmentCurrent(p)}
+                onApply={(applied, photo) => applyEnrichment(p, applied, photo)}
+              />
+            )}
+          </div>
 
           <div className={hasDescription ? 'mt-3' : undefined}>
             <SectionTitle icon={<BookMarked size={13} className="text-foreground-500" />}>{t('collections.title')}</SectionTitle>
@@ -462,9 +526,7 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
                       )}
                     </div>
                     {tasting.readiness && (
-                      <Chip size="sm" variant="flat" color={READINESS_COLOR[tasting.readiness]} className="mt-1">
-                        {t(`tastings.readiness.${tasting.readiness}`)}
-                      </Chip>
+                      <MaturityStepChip step={TASTING_MATURITY_STEP[tasting.readiness]} source="tasting" t={t} className="mt-1" />
                     )}
                     {tasting.notes && <p className="text-sm mt-1 line-clamp-3">{tasting.notes}</p>}
                   </li>
@@ -550,6 +612,7 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
                     color="warning"
                     onPress={() => removeFromCell(cell.slotId)}
                     isLoading={removeSlot.isPending}
+                    className={PHONE_TARGET}
                   >
                     {t('cellars.grid.removeFromSlot')}
                   </OfflineBlockedButton>
@@ -593,12 +656,13 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
                     setTastingOpen(true);
                   }}
                   size="sm"
+                  className={PHONE_TARGET}
                 >
                   {t('tastings.logTasting')}
                 </Button>
                 <div className="flex-1" />
                 {onEdit && (
-                  <Button color="primary" variant="bordered" startContent={<Pencil size={15} />} onPress={() => onEdit(product)} size="sm">
+                  <Button color="primary" variant="bordered" startContent={<Pencil size={15} />} onPress={() => onEdit(product)} size="sm" className={PHONE_TARGET}>
                     {t('actions.edit')}
                   </Button>
                 )}

@@ -29,6 +29,7 @@ import { SingleSelect } from '@/components/ui/SingleSelect';
 import { segmentClass } from '@/components/ui/segmentClass';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
 
 const CATEGORY_CONFIG = {
   wine:      { hasColor: true,  hasVintage: true,  forceAbsolute: false },
@@ -383,6 +384,7 @@ export function MaturityReferencesSection() {
         isDisabled={index === 0 || isReordering}
         onPress={() => move(index, -1)}
         aria-label={t('admin.maturityRefs.moveUp')}
+        className={PHONE_TARGET}
       >
         <ArrowUp size={13} />
       </Button>
@@ -391,6 +393,7 @@ export function MaturityReferencesSection() {
         isDisabled={index === (refs?.length ?? 0) - 1 || isReordering}
         onPress={() => move(index, 1)}
         aria-label={t('admin.maturityRefs.moveDown')}
+        className={PHONE_TARGET}
       >
         <ArrowDown size={13} />
       </Button>
@@ -425,12 +428,12 @@ export function MaturityReferencesSection() {
   const rowActions = (ref: MaturityReference) => (
     <div className="flex justify-end gap-1">
       <Tooltip {...ACCESSIBLE_POPOVER} content={t('actions.edit')} delay={500}>
-        <Button isIconOnly size="sm" variant="light" onPress={() => openEdit(ref)} aria-label={t('actions.edit')}>
+        <Button isIconOnly size="sm" variant="light" onPress={() => openEdit(ref)} aria-label={t('actions.edit')} className={PHONE_TARGET}>
           <Pencil size={14} />
         </Button>
       </Tooltip>
       <Tooltip {...ACCESSIBLE_POPOVER} content={t('actions.delete')} delay={500}>
-        <Button isIconOnly size="sm" variant="light" color="danger" onPress={() => setDeleteTarget(ref)} aria-label={t('actions.delete')}>
+        <Button isIconOnly size="sm" variant="light" color="danger" onPress={() => setDeleteTarget(ref)} aria-label={t('actions.delete')} className={PHONE_TARGET}>
           <Trash2 size={14} />
         </Button>
       </Tooltip>

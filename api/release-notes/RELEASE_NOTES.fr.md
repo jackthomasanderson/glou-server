@@ -9,6 +9,24 @@ d'une version range les notes à venir sous le nouveau titre `## vYYYY.MM[.PATCH
 
 ## À venir
 
+## v2026.12.1
+
+### Nouveautés
+- Importer un fichier depuis les pages Bouteilles, Cigares et Caves quand elles sont vides, et depuis l'en-tête des pages Bouteilles et Cigares quand elles ont déjà des bouteilles ou des cigares : l'aperçu montre chaque colonne du fichier avec ce qu'elle remplit, et vous pouvez choisir ce que contient chacune, par exemple une colonne « Cuvée perso » pour le nom.
+- Dégustations : sélectionnez plusieurs dégustations du journal, sur plusieurs pages et recherches, et supprimez-les d'un coup après une seule confirmation. Le stock ne change pas.
+- Le formulaire d'ajout retient la dernière cave choisie sur cet appareil, une pour les bouteilles et une pour les cigares, et la propose au prochain ajout ; la cave de la page d'où vous ajoutez reste prioritaire.
+- Tout sélectionner dans le mode sélection des Bouteilles, des Cigares et du journal des dégustations : la page entière, puis tous les éléments qui correspondent aux filtres, sans plus de limite de 500 ; une grande action groupée montre son avancement et peut reprendre le reste si elle s'interrompt.
+- Journal d'audit : la suppression d'une dégustation y est notée, avec le membre, le vin et la date de dégustation, et une suppression groupée y tient en une seule entrée avec le nombre de dégustations supprimées.
+- Compléter une fiche depuis Vivino ou depuis l'adresse d'une page : sur la fiche d'un vin et dans le formulaire d'ajout, un écran de revue montre champ par champ ce qui changerait, et seules les cases cochées sont écrites, avec la mention « selon Vivino » ; la note, le prix vu et le goût selon Vivino sont gardés à part, hors de la valeur de la cave. Chaque source s'active dans Administration → Configuration système, éteinte par défaut.
+
+### Améliorations
+- Maturité : les mêmes quatre mots partout, « Trop jeune », « À boire », « À l'apogée » et « Passé », selon vos dates sur les cartes et selon votre dégustation dans le journal (« À point » devient « À boire ») ; un vin est « À l'apogée » à partir de 90 % de sa courbe, et le plan de consommation comme le compteur d'urgence de dégustation ne retiennent plus que les vins à l'apogée ou passés, leurs chiffres peuvent donc baisser.
+- Bouteilles, Cigares et chaque catégorie : « Ajouter » rejoint l'en-tête de la page, en dernier à droite après « Comptage » et « Importer un fichier » ; sur téléphone, boutons, onglets, menus, interrupteurs et cases à cocher des pages principales offrent au moins 44 px sous le doigt, et le Profil ne défile plus de côté.
+
+### Corrections
+- Le profil aromatique d'un vin ou de bulles se voit et se corrige maintenant dans le formulaire, sous « Afficher plus », avec une limite de 500 caractères ; il n'apparaissait que pour un spiritueux.
+- Bouteilles, Cigares et Collections : retirer les derniers éléments de la dernière page affiche désormais la nouvelle dernière page, au lieu d'une page vide.
+
 ## v2026.12.0
 
 ### Points d'attention

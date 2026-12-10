@@ -1,4 +1,5 @@
 import { test, expect, type APIResponse } from '@playwright/test';
+import { instanceToday } from './_helpers';
 
 /**
  * #704: the tasting form sends `rating: null` when no star is picked, and
@@ -41,7 +42,8 @@ test('a tasting can be saved without stars, and its stars removed', async ({ pag
       notes: '',
       context: '',
       foodPairing: '',
-      tastedAt: new Date().toISOString().slice(0, 10),
+      // #1071: the form's default day is the instance's.
+      tastedAt: await instanceToday(api),
       robe: null,
       nez: null,
       bouche: null,

@@ -15,7 +15,7 @@ Les trois secrets sont dans votre `.env`. Changer **`JWT_SECRET`** déconnecte t
 | Secret | Sert à | Si vous le changez |
 |---|---|---|
 | `JWT_SECRET` | Signer les jetons de session et le cookie « appareil de confiance » | Toutes les sessions deviennent invalides : chacun doit se reconnecter, et les appareils de confiance redemandent leur code 2FA. Aucune donnée n'est perdue. |
-| `CONFIG_ENCRYPTION_KEY` (64 caractères hexadécimaux) | Chiffrer, dans la base, le **mot de passe SMTP et le jeton Gotify** (et les clés Vivino/Whiskybase des anciennes versions, que rien ne lit), et **le secret de double authentification de chaque membre** (la graine des codes de l'application d'authentification) | Les valeurs enregistrées ne peuvent plus être déchiffrées : l'envoi d'emails et de notifications Gotify échoue (le journal de l'API affiche `Unsupported state or unable to authenticate data`), et les codes d'authentification sont refusés. Les mots de passe et les codes de secours ne sont **pas** concernés. |
+| `CONFIG_ENCRYPTION_KEY` (64 caractères hexadécimaux) | Chiffrer, dans la base, le **mot de passe SMTP et le jeton Gotify**, et **le secret de double authentification de chaque membre** (la graine des codes de l'application d'authentification) | Les valeurs enregistrées ne peuvent plus être déchiffrées : l'envoi d'emails et de notifications Gotify échoue (le journal de l'API affiche `Unsupported state or unable to authenticate data`), et les codes d'authentification sont refusés. Les mots de passe et les codes de secours ne sont **pas** concernés. |
 | `DB_PASSWORD` | Authentifier l'API (et vous, via `psql`) auprès du rôle Postgres | Rien, tant que vous n'avez pas aussi changé le mot de passe du rôle dans Postgres (voir ci-dessous). Les deux doivent être changés ensemble. |
 
 Générez de nouvelles valeurs avec :
@@ -37,7 +37,7 @@ openssl rand -base64 32   # DB_PASSWORD
 3. Effacez les valeurs chiffrées avec l'ancienne clé, puis recréez l'API :
    ```bash
    docker compose exec db psql -U glou -d glou_db -c \
-     'UPDATE "SystemConfig" SET "smtpPassEnc"=NULL, "gotifyTokenEnc"=NULL, "vivinoKeyEnc"=NULL, "whiskybaseKeyEnc"=NULL;'
+     'UPDATE "SystemConfig" SET "smtpPassEnc"=NULL, "gotifyTokenEnc"=NULL;'
    docker compose up -d api
    ```
    (Utilisez vos propres `DB_USER` / `DB_NAME` si vous les avez changés.)

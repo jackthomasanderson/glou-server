@@ -7,6 +7,11 @@ import type { BulkWinesActionName } from './BulkWinesDialog';
 import dynamic from 'next/dynamic';
 import { useOfflineBlocked } from '@/components/offline/OfflineBlockedButton';
 import { ACCESSIBLE_POPOVER } from '@/components/ui/accessiblePopover';
+import { PHONE_TARGET } from '@/components/ui/touchTarget';
+import { SelectionBar } from '@/components/ui/SelectionBar';
+import { BatchProgress } from '@/components/ui/BatchProgress';
+import type { SelectAll } from '@/hooks/useSelectAll';
+import type { BatchProgressState } from '@/hooks/useBatchedAction';
 
 const BulkActionDialog = dynamic(() => import('./BulkActionDialog').then((m) => m.BulkActionDialog), { ssr: false, loading: () => null });
 
@@ -25,6 +30,7 @@ export function InventoryBulkToggleButton({ bulkMode, onToggle, t }: InventoryBu
       startContent={bulkMode ? <X size={14} /> : <List size={14} />}
       onPress={onToggle}
       size="sm"
+      className={PHONE_TARGET}
     >
       {bulkMode ? t('actions.cancel') : t('actions.select')}
     </Button>
@@ -57,6 +63,13 @@ export interface InventoryBulkBarProps {
   onWinesAction: (action: BulkWinesActionName) => void;
   /** Cigars page: "Marquer comme fumés". */
   cigars?: boolean;
+  /** FEAT-117 (ux-ui.md §7.4): "Tout sélectionner sur la page", then every wine matching the filters. */
+  selectAll: SelectAll;
+  /** Leaves the selection mode, emptying the selection. */
+  onExit: () => void;
+  /** FEAT-117: the bulk edit's progress, when sent in batches. */
+  editProgress?: BatchProgressState | null;
+  onResumeEdit?: () => void;
 }
 
 const WINES_ACTIONS: ReadonlyArray<{ key: BulkWinesActionName | 'edit'; icon: React.ReactElement }> = [
@@ -91,42 +104,57 @@ export function InventoryBulkBar({
   isSubmitting,
   onWinesAction,
   cigars = false,
+  selectAll,
+  onExit,
+  editProgress = null,
+  onResumeEdit = () => {},
 }: InventoryBulkBarProps) {
   const context = cigars ? 'cigar' : undefined;
   // FEAT-108 (§10.8): the bulk actions are written at once, never queued: offline they are listed but disabled, with the reason.
   const offline = useOfflineBlocked();
   return (
     <>
-      {/* Bulk floating bar */}
-      {bulkMode && selectedCount > 0 && (
-        <div className="fixed bottom-[calc(var(--bottom-nav-h)_+_1rem)] md:bottom-6 left-1/2 -translate-x-1/2 z-40 bg-content1 px-5 py-3 rounded-2xl shadow-xl flex gap-6 items-center min-w-[calc(100vw-32px)] sm:min-w-[320px]">
-          <span className="font-bold text-primary" aria-live="polite">{t('bulk.selected', { count: selectedCount })}</span>
-          {/* Wines with nothing left only: no bottle to change. */}
-          <Dropdown {...ACCESSIBLE_POPOVER} placement="top">
-            <DropdownTrigger>
-              <Button color="primary" isDisabled={selectedIds.size === 0} data-testid="bulk-actions-menu">
-                {t('bulk.title')}
-              </Button>
-            </DropdownTrigger>
-            <DropdownMenu
-              aria-label={t('bulk.title')}
-              disabledKeys={offline ? WINES_ACTIONS.map(({ key }) => key) : []}
-              onAction={(key) => (key === 'edit' ? onOpenDialog() : onWinesAction(key as BulkWinesActionName))}
-            >
-              {WINES_ACTIONS.map(({ key, icon }) => (
-                <DropdownItem
-                  key={key}
-                  startContent={icon}
-                  color={key === 'trash' ? 'danger' : 'default'}
-                  className={key === 'trash' ? 'text-danger' : undefined}
-                  description={offline ? t('offline.blocked') : undefined}
+      {/* Bulk floating bar: for as long as the selection mode is on (FEAT-117: 0 selected included). */}
+      {bulkMode && (
+        <SelectionBar
+          regionLabel={t('selectAll.region', { context })}
+          counter={t('bulk.selected', { count: selectedCount, context })}
+          unit={cigars ? 'cigar' : 'wine'}
+          selectAll={selectAll}
+          onExit={onExit}
+          action={(
+            // Wines with nothing left only: no bottle to change.
+            <Dropdown {...ACCESSIBLE_POPOVER} placement="top">
+              <DropdownTrigger>
+                <Button
+                  color="primary"
+                  className="min-h-11 h-auto py-2 whitespace-normal"
+                  isDisabled={selectedIds.size === 0}
+                  data-testid="bulk-actions-menu"
                 >
-                  {t(`bulkWines.${key}.action`, { context })}
-                </DropdownItem>
-              ))}
-            </DropdownMenu>
-          </Dropdown>
-        </div>
+                  {t('bulk.title')}
+                </Button>
+              </DropdownTrigger>
+              <DropdownMenu
+                aria-label={t('bulk.title')}
+                disabledKeys={offline ? WINES_ACTIONS.map(({ key }) => key) : []}
+                onAction={(key) => (key === 'edit' ? onOpenDialog() : onWinesAction(key as BulkWinesActionName))}
+              >
+                {WINES_ACTIONS.map(({ key, icon }) => (
+                  <DropdownItem
+                    key={key}
+                    startContent={icon}
+                    color={key === 'trash' ? 'danger' : 'default'}
+                    className={key === 'trash' ? 'text-danger' : undefined}
+                    description={offline ? t('offline.blocked') : undefined}
+                  >
+                    {t(`bulkWines.${key}.action`, { context })}
+                  </DropdownItem>
+                ))}
+              </DropdownMenu>
+            </Dropdown>
+          )}
+        />
       )}
 
       {/* Mounted only while open (#637): the chunk is downloaded on first use. */}
@@ -140,6 +168,8 @@ export function InventoryBulkBar({
           t={t}
           wineSelection={wineSelection}
           subtitle={subtitle}
+          progress={<BatchProgress progress={editProgress} unit={cigars ? 'cigar' : 'wine'} onResume={onResumeEdit} />}
+          isInterrupted={editProgress?.status === 'interrupted'}
         />
       )}
     </>
