@@ -20,7 +20,7 @@ describe('SourceReadingsBlocks', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('FEAT-121-AC10: shows the rating and the price seen with their mention, their date, and that they are not counted', () => {
+  it('FEAT-121-AC7: shows the rating and the price seen with their mention, their date, and that they are not counted', () => {
     render(<SourceReadingsBlocks readings={{
       vivinoRating: 4.2, vivinoRatingCount: 1234, vivinoRatingReadAt: '2026-12-04T10:00:00.000Z',
       seenPrice: 18, seenPriceCurrency: 'EUR', seenPriceReadAt: '2026-12-04T10:00:00.000Z',

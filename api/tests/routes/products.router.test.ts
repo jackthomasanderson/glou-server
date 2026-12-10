@@ -188,7 +188,7 @@ describe('PATCH /api/products/:id — a review applied (FEAT-121)', () => {
     expect(productService.updateDescription).toHaveBeenCalledWith('u1', 'p1', body);
   });
 
-  it('FEAT-121-AC12: refuses a value said to come from a source switched off, and writes nothing', async () => {
+  it('FEAT-121-AC1: refuses a value said to come from a source switched off, and writes nothing', async () => {
     const res = await request(app).patch('/api/products/p1').send({
       region: 'Graves', fieldSources: { region: { source: 'enrichment', provider: 'link', url: 'https://shop.example/w' } },
     });

@@ -119,7 +119,7 @@ describe('POST /api/inventory — a review applied in the add form (FEAT-121)', 
     );
   });
 
-  it('FEAT-121-AC12: refuses a source switched off, and creates nothing', async () => {
+  it('FEAT-121-AC1: refuses a source switched off, and creates nothing', async () => {
     const res = await request(app).post('/api/inventory').send({
       ...wine, region: 'Graves', fieldSources: { region: { source: 'enrichment', provider: 'link', url: 'https://shop.example/w' } },
     });

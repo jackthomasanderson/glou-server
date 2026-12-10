@@ -66,7 +66,7 @@ describe('EnrichmentSection', () => {
     expect(screen.queryByRole('button', { name: 'enrichment.fromVivino' })).toBeNull();
   });
 
-  it('FEAT-121-AC10: without a producer the Vivino button says why and searches nothing', async () => {
+  it('FEAT-121: without a producer the Vivino button says why and searches nothing', async () => {
     client.status.mockResolvedValue({ sources: ['vivino'] });
     mount({ producer: '' });
     const button = await screen.findByRole('button', { name: 'enrichment.fromVivino' });
