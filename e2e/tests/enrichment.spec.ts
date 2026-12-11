@@ -20,7 +20,7 @@ async function okData<T>(res: APIResponse): Promise<T> {
 
 const proposal = (withPhoto = false) => ({
   source: 'vivino', sourceUrl: PAGE_URL, siteName: 'Vivino', readAt: '2026-12-04T10:00:00.000Z',
-  fields: { region: 'Margaux', appellation: 'Margaux' },
+  fields: { region: 'Margaux', appellation: 'Margaux', alcoholDegree: 13.5 },
   ...(withPhoto ? { photo: { url: 'https://images.vivino.com/e2e.png' } } : {}),
   vivinoRating: { rating: 4.2, ratingCount: 1234 },
   seenPrice: { amount: 18, currency: 'EUR' },
@@ -85,9 +85,11 @@ test.describe('FEAT-121 — complete a sheet from a source', () => {
     const review = reviewOf(page);
     await expect(review).toBeVisible();
     const region = review.getByTestId('review-row-region').getByRole('checkbox');
-    const appellation = review.getByTestId('review-row-appellation').getByRole('checkbox');
+    const degree = review.getByTestId('review-row-alcoholDegree').getByRole('checkbox');
     await expect(region).not.toBeChecked();
-    await expect(appellation).toBeChecked();
+    await expect(degree).toBeChecked();
+    // #1141: the member is not in expert mode, so their form has no Appellation field: none is proposed.
+    await expect(review.getByTestId('review-row-appellation')).toHaveCount(0);
     // Rating, price and taste are kept apart, empty on the sheet: pre-checked.
     await expect(review.getByTestId('review-row-rating').getByRole('checkbox')).toBeChecked();
 
@@ -104,10 +106,11 @@ test.describe('FEAT-121 — complete a sheet from a source', () => {
     await expect(drawer.getByTestId('on-vivino')).toContainText('Ne compte pas dans la valeur de votre cave.');
     await expect(drawer.getByTestId('vivino-taste')).toContainText('Corps');
 
-    const saved = await okData<{ region: string; appellation: string; vivinoRating: number; fieldSources: Record<string, unknown> }>(
+    const saved = await okData<{ region: string; appellation: string | null; alcoholDegree: number; vivinoRating: number; fieldSources: Record<string, unknown> }>(
       await page.request.get(`/api/products/${wine.productId}`));
     expect(saved.region).toBe('Margaux');
-    expect(saved.appellation).toBe('Margaux');
+    expect(saved.alcoholDegree).toBe(13.5);
+    expect(saved.appellation).toBeNull();
     expect(saved.vivinoRating).toBe(4.2);
     expect(saved.fieldSources.region).toMatchObject({ source: 'enrichment', provider: 'vivino', url: PAGE_URL });
     // The browser never loaded anything from the source.
