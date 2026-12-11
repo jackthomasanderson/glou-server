@@ -3613,8 +3613,10 @@
   "history": {
     "fields": {
       "slot": "Slot",
-      "location": "Free note"
+      "location": "Free note",
+      "photo": "Photo"
     },
+    "photoValue": "a photo",
     "slotNone": "none",
     "slotPlaced": "Slot {{cell}} taken",
     "slotFreed": "Slot {{cell}} freed",
@@ -3746,7 +3748,8 @@
     },
     "onVivino": {
       "title": "On Vivino",
-      "notCounted": "Not counted in your cellar's value."
+      "notCounted": "Not counted in your cellar's value.",
+      "notCountedGuest": "Not counted in the cellar's value."
     },
     "tasteBlock": {
       "title": "Taste according to Vivino",
@@ -3798,7 +3801,7 @@
       "floral": "Floral",
       "vegetal": "Vegetal",
       "microbio": "Fermentation",
-      "non_oak": "Unoaked"
+      "non_oak": "Ageing"
     },
     "received": {
       "title": "Received from a source",

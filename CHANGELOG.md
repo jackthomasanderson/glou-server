@@ -10,6 +10,14 @@ Entries start with the pull request that introduced them where there is one.
 
 ## Unreleased
 
+### Fixed
+- **Complete from a source**: the review now proposes only the fields the category's form has. A sparkling wine was offered grapes, lost on saving, and a degree its form cannot change; a spirit or a cigar completed from a link could be offered a colour, grapes or a drinking window (#1131).
+- **Complete from a link** no longer takes a shop for the wine: a page whose site-wide product data names the shop (its name, its icon, its reviews) is read from its OpenGraph tags instead, the site's name is never proposed as the wine's name, a title loses its trailing « - site name », and a site icon is never proposed as the photo (#1132).
+- **Complete from Vivino** no longer proposes another producer whose name contains the one typed: when Vivino knows a winery by the very name typed (Petrus), a winery that adds a word of its own (Château Petrus Gaïa) is another producer (#1133).
+- The edit form shows the **Received from a source** block again: it never had the provenance of the fields to list (#1134). In the wine drawer, a drinking window and grapes received from a source carry their « according to Vivino » mention (#1135).
+- Vivino's « ageing » aromas were translated « Unoaked » (« Sans bois »), side by side with « Oaky »: they now read **Ageing** (« Évolution ») (#1136).
+- Add form: changing only the colour now withdraws the proposal and looks Vivino up again, and « Proposals ready » is no longer read by a screen reader once the proposal is withdrawn (#1137). A guest reads « Not counted in the cellar's value » instead of « your cellar's » (#1138). The change history shows decimals in the reader's language (« 13,5 ») and a photo change as « a photo » rather than its stored path (#1139).
+
 ## v2026.12.4 - 2026-12-11
 
 ### Fixed

@@ -315,6 +315,9 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
     const drinkingWindow = p.peakMaturityFrom && p.peakMaturityTo
       ? `${p.peakMaturityFrom} – ${p.peakMaturityTo}`
       : p.peakMaturityFrom ? `≥ ${p.peakMaturityFrom}` : p.peakMaturityTo ? `≤ ${p.peakMaturityTo}` : null;
+    // #1135: a window received from a source says so, as every field received does (ux-ui §10.16.4).
+    const windowSourceOf = p.fieldSources?.peakMaturityFrom ?? p.fieldSources?.peakMaturityTo;
+    const windowSource = drinkingWindow && windowSourceOf ? <FieldSourceBadge source={windowSourceOf} t={t} /> : null;
     // FEAT-119 (ux-ui.md §10.14): the computed step, from the dates then the
     // curve, written with its source; a tasting's felt step stays beside it.
     const computedStep = isWineOrSparkling ? computedMaturityStep(p.alertStatus, p.readiness) : null;
@@ -375,7 +378,10 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
                   <span className="flex flex-col items-start gap-1">
                     <span className="text-warning-700 dark:text-warning">{drinkingWindow}</span>
                     <MaturityStepChip step={computedStep} source="dates" t={t} />
+                    {windowSource}
                   </span>
+                ) : windowSource ? (
+                  <span className="flex flex-col items-start gap-1">{drinkingWindow}{windowSource}</span>
                 ) : drinkingWindow}
                 valueClassName={computedStep ? undefined : 'text-warning-700 dark:text-warning'}
               />
@@ -399,7 +405,16 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
               />
             )}
             {p.grapeVarieties.length > 0 && (
-              <InfoCard icon={<Grape />} label={t('inventory.fields.grapeVarieties')} value={p.grapeVarieties.join(', ')} />
+              <InfoCard
+                icon={<Grape />}
+                label={t('inventory.fields.grapeVarieties')}
+                value={p.fieldSources?.grapeVarieties ? (
+                  <span className="flex flex-col items-start gap-1">
+                    {p.grapeVarieties.join(', ')}
+                    <FieldSourceBadge source={p.fieldSources.grapeVarieties} t={t} />
+                  </span>
+                ) : p.grapeVarieties.join(', ')}
+              />
             )}
             {p.serviceTemp && (
               <InfoCard

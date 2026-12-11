@@ -3615,8 +3615,10 @@
   "history": {
     "fields": {
       "slot": "Case",
-      "location": "Repère libre"
+      "location": "Repère libre",
+      "photo": "Photo"
     },
+    "photoValue": "une photo",
     "slotNone": "aucune",
     "slotPlaced": "Case {{cell}} occupée",
     "slotFreed": "Case {{cell}} libérée",
@@ -3748,7 +3750,8 @@
     },
     "onVivino": {
       "title": "Sur Vivino",
-      "notCounted": "Ne compte pas dans la valeur de votre cave."
+      "notCounted": "Ne compte pas dans la valeur de votre cave.",
+      "notCountedGuest": "Ne compte pas dans la valeur de la cave."
     },
     "tasteBlock": {
       "title": "Goût selon Vivino",
@@ -3800,7 +3803,7 @@
       "floral": "Floral",
       "vegetal": "Végétal",
       "microbio": "Fermentation",
-      "non_oak": "Sans bois"
+      "non_oak": "Évolution"
     },
     "received": {
       "title": "Reçu d'une source",

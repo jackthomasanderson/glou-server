@@ -32,6 +32,14 @@ describe('SourceReadingsBlocks', () => {
     expect(screen.queryByTestId('vivino-taste')).toBeNull();
   });
 
+  it('#1138: a guest reads « la cave », not « votre cave »', () => {
+    render(<SourceReadingsBlocks guest readings={{
+      vivinoRating: 4.2, vivinoRatingCount: 1234, vivinoRatingReadAt: '2026-12-04T10:00:00.000Z',
+      fieldSources: { vivinoRating: origin },
+    }} />);
+    expect(within(screen.getByTestId('on-vivino')).getByText('enrichment.onVivino.notCountedGuest')).toBeInTheDocument();
+  });
+
   it('reads each slider in words and lists the aromas; fizz only for sparkling wine', () => {
     render(<SourceReadingsBlocks readings={{
       category: 'wine',

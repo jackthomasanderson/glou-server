@@ -1,4 +1,4 @@
-import { formatCurrency, formatDate } from '@/lib/format';
+import { formatCurrency, formatDate, formatNumber } from '@/lib/format';
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -23,6 +23,8 @@ export function historyFieldLabel(field: string, t: Translate, noun?: HistoryNou
   if (field === 'slot') return t('history.fields.slot');
   // The free-text place: the form's long label (« Repère libre (étagère, carton…) ») is too long here (recette n°5 bis of #847).
   if (field === 'location') return t('history.fields.location');
+  // #1139: a photo changes, its address says nothing to the member.
+  if (field === 'photoUrl') return t('history.fields.photo');
   return t(`inventory.fields.${field}`, {
     // Recette #847 (n°5 ter): « Boîte entamée », not « Bouteille entamée / ouverte », for a box.
     ...(noun && noun !== 'bottle' ? { context: noun } : {}),
@@ -74,7 +76,11 @@ export function formatHistoryValue(field: string, value: unknown, t: Translate, 
   if (field === 'cellarId' && typeof value === 'string') return ctx.cellarName?.(value) ?? '—';
   if (field === 'category' && typeof value === 'string') return t(`categories.${value}`, { defaultValue: value });
   if (field === 'fillLevel' && typeof value === 'number') return t('percent', { value });
+  // #1139: a photo is told as such (« une photo »), never by its stored path.
+  if (field === 'photoUrl' && typeof value === 'string') return t('history.photoValue');
   if (MONEY_FIELDS.has(field) && typeof value === 'number') return formatCurrency(value, ctx.lang);
+  // #1139: a decimal in the member's language (« 13,5 »); whole numbers (years, counts) stay as written.
+  if (typeof value === 'number' && !Number.isInteger(value)) return formatNumber(value, ctx.lang);
   if (typeof value === 'string' && ISO_DATE.test(value)) {
     return formatDate(value, ctx.lang, DAY_FIELDS.has(field) ? { timeZone: 'UTC' } : undefined) || value;
   }

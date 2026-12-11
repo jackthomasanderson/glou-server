@@ -113,7 +113,9 @@ export function metaContents(html: string): Map<string, string> {
     }
     const key = (attributes.get('property') ?? attributes.get('name') ?? attributes.get('itemprop'))?.toLowerCase();
     const content = attributes.get('content');
-    if (key && content !== undefined && !contents.has(key)) contents.set(key, decodeEntities(content).trim());
+    const value = content === undefined ? '' : decodeEntities(content).trim();
+    // #1132: an empty tag (`og:image` content="") does not hide a later one with a value.
+    if (key && value && !contents.has(key)) contents.set(key, value);
   }
   return contents;
 }
