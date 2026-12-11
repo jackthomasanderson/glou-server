@@ -22,13 +22,45 @@ export function linkAddress(url: string): string {
 
 const nameOf = (value: unknown): unknown => (isRecord(value) ? value.name : Array.isArray(value) ? nameOf(value[0]) : value);
 
+/** #1132: a site's icon is never a wine's photo. */
+function photoUrl(value: unknown, base: string): string | undefined {
+  const url = httpsUrl(value, base);
+  if (!url) return undefined;
+  const path = new URL(url).pathname.toLowerCase();
+  return path.endsWith('.ico') || path.includes('favicon') ? undefined : url;
+}
+
 /** The first `https` image of a JSON-LD `image` (an address, an ImageObject, or a list of them). */
 function imageOf(value: unknown, base: string): string | undefined {
   for (const item of Array.isArray(value) ? value : [value]) {
-    const url = httpsUrl(isRecord(item) ? item.url ?? item.contentUrl : item, base);
+    const url = photoUrl(isRecord(item) ? item.url ?? item.contentUrl : item, base);
     if (url) return url;
   }
   return undefined;
+}
+
+/** Letters and digits only, folded: how a site's name is compared (« Le Carré Des Vins » is « lecarredesvins »). */
+const compact = (value: string) => folded(value).replace(/[^a-z0-9]/g, '');
+
+/**
+ * #1132: the site's own name, from `og:site_name` and from its address
+ * (« lecarredesvins.com »), as compared; a shop may publish it as the name or
+ * the brand of a site-wide `Product` (its own reviews and rating).
+ */
+function siteNames(meta: Map<string, string>, address: string): Set<string> {
+  const names = new Set<string>();
+  const declared = meta.get('og:site_name');
+  if (declared && compact(declared)) names.add(compact(declared));
+  const labels = new URL(address).hostname.replace(/^www\./, '').split('.');
+  if (labels.length > 1 && compact(labels.slice(0, -1).join(''))) names.add(compact(labels.slice(0, -1).join('')));
+  return names;
+}
+
+/** A title without its site's name at the end (« Château Gloria 2018 - Le Carré Des Vins »). */
+function withoutSiteName(title: unknown, isSite: (value: string) => boolean): unknown {
+  if (typeof title !== 'string') return title;
+  const ending = title.match(/^(.*\S)\s+[-|–—:]\s+([^-|–—:]+)$/);
+  return ending && isSite(ending[2]) ? ending[1] : title;
 }
 
 /** The lowest price of a JSON-LD `offers` (an Offer, an AggregateOffer or a list), in the first currency met. */
@@ -81,13 +113,17 @@ function nameAndVintage(raw: unknown): Pick<EnrichmentFields, 'name' | 'vintage'
 
 /** What a page proposes, or null when it publishes nothing the form can take. */
 export function readLinkPage(html: string, address: string): SourceProposal | null {
-  const product = jsonLdNodes(html).find((node) => isOfType(node, 'Product'));
   const meta = metaContents(html);
+  const sites = siteNames(meta, address);
+  const isSite = (value: unknown) => typeof value === 'string' && sites.has(compact(value));
+  // #1132: a `Product` named after the site is the shop, not the wine: the page's OpenGraph tags tell the wine.
+  const product = jsonLdNodes(html).find((node) => isOfType(node, 'Product') && !isSite(nameOf(node.name)));
   const fields: EnrichmentFields = {};
 
-  Object.assign(fields, nameAndVintage(product?.name ?? meta.get('og:title')));
+  const title = withoutSiteName(product?.name ?? meta.get('og:title'), isSite);
+  if (!isSite(title)) Object.assign(fields, nameAndVintage(title));
   const producer = text(nameOf(product?.brand) ?? nameOf(product?.manufacturer) ?? meta.get('product:brand') ?? meta.get('og:brand'));
-  if (producer) fields.producer = producer;
+  if (producer && !isSite(producer)) fields.producer = producer;
   const color = colorOfText(product?.color);
   if (color) fields.color = color;
   for (const property of Array.isArray(product?.additionalProperty) ? product.additionalProperty : []) {
@@ -99,7 +135,7 @@ export function readLinkPage(html: string, address: string): SourceProposal | nu
     if (fields[key] === undefined) delete fields[key];
   }
 
-  const photo = imageOf(product?.image, address) ?? httpsUrl(meta.get('og:image:secure_url') ?? meta.get('og:image'), address);
+  const photo = imageOf(product?.image, address) ?? photoUrl(meta.get('og:image:secure_url') ?? meta.get('og:image'), address);
   const seenPrice = offerPrice(product?.offers)
     ?? price(meta.get('product:price:amount') ?? meta.get('og:price:amount'), meta.get('product:price:currency') ?? meta.get('og:price:currency'));
 

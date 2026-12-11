@@ -553,15 +553,25 @@ export const vivinoSource: EnrichmentSource<VivinoLookupQuery> = {
       if ([...candidates.values()].some((entry) => entry.close && !entry.otherColor)) break;
     }
 
+    // #1133: when Vivino knows a winery by the very name typed (« Petrus »), a winery that adds a word of its
+    // own to it (« Château Petrus Gaïa ») is another producer. Without one, the producer typed may be a short
+    // form of the winery's name (« Jaboulet » for « Paul Jaboulet Aîné »).
+    const typedProducer = new Set(producerWords(query.producer));
+    const wineries = [...candidates.values()].flatMap(({ candidate }) => (candidate.wine ? [producerWords(candidate.wine.winery)] : []));
+    const knownByName = wineries.some((words) => words.length === typedProducer.size && words.every((word) => typedProducer.has(word)));
+    const otherHouse = (entry: { candidate: Candidate }) =>
+      knownByName && entry.candidate.wine !== undefined && producerWords(entry.candidate.wine.winery).some((word) => !typedProducer.has(word));
+    const kept = [...candidates.values()].filter((entry) => !otherHouse(entry));
+
     // A result whose type already says another colour is not opened: it only tells the producer is known so.
     const typedOtherColor = (entry: { candidate: Candidate; otherColor: boolean }) =>
       entry.otherColor && entry.candidate.wine?.typeId !== undefined;
-    const close = [...candidates.values()].filter((entry) => entry.close);
+    const close = kept.filter((entry) => entry.close);
     const toOpen = close
       .filter((entry) => !typedOtherColor(entry))
       .sort((a, b) => b.score - a.score)
       .slice(0, VIVINO_PAGES_MAX);
-    let otherColor = close.some(typedOtherColor) && ![...candidates.values()].some((entry) => entry.sameColorOfProducer);
+    let otherColor = close.some(typedOtherColor) && !kept.some((entry) => entry.sameColorOfProducer);
     for (const { candidate } of toOpen) {
       const pageUrl = `${VIVINO_ORIGIN}/w/${candidate.id}${query.vintage ? `?year=${query.vintage}` : ''}`;
       const page = await readPage(read, pageUrl);

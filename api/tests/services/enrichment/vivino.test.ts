@@ -386,6 +386,27 @@ describe('Vivino\'s search results (#1126)', () => {
   };
   const opened = (requests: Array<{ url: string }>) => requests.filter((r) => r.url.includes('/w/')).map((r) => r.url);
 
+  it('#1133: a winery that adds a word of its own to the producer Vivino knows by that name is another producer', async () => {
+    // As Vivino answered « Petrus 2015 » and « Petrus blanc » (2026-12-11).
+    const results = [
+      { id: 1166837, name: 'Pomerol', winery: 'Château Pétrus', typeId: 1, region: 'Pomerol' },
+      { id: 1098981, name: 'Pomerol', winery: 'Château La Fleur-Pétrus', typeId: 1, region: 'Pomerol' },
+      { id: 8138540, name: 'Bordeaux Blanc', winery: 'Petrus Hector', typeId: 2, region: 'Bordeaux' },
+      { id: 1220419, name: 'Bordeaux Blanc', winery: 'Château Petrus Gaïa', typeId: 2, region: 'Bordeaux' },
+    ];
+    const { service, web } = setup(searchWeb(results));
+    await expect(service.lookup('u1', 'vivino', { producer: 'Petrus', name: 'Petrus', vintage: 2015, category: 'wine', color: 'white' }))
+      .rejects.toMatchObject({ code: 'ENRICHMENT_OTHER_COLOR_ONLY' });
+    expect(opened(web.requests)).toEqual([]);
+  });
+
+  it('#1133: without a winery of that very name, the producer typed may still be a short form of the winery\'s', async () => {
+    const results = [{ id: 7001, name: 'Hermitage La Chapelle', winery: 'Paul Jaboulet Aîné', typeId: 1, region: 'Hermitage', year: 2015 }];
+    const { service } = setup(searchWeb(results));
+    const proposal = await service.lookup('u1', 'vivino', { producer: 'Jaboulet', name: 'Hermitage La Chapelle', vintage: 2015, category: 'wine', color: 'red' });
+    expect(proposal.sourceUrl).toBe(`${VIVINO}/w/7001?year=2015`);
+  });
+
   it('#1126-AC1: finds a wine the page lists in its results without a link to it', async () => {
     const results = [{ id: 1652, name: 'Tignanello', winery: 'Antinori', typeId: 1, region: 'Toscane', year: 2019 }];
     const { service } = setup(searchWeb(results));

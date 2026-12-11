@@ -13,6 +13,11 @@ describe('descriptionValues / descriptionPatch', () => {
     expect(values).not.toHaveProperty('items');
   });
 
+  it('#1134: the form opens with the provenance of the fields, for « Reçu d\'une source »', () => {
+    const fieldSources = { region: { source: 'enrichment', provider: 'vivino', url: 'https://www.vivino.com/w/1' } };
+    expect(descriptionValues(product({ fieldSources } as never)).fieldSources).toEqual(fieldSources);
+  });
+
   it('sends only the description: bottle fields and derived fields are dropped', () => {
     expect(descriptionPatch({ region: 'Médoc', reminderDate: null, purchasePrice: 25, cellarId: 'x', quantity: 3, isOpened: true, alertStatus: 'past' }))
       .toEqual({ region: 'Médoc', reminderDate: null });

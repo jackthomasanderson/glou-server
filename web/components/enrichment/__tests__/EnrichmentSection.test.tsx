@@ -214,6 +214,28 @@ describe('EnrichmentSection', () => {
       }
     });
 
+    it('#1137: changing the colour alone takes the proposal and its announcement back, and searches again', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        client.status.mockResolvedValue({ sources: ['vivino'] });
+        client.lookup.mockResolvedValue(proposal);
+        const mounted = mount({ mode: 'form' });
+        await screen.findByRole('button', { name: 'enrichment.fromVivino' });
+        await vi.advanceTimersByTimeAsync(2100);
+        expect(await screen.findByRole('button', { name: 'enrichment.auto.see' })).toBeTruthy();
+        expect(screen.getByTestId('enrichment-announce')).toHaveTextContent('enrichment.announce.ready');
+
+        mounted.rerender({ color: 'rosé' });
+        expect(screen.queryByRole('button', { name: 'enrichment.auto.see' })).toBeNull();
+        expect(screen.getByTestId('enrichment-announce')).toBeEmptyDOMElement();
+        await vi.advanceTimersByTimeAsync(2100);
+        await waitFor(() => expect(client.lookup).toHaveBeenCalledTimes(2));
+        expect(client.lookup.mock.calls[1][1]).toMatchObject({ color: 'rosé' });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it('FEAT-121-AC5: with Vivino switched off, nothing is searched and no line appears', async () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
       try {

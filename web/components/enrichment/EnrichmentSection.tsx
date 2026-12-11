@@ -69,6 +69,8 @@ function EnrichmentPanel({ mode, category, producer, name, vintage, color, curre
   const [autoResult, setAuto] = useState<Auto | null>(null);
   const [disabledSources, setDisabledSources] = useState<Set<EnrichmentSourceId>>(new Set());
   const [announcement, setAnnouncement] = useState('');
+  // #1137: the input « Propositions prêtes » was announced for: never read once that input changed.
+  const [readyFor, setReadyFor] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   // Where the review was opened from: the focus goes back there when it closes (ux-ui §10.16.1).
   const opener = useRef<HTMLElement | null>(null);
@@ -136,7 +138,8 @@ function EnrichmentPanel({ mode, category, producer, name, vintage, color, curre
   };
 
   // The automatic lookup of the add form (§10.16.3): name and producer typed, 2 s without a keystroke.
-  const autoKey = `${category}|${producerText}|${nameText}|${vintage ?? ''}`;
+  // #1137: the colour too, as the lookup (and the server's memory of it) depends on it.
+  const autoKey = `${category}|${producerText}|${nameText}|${vintage ?? ''}|${color ?? ''}`;
   // A result of another input is not shown (a change of name, producer or vintage retires it at once).
   const auto: Pick<Auto, 'state' | 'proposal'> = autoResult && autoResult.key === autoKey ? autoResult : { state: 'none', proposal: undefined };
   const autoShown = autoResult?.key === autoKey;
@@ -148,7 +151,7 @@ function EnrichmentPanel({ mode, category, producer, name, vintage, color, curre
       setAuto({ key: autoKey, state: 'searching' });
       try {
         const found = await enrichmentClient.lookup('vivino', vivinoQuery(), controller.signal);
-        if (!controller.signal.aborted) { setAuto({ key: autoKey, state: 'found', proposal: found }); setAnnouncement(t('enrichment.announce.ready')); }
+        if (!controller.signal.aborted) { setAuto({ key: autoKey, state: 'found', proposal: found }); setAnnouncement(''); setReadyFor(autoKey); }
       } catch (error) {
         const code = error instanceof Error ? error.message : '';
         if (!controller.signal.aborted) setAuto({ key: autoKey, state: NOT_FOUND_CODES.has(code) ? 'none' : 'unavailable' });
@@ -162,6 +165,7 @@ function EnrichmentPanel({ mode, category, producer, name, vintage, color, curre
 
   const applyReview = async (applied: ReviewApplied, photo: { path?: string; failed?: 'failed' | 'tooLarge' }) => {
     await onApply(applied, photo);
+    setReadyFor(null);
     setAnnouncement(t('enrichment.announce.applied', { count: applied.checkedCount }));
     setProposal(null);
     returnFocus();
@@ -209,7 +213,7 @@ function EnrichmentPanel({ mode, category, producer, name, vintage, color, curre
       </div>
       {vivinoReason && vivinoAllowed && <p className="text-xs text-foreground-500">{vivinoReason}</p>}
       {!vivinoReason && linkReason && <p className="text-xs text-foreground-500">{linkReason}</p>}
-      <p className="sr-only" aria-live="polite" data-testid="enrichment-announce">{pending === 'vivino' ? t('enrichment.announce.searching') : announcement}</p>
+      <p className="sr-only" aria-live="polite" data-testid="enrichment-announce">{pending === 'vivino' ? t('enrichment.announce.searching') : readyFor === autoKey ? t('enrichment.announce.ready') : announcement}</p>
       {notice && <NoticeLine value={notice} t={t} />}
 
       {showAutoLine && (

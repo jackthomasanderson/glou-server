@@ -29,7 +29,8 @@ const originOf = (readings: SourceReadings, key: string): EnrichmentFieldSource 
     ? (source as EnrichmentFieldSource) : null;
 };
 
-export function SourceReadingsBlocks({ readings }: { readings: SourceReadings }) {
+/** `guest`: the guest has no cellar of their own, the value is « la cave » (#1138). */
+export function SourceReadingsBlocks({ readings, guest = false }: { readings: SourceReadings; guest?: boolean }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   // « Note … lue le », but « Prix vu … lu le » and « Goût … lu le » (French agreement).
@@ -71,7 +72,7 @@ export function SourceReadingsBlocks({ readings }: { readings: SourceReadings })
           </dl>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-foreground-500">
             {(ratingOrigin ?? priceOrigin) && <SourceMention source={(ratingOrigin ?? priceOrigin)!} t={t} />}
-            {t('enrichment.onVivino.notCounted')}
+            {t(guest ? 'enrichment.onVivino.notCountedGuest' : 'enrichment.onVivino.notCounted')}
           </p>
         </section>
       )}

@@ -12,6 +12,8 @@ const t = (key: string, options?: Record<string, unknown>) =>
     'history.fields.location': 'Repère libre',
     'inventory.fields.location': 'Repère libre (étagère, carton…)',
     'history.slotNone': 'aucune',
+    'history.fields.photo': 'Photo',
+    'history.photoValue': 'une photo',
     percent: `${options?.value} %`,
   } as Record<string, string>)[key]
     ?? (key === 'cellars.grid.cellShort' ? `C${options?.col}·R${options?.row}` : undefined)
@@ -39,6 +41,14 @@ describe('item history formatting (#508)', () => {
     expect(formatHistoryValue('category', 'spirit', t)).toBe('Spirit');
     expect(formatHistoryValue('fillLevel', 50, t)).toBe('50 %');
     expect(formatHistoryValue('slotColumn', 3, t)).toBe('3');
+  });
+
+  it('#1139: a decimal in the member\'s language, a photo without its path', () => {
+    expect(formatHistoryValue('alcoholDegree', 13.5, t, { lang: 'fr' })).toBe('13,5');
+    expect(formatHistoryValue('vintage', 2015, t, { lang: 'fr' })).toBe('2015');
+    expect(historyFieldLabel('photoUrl', t)).toBe('Photo');
+    expect(formatHistoryValue('photoUrl', '/uploads/products/abc.webp', t)).toBe('une photo');
+    expect(formatHistoryValue('photoUrl', null, t)).toBe('None');
   });
 
   it('formats amounts in the user language', () => {

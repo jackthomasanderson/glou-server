@@ -40,6 +40,18 @@ describe('review rows', () => {
     expect(reviewRows(proposal, { ...empty, category: 'sparkling' }, flavor).some((row) => row.id === 'color')).toBe(false);
   });
 
+  it('#1131: proposes only the fields the category\'s form carries', () => {
+    const ids = (category: string) => reviewRows(proposal, { ...empty, category }, flavor).map((row) => row.id);
+    expect(ids('sparkling')).not.toContain('grapeVarieties');
+    expect(ids('sparkling')).not.toContain('alcoholDegree');
+    expect(ids('sparkling')).toContain('window');
+    for (const id of ['vintage', 'color', 'grapeVarieties', 'window'] as const) expect(ids('spirit')).not.toContain(id);
+    expect(ids('spirit')).toContain('alcoholDegree');
+    for (const id of ['color', 'grapeVarieties', 'aromaticProfile', 'alcoholDegree', 'window', 'region', 'taste'] as const) {
+      expect(ids('cigar')).not.toContain(id);
+    }
+  });
+
   it('proposes the aromas as the aromatic profile text', () => {
     const rows = reviewRows(proposal, empty, flavor);
     expect(rows.find((row) => row.id === 'aromaticProfile')?.text).toBe('oak, red_fruit');

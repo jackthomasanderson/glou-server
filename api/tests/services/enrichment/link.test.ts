@@ -104,6 +104,33 @@ describe('Pasted link (FEAT-121)', () => {
     expect(proposal.seenPrice).toEqual({ amount: 12, currency: 'EUR' });
   });
 
+  it('#1132: a shop\'s site-wide Product is not the wine: the OpenGraph tags tell it, without the site\'s name or icon', async () => {
+    // As lecarredesvins.com publishes it (2026-12-11): the shop as a Product, its reviews, its icon.
+    const shopProduct = {
+      '@context': 'https://schema.org/', '@type': 'Product', name: 'Le Carré Des Vins', brand: 'Le Carré Des Vins',
+      image: 'https://www.lecarredesvins.com//img/favicon.ico',
+      aggregateRating: { '@type': 'AggregateRating', ratingValue: '4.8', ratingCount: '5232' },
+    };
+    const head = `<meta property="og:title" content="Château Gloria 2018 - Le Carré Des Vins">
+<meta property="og:image" content="">
+<meta property="og:site_name" content="Le Carré Des Vins">
+<meta property="og:image" content="https://www.lecarredesvins.com/25148-large_default/chateau-gloria-2018.jpg">`;
+    const page = 'https://lecarredesvins.com/13842-chateau-gloria-2018-2806500.html';
+    const { service } = setup(() => html(productPage(shopProduct, head)));
+    const proposal = await service.lookup('u1', 'link', { url: page });
+    expect(proposal.fields).toEqual({ name: 'Château Gloria', vintage: 2018 });
+    expect(proposal.photo).toEqual({ url: 'https://www.lecarredesvins.com/25148-large_default/chateau-gloria-2018.jpg' });
+  });
+
+  it('#1132: the site\'s name read from its address is never proposed, nor an icon as the photo', async () => {
+    const page = productPage({ '@type': 'Product', name: 'Cave Exemple', brand: 'Cave Exemple', image: '/favicon.png' },
+      '<meta property="og:title" content="Cuvée Exemple 2020 | Cave Exemple"><meta property="og:image" content="/favicon.ico">');
+    const { service } = setup(() => html(page));
+    const proposal = await service.lookup('u1', 'link', { url: SHOP });
+    expect(proposal.fields).toEqual({ name: 'Cuvée Exemple', vintage: 2020 });
+    expect(proposal).not.toHaveProperty('photo');
+  });
+
   it('FEAT-121-AC11: a page that publishes nothing readable answers ENRICHMENT_NO_STRUCTURED_DATA', async () => {
     const { service } = setup(() => html('<html><head><title>Vin</title></head><body>Un vin.</body></html>'));
     await expect(service.lookup('u1', 'link', { url: SHOP })).rejects.toMatchObject({ code: 'ENRICHMENT_NO_STRUCTURED_DATA', status: 404 });

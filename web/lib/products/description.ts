@@ -25,13 +25,15 @@ const DESCRIPTION_KEYS: Record<keyof ProductDescription, true> = {
 
 const DESCRIPTION_FIELDS = Object.keys(DESCRIPTION_KEYS) as (keyof ProductDescription)[];
 
-/** What the description form opens with: the wine's description, its collections, its id. */
+/** What the description form opens with: the wine's description, its collections, its id, the provenance of its fields. */
 export function descriptionValues(product: Product): Partial<InventoryItem> {
   const values = Object.fromEntries(DESCRIPTION_FIELDS.map((field) => [field, product[field]]));
   return {
     ...values,
     id: product.id,
     collections: product.collections,
+    // #1134: shown by « Reçu d'une source », never written back (the form sends only the provenance it gives).
+    fieldSources: product.fieldSources,
   } as Partial<InventoryItem>;
 }
 

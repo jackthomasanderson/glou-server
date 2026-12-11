@@ -82,6 +82,25 @@ describe('FamilyDrawer — FEAT-121', () => {
     expect(screen.queryByText(/verrouill|locked/i)).toBeNull();
   });
 
+  it('#1135: the drinking window and the grapes received from Vivino say « selon Vivino », those typed say nothing', () => {
+    const origin = { source: 'enrichment', provider: 'vivino', url: 'https://www.vivino.com/w/1' };
+    detail = detailOf({
+      peakMaturityFrom: 2020, peakMaturityTo: 2035, grapeVarieties: ['Cabernet Sauvignon'],
+      fieldSources: { peakMaturityFrom: origin, peakMaturityTo: origin, grapeVarieties: origin },
+    } as Partial<ProductDetailView>);
+    const { unmount } = render(<FamilyDrawer productId="p1" onClose={() => {}} />);
+    const cardOf = (text: RegExp) => screen.getByText(text).closest('div')!.parentElement!;
+    for (const card of [cardOf(/2020 – 2035/), cardOf(/Cabernet Sauvignon/)]) {
+      expect(card.querySelector('[data-testid="field-source-enrichment-vivino"]')).toHaveAttribute('href', origin.url);
+    }
+    unmount();
+
+    detail = detailOf({ peakMaturityFrom: 2020, peakMaturityTo: 2035, grapeVarieties: ['Merlot'], fieldSources: {} } as Partial<ProductDetailView>);
+    render(<FamilyDrawer productId="p1" onClose={() => {}} />);
+    expect(screen.getByText('Merlot')).toBeInTheDocument();
+    expect(screen.queryByTestId('field-source-enrichment-vivino')).toBeNull();
+  });
+
   it.each(['wine', 'sparkling'] as const)('FEAT-121-AC15: the drawer of a %s shows its aromatic profile', (category) => {
     detail = detailOf({ category, aromaticProfile: 'Fruits noirs, Boisé' });
     render(<FamilyDrawer productId="p1" onClose={() => {}} />);
