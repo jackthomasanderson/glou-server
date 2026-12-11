@@ -39,6 +39,8 @@ export interface ReviewCurrent {
   vivinoRating?: (VivinoRatingReading & { readAt: string }) | null;
   seenPrice?: (SeenPriceReading & { readAt: string }) | null;
   vivinoTaste?: (VivinoTaste & { readAt: string }) | null;
+  /** #1141: the member's expert mode; without it the form has no Appellation field, so none is proposed. */
+  expert: boolean;
 }
 
 export interface ReviewRow {
@@ -70,7 +72,7 @@ export function reviewRows(
   const { fields } = proposal;
   const held = current.values;
   const rows: ReviewRow[] = [];
-  const without = ROWS_WITHOUT_FIELD[current.category] ?? [];
+  const without: readonly ReviewRowId[] = [...(ROWS_WITHOUT_FIELD[current.category] ?? []), ...(current.expert ? [] : ['appellation' as const])];
   const add = (id: ReviewRowId, filled: boolean, text?: string) => {
     if (!without.includes(id)) rows.push({ id, filled, ...(text ? { text } : {}) });
   };

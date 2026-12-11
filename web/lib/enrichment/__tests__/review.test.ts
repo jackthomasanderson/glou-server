@@ -13,7 +13,7 @@ const proposal: Proposal = {
   seenPrice: { amount: 18, currency: 'EUR' },
   vivinoTaste: { structure: { intensity: 0.8 }, flavorGroups: ['oak', 'red_fruit'] },
 };
-const empty: ReviewCurrent = { category: 'wine', values: {} };
+const empty: ReviewCurrent = { category: 'wine', expert: true, values: {} };
 
 describe('review rows', () => {
   it('FEAT-121-AC13: a field empty on the sheet starts checked, a filled one starts unchecked', () => {
@@ -50,6 +50,13 @@ describe('review rows', () => {
     for (const id of ['color', 'grapeVarieties', 'aromaticProfile', 'alcoholDegree', 'window', 'region', 'taste'] as const) {
       expect(ids('cigar')).not.toContain(id);
     }
+  });
+
+  it('#1141: without expert mode, no Appellation row (the form shows that field in expert mode only); nothing else changes', () => {
+    const ids = (expert: boolean) => reviewRows(proposal, { ...empty, expert }, flavor).map((row) => row.id);
+    expect(ids(true)).toContain('appellation');
+    expect(ids(false)).not.toContain('appellation');
+    expect(ids(false)).toEqual(ids(true).filter((id) => id !== 'appellation'));
   });
 
   it('proposes the aromas as the aromatic profile text', () => {

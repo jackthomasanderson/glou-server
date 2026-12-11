@@ -17,6 +17,7 @@ Entries start with the pull request that introduced them where there is one.
 - The edit form shows the **Received from a source** block again: it never had the provenance of the fields to list (#1134). In the wine drawer, a drinking window and grapes received from a source carry their « according to Vivino » mention (#1135).
 - Vivino's « ageing » aromas were translated « Unoaked » (« Sans bois »), side by side with « Oaky »: they now read **Ageing** (« Évolution ») (#1136).
 - Add form: changing only the colour now withdraws the proposal and looks Vivino up again, and « Proposals ready » is no longer read by a screen reader once the proposal is withdrawn (#1137). A guest reads « Not counted in the cellar's value » instead of « your cellar's » (#1138). The change history shows decimals in the reader's language (« 13,5 ») and a photo change as « a photo » rather than its stored path (#1139).
+- **Complete from a source** no longer proposes an appellation to a member without expert mode: their form has no Appellation field, so the value applied could not be changed afterwards (#1141).
 
 ## v2026.12.4 - 2026-12-11
 
