@@ -8,6 +8,8 @@ One plain-text line per note, no Markdown. Releasing moves the upcoming notes un
 
 ## Upcoming
 
+## v2026.12.5
+
 ### Fixed
 - Completing a sheet from Vivino or a link now proposes only the fields of the category's form (grapes proposed for a sparkling wine were lost), no longer takes a shop's name for the wine's, no longer proposes another producer whose name contains the one typed, and reads "Ageing" instead of "Unoaked"; the edit form shows the values received from a source again.
 
