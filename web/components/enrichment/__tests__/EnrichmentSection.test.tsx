@@ -39,7 +39,7 @@ function view(queryClient: QueryClient, props: SectionProps, onApply: () => void
     <QueryClientProvider client={queryClient}>
       <EnrichmentSection
         mode="drawer" category="wine" producer="Château Margaux" name="Pavillon" vintage={2015} color="red"
-        wineName="Pavillon" current={{ category: 'wine', values: { region: 'Graves' } }} onApply={onApply} {...props}
+        wineName="Pavillon" current={{ category: 'wine', expert: true, values: { region: 'Graves' } }} onApply={onApply} {...props}
       />
     </QueryClientProvider>
   );
@@ -209,6 +209,28 @@ describe('EnrichmentSection', () => {
         await vi.advanceTimersByTimeAsync(2100);
         await waitFor(() => expect(client.lookup).toHaveBeenCalledTimes(2));
         expect(client.lookup.mock.calls[1][1]).toMatchObject({ producer: 'Château Latour' });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('#1137: changing the colour alone takes the proposal and its announcement back, and searches again', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        client.status.mockResolvedValue({ sources: ['vivino'] });
+        client.lookup.mockResolvedValue(proposal);
+        const mounted = mount({ mode: 'form' });
+        await screen.findByRole('button', { name: 'enrichment.fromVivino' });
+        await vi.advanceTimersByTimeAsync(2100);
+        expect(await screen.findByRole('button', { name: 'enrichment.auto.see' })).toBeTruthy();
+        expect(screen.getByTestId('enrichment-announce')).toHaveTextContent('enrichment.announce.ready');
+
+        mounted.rerender({ color: 'rosé' });
+        expect(screen.queryByRole('button', { name: 'enrichment.auto.see' })).toBeNull();
+        expect(screen.getByTestId('enrichment-announce')).toBeEmptyDOMElement();
+        await vi.advanceTimersByTimeAsync(2100);
+        await waitFor(() => expect(client.lookup).toHaveBeenCalledTimes(2));
+        expect(client.lookup.mock.calls[1][1]).toMatchObject({ color: 'rosé' });
       } finally {
         vi.useRealTimers();
       }
@@ -413,7 +435,7 @@ describe('EnrichmentSection — the review and its messages', () => {
 
   it('FEAT-121-AC14: a profile already written leaves the aromas box unchecked', async () => {
     const tasted: Proposal = { ...proposal, photo: undefined, fields: {}, vivinoTaste: { structure: { intensity: 0.9 }, flavorGroups: ['oak'] } };
-    await openVivinoReview(tasted, { current: { category: 'wine', values: { aromaticProfile: 'Cassis' } } });
+    await openVivinoReview(tasted, { current: { category: 'wine', expert: true, values: { aromaticProfile: 'Cassis' } } });
     expect(screen.getByTestId('review-row-aromaticProfile')).toHaveTextContent('Cassis');
     expect(box('aromaticProfile').checked).toBe(false);
   });

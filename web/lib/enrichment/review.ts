@@ -21,6 +21,16 @@ export type ReviewRowId = (typeof REVIEW_ROWS)[number];
 /** The rows kept apart from the member's data (note, price seen, taste): not part of the cellar's value. */
 export const READING_ROWS: readonly ReviewRowId[] = ['rating', 'seenPrice', 'taste'];
 
+/**
+ * #1131: the rows a category's form has no field for, never proposed (a value
+ * checked would be lost, or saved where the member can no longer change it).
+ */
+const ROWS_WITHOUT_FIELD: Partial<Record<string, readonly ReviewRowId[]>> = {
+  sparkling: ['color', 'grapeVarieties', 'alcoholDegree'],
+  spirit: ['vintage', 'color', 'grapeVarieties', 'window'],
+  cigar: ['vintage', 'color', 'grapeVarieties', 'aromaticProfile', 'alcoholDegree', 'window', 'region', 'rating', 'taste'],
+};
+
 /** What the sheet (or the form) holds now, the « valeur actuelle » of the review. */
 export interface ReviewCurrent {
   category: string;
@@ -29,6 +39,8 @@ export interface ReviewCurrent {
   vivinoRating?: (VivinoRatingReading & { readAt: string }) | null;
   seenPrice?: (SeenPriceReading & { readAt: string }) | null;
   vivinoTaste?: (VivinoTaste & { readAt: string }) | null;
+  /** #1141: the member's expert mode; without it the form has no Appellation field, so none is proposed. */
+  expert: boolean;
 }
 
 export interface ReviewRow {
@@ -60,13 +72,16 @@ export function reviewRows(
   const { fields } = proposal;
   const held = current.values;
   const rows: ReviewRow[] = [];
-  const add = (id: ReviewRowId, filled: boolean, text?: string) => rows.push({ id, filled, ...(text ? { text } : {}) });
+  const without: readonly ReviewRowId[] = [...(ROWS_WITHOUT_FIELD[current.category] ?? []), ...(current.expert ? [] : ['appellation' as const])];
+  const add = (id: ReviewRowId, filled: boolean, text?: string) => {
+    if (!without.includes(id)) rows.push({ id, filled, ...(text ? { text } : {}) });
+  };
 
   if (fields.name) add('name', isFilled(held.name));
   if (fields.producer) add('producer', isFilled(held.producer));
   if (fields.vintage != null) add('vintage', isFilled(held.vintage));
-  // Sparkling keeps the colour typed (Vivino's colour is a still wine's).
-  if (fields.color && current.category !== 'sparkling') add('color', isFilled(held.color));
+  // Sparkling keeps the colour typed (Vivino's colour is a still wine's): ROWS_WITHOUT_FIELD.
+  if (fields.color) add('color', isFilled(held.color));
   if (fields.grapeVarieties && fields.grapeVarieties.length > 0) add('grapeVarieties', isFilled(held.grapeVarieties));
   const aromas = proposal.vivinoTaste?.flavorGroups ?? [];
   const profile = fields.aromaticProfile ?? (aromas.length > 0 ? aromaticProfileText(aromas, flavorName) : '');

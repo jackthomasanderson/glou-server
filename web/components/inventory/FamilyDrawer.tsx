@@ -53,6 +53,7 @@ import { OfflineBlockedButton, useOfflineBlocked } from '@/components/offline/Of
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { computedMaturityStep, TASTING_MATURITY_STEP } from '@shared/maturity';
 import { MaturityStepChip } from './MaturityStep';
+import { useExpertMode } from '@/hooks/useExpertMode';
 
 
 function InfoCard({ icon, label, value, valueClassName }: {
@@ -150,9 +151,10 @@ export interface FamilyDrawerProps {
  * of a bottle already opened (a single copy, nothing detached).
  */
 /** What the sheet holds now, as the review of a source shows it (« valeur actuelle »). */
-function enrichmentCurrent(p: ProductDetailView): ReviewCurrent {
+function enrichmentCurrent(p: ProductDetailView, expert: boolean): ReviewCurrent {
   return {
     category: p.category,
+    expert,
     values: {
       name: p.name, producer: p.producer, vintage: p.vintage, color: p.color, grapeVarieties: p.grapeVarieties,
       aromaticProfile: p.aromaticProfile, alcoholDegree: p.alcoholDegree, peakMaturityFrom: p.peakMaturityFrom,
@@ -166,6 +168,7 @@ function enrichmentCurrent(p: ProductDetailView): ReviewCurrent {
 
 export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryAction, viewedCellarIds, slotContext }: FamilyDrawerProps) {
   const { t, i18n } = useTranslation();
+  const isExpert = useExpertMode();
   const lang = i18n.language;
   const hasMounted = useHasMounted();
   const { data: product, isLoading, isError, error: queryError, refetch, isRefetching } = useProductDetail(productId);
@@ -315,6 +318,9 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
     const drinkingWindow = p.peakMaturityFrom && p.peakMaturityTo
       ? `${p.peakMaturityFrom} – ${p.peakMaturityTo}`
       : p.peakMaturityFrom ? `≥ ${p.peakMaturityFrom}` : p.peakMaturityTo ? `≤ ${p.peakMaturityTo}` : null;
+    // #1135: a window received from a source says so, as every field received does (ux-ui §10.16.4).
+    const windowSourceOf = p.fieldSources?.peakMaturityFrom ?? p.fieldSources?.peakMaturityTo;
+    const windowSource = drinkingWindow && windowSourceOf ? <FieldSourceBadge source={windowSourceOf} t={t} /> : null;
     // FEAT-119 (ux-ui.md §10.14): the computed step, from the dates then the
     // curve, written with its source; a tasting's felt step stays beside it.
     const computedStep = isWineOrSparkling ? computedMaturityStep(p.alertStatus, p.readiness) : null;
@@ -375,7 +381,10 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
                   <span className="flex flex-col items-start gap-1">
                     <span className="text-warning-700 dark:text-warning">{drinkingWindow}</span>
                     <MaturityStepChip step={computedStep} source="dates" t={t} />
+                    {windowSource}
                   </span>
+                ) : windowSource ? (
+                  <span className="flex flex-col items-start gap-1">{drinkingWindow}{windowSource}</span>
                 ) : drinkingWindow}
                 valueClassName={computedStep ? undefined : 'text-warning-700 dark:text-warning'}
               />
@@ -399,7 +408,16 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
               />
             )}
             {p.grapeVarieties.length > 0 && (
-              <InfoCard icon={<Grape />} label={t('inventory.fields.grapeVarieties')} value={p.grapeVarieties.join(', ')} />
+              <InfoCard
+                icon={<Grape />}
+                label={t('inventory.fields.grapeVarieties')}
+                value={p.fieldSources?.grapeVarieties ? (
+                  <span className="flex flex-col items-start gap-1">
+                    {p.grapeVarieties.join(', ')}
+                    <FieldSourceBadge source={p.fieldSources.grapeVarieties} t={t} />
+                  </span>
+                ) : p.grapeVarieties.join(', ')}
+              />
             )}
             {p.serviceTemp && (
               <InfoCard
@@ -478,7 +496,7 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
                 vintage={p.vintage}
                 color={p.color}
                 wineName={wineName(p)}
-                current={enrichmentCurrent(p)}
+                current={enrichmentCurrent(p, isExpert)}
                 onApply={(applied, photo) => applyEnrichment(p, applied, photo)}
               />
             )}
