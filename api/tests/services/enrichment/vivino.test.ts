@@ -554,15 +554,30 @@ describe('Vivino\'s search results (#1126)', () => {
       .rejects.toMatchObject({ code: 'ENRICHMENT_NO_MATCH' });
   });
 
-  it('#1126-AC2: the producer typed with a word of a house, an initial or a word more is the winery', async () => {
+  it('#1126-AC2: the producer typed with a word of a house or an initial is the winery; another estate never', async () => {
     const cases: Array<[string, string]> = [
-      ['Bodegas Muga', 'Muga'], ['Weingut Dr. Loosen', 'Dr. Loosen'], ['Marchesi Antinori', 'Antinori'],
-      ['Veuve Clicquot Ponsardin', 'Veuve Clicquot'], ['E. Guigal', 'Guigal'], ['Château Pichon Longueville Baron', 'Château Pichon Baron'],
+      ['Bodegas Muga', 'Muga'], ['Weingut Dr. Loosen', 'Dr. Loosen'], ['Marchesi Antinori', 'Antinori'], ['E. Guigal', 'Guigal'],
     ];
     for (const [producer, winery] of cases) {
       const { service } = setup(searchWeb([{ id: 10, name: 'Reserva', winery, typeId: 1, region: 'Rioja' }]));
       expect((await service.lookup('u1', 'vivino', { producer, name: 'Reserva', category: 'wine', color: 'red' })).sourceUrl).toBe(`${VIVINO}/w/10`);
     }
+    const others: Array<[string, string]> = [
+      ['Louis Latour', 'Château Latour'], ['Château Latour-Martillac', 'Château Latour'],
+      ['Château La Mission Haut-Brion', 'Château Haut-Brion'], ['Château Canon-La-Gaffelière', 'Château Canon'],
+    ];
+    for (const [producer, winery] of others) {
+      const { service, web } = setup(searchWeb([{ id: 11, name: 'Pessac-Léognan (Premier Grand Cru Classé)', winery, typeId: 1, region: 'Pessac-Léognan' }]));
+      await expect(service.lookup('u1', 'vivino', { producer, category: 'wine', color: 'red' })).rejects.toMatchObject({ code: 'ENRICHMENT_NO_MATCH' });
+      expect(opened(web.requests)).toEqual([]);
+    }
+  });
+
+  it('#1126-AC4: « Grand vin » typed names the estate\'s own wine', async () => {
+    const latour = [{ id: 12, name: 'Pauillac (Premier Grand Cru Classé)', winery: 'Château Latour', typeId: 1, region: 'Pauillac', year: 2010 }];
+    const { service } = setup(searchWeb(latour));
+    expect((await service.lookup('u1', 'vivino', { producer: 'Château Latour', name: 'Grand Vin', vintage: 2010, category: 'wine', color: 'red' })).sourceUrl)
+      .toBe(`${VIVINO}/w/12?year=2010`);
   });
 
   it('#1126-AC2: says « another colour only » for the wine typed in another colour, never for another wine', async () => {
@@ -575,6 +590,13 @@ describe('Vivino\'s search results (#1126)', () => {
     const page = vintageState({ name: 'Pavillon Blanc du Château Margaux', typeId: 2 });
     const b = setup((url) => (url.includes('/explore?') ? html(search) : url.includes('/w/6019') ? html(vivinoWinePage(page)) : undefined));
     await expect(b.service.lookup('u1', 'vivino', MARGAUX)).rejects.toMatchObject({ code: 'ENRICHMENT_NO_MATCH' });
+  });
+
+  it('#1126-AC2: an estate\'s white is not its own wine in another colour', async () => {
+    const lynch = [{ id: 79264, name: 'Blanc de Lynch-Bages', winery: 'Château Lynch-Bages', typeId: 2, region: 'Bordeaux', year: 2018 }];
+    const { service } = setup(searchWeb(lynch));
+    await expect(service.lookup('u1', 'vivino', { producer: 'Château Lynch-Bages', vintage: 2018, category: 'wine', color: 'red' }))
+      .rejects.toMatchObject({ code: 'ENRICHMENT_NO_MATCH' });
   });
 
   it('#1126-AC2: does not say « another colour only » when the producer has wines in the colour typed', async () => {

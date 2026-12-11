@@ -220,7 +220,7 @@ export interface WineInfo {
 
 /** How a wine Vivino tells of compares with the wine typed. */
 interface Comparison {
-  /** The producer typed is the winery: every word of one is a word of the other. */
+  /** The producer typed is the winery: every word of it is a word of the winery's. */
   sameProducer: boolean;
   /** Sparkling where a still wine is typed, or the reverse. */
   otherKind: boolean;
@@ -246,16 +246,18 @@ interface Comparison {
 export function compareWine(wine: WineInfo, query: VivinoLookupQuery): Comparison {
   const producerAll = nameWords(query.producer);
   const producer = producerWords(query.producer);
-  const nameAll = nameWords(query.name ?? '');
+  // « Grand vin » names the estate's own wine, never a word of it.
+  const typedNameText = (query.name ?? '').replace(/\bgrand\s+vin\b/gi, ' ');
+  const nameAll = nameWords(typedNameText);
   const name = distinctive(nameAll).filter((word) => !producer.includes(word));
   const regionWords = new Set(nameWords(wine.region ?? ''));
   const wineryAll = new Set(nameWords(wine.winery));
   const wineryOwn = producerWords(wine.winery);
   const toFind = producer.filter((word) => !regionWords.has(word));
   const producerSet = new Set(producerAll);
-  // « Bodegas Muga » is « Muga »; « Château Pichon Longueville Baron » is « Château Pichon Baron ».
-  const sameProducer = (toFind.length > 0 ? toFind : producer).every((word) => wineryAll.has(word))
-    || (wineryOwn.length > 0 && wineryOwn.every((word) => producerSet.has(word)));
+  // Every word of the producer typed is the winery's, a word of a house and an initial aside (« Bodegas Muga » is
+  // « Muga »). Never the reverse: « Louis Latour » is not « Château Latour ».
+  const sameProducer = (toFind.length > 0 ? toFind : producer).every((word) => wineryAll.has(word));
   const nameShare = coverage(name, new Set([...wineryAll, ...nameWords(wine.name)]));
 
   const sparkling = wine.typeId === SPARKLING_TYPE;
@@ -264,10 +266,13 @@ export function compareWine(wine: WineInfo, query: VivinoLookupQuery): Compariso
   const typed = query.category === 'wine' ? query.color ?? undefined : undefined;
   const wanted = wantedColor(query);
   const otherColor = !otherKind && Boolean(wanted && color && color !== wanted);
-  // A colour word says nothing more when it is the colour typed, or, a colour being typed, the wine's own.
+  // A colour word says nothing more when it is the colour typed, or, a colour and a name being typed, the wine's
+  // own (« Côtes-du-Rhône Rouge » is « Côtes du Rhône » in another colour; « Blanc de Lynch-Bages » is not
+  // « Château Lynch-Bages » in another colour).
+  const ownColorSaysNothing = Boolean(typed) && !nameInProducer(query);
   const saysColor = (word: string) => {
     const said = colorOfWord(word);
-    return Boolean(said) && Boolean(typed) && (said === typed || said === color);
+    return Boolean(said) && Boolean(typed) && (said === typed || (ownColorSaysNothing && said === color));
   };
 
   const whole = (value: string) => folded(withoutBrackets(value)).split(/[^a-z0-9]+/)
@@ -276,7 +281,7 @@ export function compareWine(wine: WineInfo, query: VivinoLookupQuery): Compariso
   const strip = (words: string[]) => words.filter((word) => !GENERIC_WORDS.has(word)).join(' ');
   const full = whole(wine.name);
   const local = full.filter((word) => !regionWords.has(word));
-  const typedName = whole(query.name ?? '');
+  const typedName = whole(typedNameText);
   // The name typed, or the producer's: word for word, or once the words of many wines are left aside on both
   // sides (« Romanée-Conti Grand Cru » is « Romanée-Conti »; « Gran Reserva » is not « Reserva »). Without its
   // region, the name typed only, word for word (« Brut Réserve Champagne » is « Brut Réserve »; « Pauillac de
