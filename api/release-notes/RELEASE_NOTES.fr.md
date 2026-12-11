@@ -9,6 +9,8 @@ d'une version range les notes à venir sous le nouveau titre `## vYYYY.MM[.PATCH
 
 ## À venir
 
+## v2026.12.5
+
 ### Corrections
 - Compléter une fiche depuis Vivino ou un lien ne propose plus que les champs du formulaire de la catégorie (les cépages proposés pour des bulles étaient perdus), ne prend plus le nom d'une boutique pour celui du vin, ne propose plus un autre producteur dont le nom contient celui saisi, et lit « Évolution » au lieu de « Sans bois » ; le formulaire de modification affiche de nouveau les valeurs reçues d'une source.
 

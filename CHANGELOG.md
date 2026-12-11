@@ -10,6 +10,8 @@ Entries start with the pull request that introduced them where there is one.
 
 ## Unreleased
 
+## v2026.12.5 - 2026-12-11
+
 ### Fixed
 - **Complete from a source**: the review now proposes only the fields the category's form has. A sparkling wine was offered grapes, lost on saving, and a degree its form cannot change; a spirit or a cigar completed from a link could be offered a colour, grapes or a drinking window (#1131).
 - **Complete from a link** no longer takes a shop for the wine: a page whose site-wide product data names the shop (its name, its icon, its reviews) is read from its OpenGraph tags instead, the site's name is never proposed as the wine's name, a title loses its trailing « - site name », and a site icon is never proposed as the photo (#1132).
