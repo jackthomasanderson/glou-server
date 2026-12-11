@@ -122,13 +122,34 @@ describe('Pasted link (FEAT-121)', () => {
     expect(proposal.photo).toEqual({ url: 'https://www.lecarredesvins.com/25148-large_default/chateau-gloria-2018.jpg' });
   });
 
-  it('#1132: the site\'s name read from its address is never proposed, nor an icon as the photo', async () => {
+  it('#1132: a shop\'s Product named after its address is left out, its name cut from the title, an icon never the photo', async () => {
     const page = productPage({ '@type': 'Product', name: 'Cave Exemple', brand: 'Cave Exemple', image: '/favicon.png' },
       '<meta property="og:title" content="Cuvée Exemple 2020 | Cave Exemple"><meta property="og:image" content="/favicon.ico">');
     const { service } = setup(() => html(page));
     const proposal = await service.lookup('u1', 'link', { url: SHOP });
     expect(proposal.fields).toEqual({ name: 'Cuvée Exemple', vintage: 2020 });
     expect(proposal).not.toHaveProperty('photo');
+  });
+
+  it('#1132: a domaine\'s own Product, named after its site, with an offer and a photo, is the wine', async () => {
+    const page = productPage({
+      '@type': 'Product', name: 'Cave Exemple', brand: 'Cave Exemple', image: '/media/bouteille.jpg',
+      offers: { '@type': 'Offer', price: '80', priceCurrency: 'EUR' },
+      additionalProperty: [{ '@type': 'PropertyValue', name: 'Cépages', value: 'Merlot' }],
+    }, '<meta property="og:site_name" content="Cave Exemple">');
+    const { service } = setup(() => html(page));
+    const proposal = await service.lookup('u1', 'link', { url: SHOP });
+    expect(proposal.fields).toEqual({ producer: 'Cave Exemple', grapeVarieties: ['Merlot'] });
+    expect(proposal.seenPrice).toEqual({ amount: 80, currency: 'EUR' });
+    expect(proposal.photo).toEqual({ url: 'https://www.cave-exemple.fr/media/bouteille.jpg' });
+  });
+
+  it('#1132: a domaine selling its own wine keeps its name as the producer', async () => {
+    const page = productPage({ '@type': 'Product', name: 'Clos du Test 2019', brand: 'Cave Exemple' },
+      '<meta property="og:site_name" content="Cave Exemple">');
+    const { service } = setup(() => html(page));
+    const proposal = await service.lookup('u1', 'link', { url: SHOP });
+    expect(proposal.fields).toEqual({ name: 'Clos du Test', vintage: 2019, producer: 'Cave Exemple' });
   });
 
   it('FEAT-121-AC11: a page that publishes nothing readable answers ENRICHMENT_NO_STRUCTURED_DATA', async () => {

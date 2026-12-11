@@ -46,6 +46,8 @@ describe('item history formatting (#508)', () => {
   it('#1139: a decimal in the member\'s language, a photo without its path', () => {
     expect(formatHistoryValue('alcoholDegree', 13.5, t, { lang: 'fr' })).toBe('13,5');
     expect(formatHistoryValue('vintage', 2015, t, { lang: 'fr' })).toBe('2015');
+    // A price keeps its currency, decimal or not.
+    expect(formatHistoryValue('purchasePrice', 12.5, t, { lang: 'fr' })).toMatch(/^12,5\d?\s€$/);
     expect(historyFieldLabel('photoUrl', t)).toBe('Photo');
     expect(formatHistoryValue('photoUrl', '/uploads/products/abc.webp', t)).toBe('une photo');
     expect(formatHistoryValue('photoUrl', null, t)).toBe('None');

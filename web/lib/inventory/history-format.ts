@@ -78,9 +78,9 @@ export function formatHistoryValue(field: string, value: unknown, t: Translate, 
   if (field === 'fillLevel' && typeof value === 'number') return t('percent', { value });
   // #1139: a photo is told as such (« une photo »), never by its stored path.
   if (field === 'photoUrl' && typeof value === 'string') return t('history.photoValue');
+  if (MONEY_FIELDS.has(field) && typeof value === 'number') return formatCurrency(value, ctx.lang);
   // #1139: a decimal in the member's language (« 13,5 »); whole numbers (years, counts) stay as written.
   if (typeof value === 'number' && !Number.isInteger(value)) return formatNumber(value, ctx.lang);
-  if (MONEY_FIELDS.has(field) && typeof value === 'number') return formatCurrency(value, ctx.lang);
   if (typeof value === 'string' && ISO_DATE.test(value)) {
     return formatDate(value, ctx.lang, DAY_FIELDS.has(field) ? { timeZone: 'UTC' } : undefined) || value;
   }

@@ -116,14 +116,18 @@ export function readLinkPage(html: string, address: string): SourceProposal | nu
   const meta = metaContents(html);
   const sites = siteNames(meta, address);
   const isSite = (value: unknown) => typeof value === 'string' && sites.has(compact(value));
-  // #1132: a `Product` named after the site is the shop, not the wine: the page's OpenGraph tags tell the wine.
-  const product = jsonLdNodes(html).find((node) => isOfType(node, 'Product') && !isSite(nameOf(node.name)));
+  // #1132: a `Product` named after the site, with no offer or no photo but an icon, is the shop, not the wine: the
+  // page's OpenGraph tags tell the wine. A domaine selling its own wine under its name keeps its Product.
+  const isShop = (node: Record<string, unknown>) =>
+    isSite(nameOf(node.name)) && (node.offers === undefined || !imageOf(node.image, address));
+  const product = jsonLdNodes(html).find((node) => isOfType(node, 'Product') && !isShop(node));
   const fields: EnrichmentFields = {};
 
   const title = withoutSiteName(product?.name ?? meta.get('og:title'), isSite);
   if (!isSite(title)) Object.assign(fields, nameAndVintage(title));
   const producer = text(nameOf(product?.brand) ?? nameOf(product?.manufacturer) ?? meta.get('product:brand') ?? meta.get('og:brand'));
-  if (producer && !isSite(producer)) fields.producer = producer;
+  // A domaine's own site may sell its wine under its own name: the brand stays, the shop's Product is already left out.
+  if (producer) fields.producer = producer;
   const color = colorOfText(product?.color);
   if (color) fields.color = color;
   for (const property of Array.isArray(product?.additionalProperty) ? product.additionalProperty : []) {
