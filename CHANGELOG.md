@@ -10,6 +10,8 @@ Entries start with the pull request that introduced them where there is one.
 
 ## Unreleased
 
+## v2026.12.4 - 2026-12-11
+
 ### Fixed
 - **Complete from Vivino** reads the search page's own results instead of the links it renders, which are missing for many wines: wines Vivino lists (Tignanello, Veuve Clicquot Carte Jaune, Guigal's white Côtes-du-Rhône…) are found again. It no longer proposes another wine of the same estate: a second wine or a sibling cuvée (Pavillon Rouge for Château Margaux, Echo de Lynch-Bages, Musar Jeune, Gran Reserva for Reserva) is never taken for the wine typed, and the estate's own wine is found when its name is the producer's. A result whose type contradicts what was typed is not opened, and "known in another colour only" is no longer said of an estate Vivino shows in the colour typed (#1126).
 
