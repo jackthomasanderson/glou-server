@@ -74,6 +74,8 @@ const GENERIC_WORDS = new Set([
   'wine', 'vin', 'vins', 'vineyards', 'vignobles', 'cuvee', 'grand', 'premier', 'cru', 'crus', 'classe', 'gran',
   'reserve', 'reserva', 'riserva', 'brut', 'extra', 'sec', 'demi', 'doux', 'nature', 'aoc', 'aop', 'doc', 'docg',
   'igp', 'superieur', 'superiore', 'vintage', 'nv', 'millesime',
+  'bodega', 'bodegas', 'weingut', 'marchesi', 'marchese', 'tenuta', 'cantina', 'cantine', 'azienda', 'agricola',
+  'fattoria', 'podere', 'schloss', 'quinta', 'herdade', 'celler', 'cellers',
 ]);
 
 /** The words of a name as compared: folded, articles left out. */
@@ -83,6 +85,12 @@ export function nameWords(value: string): string[] {
 
 const isYear = (word: string) => /^\d{4}$/.test(word);
 const distinctive = (words: string[]) => words.filter((word) => !GENERIC_WORDS.has(word) && !isYear(word) && !colorOfWord(word));
+/** The words that name a producer: an initial (« E. Guigal ») and a word of many houses left aside. */
+const producerWords = (value: string) => {
+  const words = nameWords(value);
+  const own = distinctive(words).filter((word) => word.length > 1);
+  return own.length > 0 ? own : words;
+};
 
 /** The share of `words` found in `among` (all of them when there are none to find). */
 function coverage(words: string[], among: ReadonlySet<string>): number {
@@ -192,45 +200,14 @@ function wantedColor(query: VivinoLookupQuery): Exclude<WineColor, 'orange'> | u
 const HOUSE_WORDS = new Set([
   'chateau', 'domaine', 'domaines', 'maison', 'cave', 'caves', 'cellier', 'estate', 'estates', 'winery', 'wines', 'wine',
   'vin', 'vins', 'vineyards', 'vignobles', 'aoc', 'aop', 'doc', 'docg', 'igp', 'brut',
+  'bodega', 'bodegas', 'weingut', 'marchesi', 'marchese', 'tenuta', 'cantina', 'cantine', 'azienda', 'agricola',
+  'fattoria', 'podere', 'schloss', 'quinta', 'herdade', 'celler', 'cellers',
 ]);
 
-/** The colour typed, as a word of a name says it (« Blanc » for a white wine). */
-const typedColor = (query: VivinoLookupQuery): WineColor | undefined => (query.category === 'wine' ? query.color ?? undefined : undefined);
-const isTypedColor = (word: string, query: VivinoLookupQuery) => Boolean(colorOfWord(word)) && colorOfWord(word) === typedColor(query);
+/** Words of a name typed that say the vintage, typed apart: never looked for in Vivino's name. */
+const VINTAGE_WORDS = new Set(['vintage', 'millesime', 'nv']);
+
 const withoutBrackets = (value: string) => value.replace(/\([^)]*\)/g, ' ');
-
-/**
- * A name as compared whole: what is between brackets, years and the colour
- * typed left aside. A lone « y » is kept: « Y d'Yquem » is not « Yquem ».
- */
-const wholeName = (value: string, query: VivinoLookupQuery) =>
-  folded(withoutBrackets(value)).split(/[^a-z0-9]+/)
-    .filter((word) => word && (!STOP_WORDS.has(word) || word === 'y') && !isYear(word) && !isTypedColor(word, query));
-
-/**
- * Whether a wine's name is the name typed, or the producer's: word for word,
- * its region left aside or not (« Brut Réserve Champagne » is « Brut
- * Réserve »), or once the words of many wines are left aside
- * on both sides (« Romanée-Conti Grand Cru » is « Romanée-Conti »; « Gran
- * Reserva » is not « Reserva »: nothing is left to compare).
- */
-function sameName(wine: WineInfo, query: VivinoLookupQuery): boolean {
-  const region = new Set(nameWords(wine.region ?? ''));
-  const full = wholeName(wine.name, query);
-  const local = full.filter((word) => !region.has(word));
-  const typed = [query.name ?? '', query.producer].map((value) => wholeName(value, query)).filter((words) => words.length > 0);
-  const strip = (words: string[]) => words.filter((word) => !GENERIC_WORDS.has(word)).join(' ');
-  // Without its region, word for word only: « Pauillac de Lynch-Bages » is not « Château Lynch-Bages ».
-  return typed.some((words) => words.join(' ') === full.join(' ')
-    || (local.length > 0 && words.join(' ') === local.join(' '))
-    || (strip(words) !== '' && strip(words) === strip(full)));
-}
-
-/** Whether every word of the name typed is already a word of the producer's (« Château Margaux », « Château Margaux »). */
-function nameInProducer(query: VivinoLookupQuery): boolean {
-  const producer = new Set(nameWords(query.producer));
-  return nameWords(query.name ?? '').every((word) => producer.has(word));
-}
 
 /** What Vivino tells of a wine, in its search results or on its page. */
 export interface WineInfo {
@@ -243,7 +220,7 @@ export interface WineInfo {
 
 /** How a wine Vivino tells of compares with the wine typed. */
 interface Comparison {
-  /** Every word of the producer typed is the winery's (its region's words aside). */
+  /** The producer typed is the winery: every word of one is a word of the other. */
   sameProducer: boolean;
   /** Sparkling where a still wine is typed, or the reverse. */
   otherKind: boolean;
@@ -255,47 +232,81 @@ interface Comparison {
 }
 
 /**
- * Compares a wine with the wine typed (#1126). When the name typed adds
- * nothing to the producer, or only words of many wines (« Reserva »), the
- * name decides: a wine whose own name carries a word nobody typed, that is
- * neither its region's, one of its grapes', the colour typed nor a word of a
- * house (« Musar Jeune », « Gran Reserva », « Rosé Brut »), or that repeats
- * its winery's name (« Echo de Lynch-Bages », « Margaux du Château
+ * Compares a wine with the wine typed (#1126). The producer is the winery's.
+ * When the name typed adds nothing to the producer, or only words of many
+ * wines (« Reserva », « Brut Nature ») or of the wine's region (« Bandol »),
+ * the name decides: every word typed must be in Vivino's name, and a wine
+ * whose own name carries a word nobody typed, that is neither its region's,
+ * one of its grapes', its colour (when a colour is typed) nor a word of a house
+ * (« Musar Jeune », « Gran Reserva », « Rosé Brut », « Y d'Yquem »), or that
+ * repeats its winery's name (« Echo de Lynch-Bages », « Margaux du Château
  * Margaux »), is another wine of the producer's unless its name is the one
  * typed. Otherwise such words only rank it lower.
  */
 export function compareWine(wine: WineInfo, query: VivinoLookupQuery): Comparison {
   const producerAll = nameWords(query.producer);
-  const producer = distinctive(producerAll).length > 0 ? distinctive(producerAll) : producerAll;
+  const producer = producerWords(query.producer);
   const nameAll = nameWords(query.name ?? '');
   const name = distinctive(nameAll).filter((word) => !producer.includes(word));
   const regionWords = new Set(nameWords(wine.region ?? ''));
   const wineryAll = new Set(nameWords(wine.winery));
-  const wineryOwn = new Set(distinctive([...wineryAll]));
+  const wineryOwn = producerWords(wine.winery);
   const toFind = producer.filter((word) => !regionWords.has(word));
-  const sameProducer = (toFind.length > 0 ? toFind : producer).every((word) => wineryAll.has(word));
+  const producerSet = new Set(producerAll);
+  // « Bodegas Muga » is « Muga »; « Château Pichon Longueville Baron » is « Château Pichon Baron ».
+  const sameProducer = (toFind.length > 0 ? toFind : producer).every((word) => wineryAll.has(word))
+    || (wineryOwn.length > 0 && wineryOwn.every((word) => producerSet.has(word)));
   const nameShare = coverage(name, new Set([...wineryAll, ...nameWords(wine.name)]));
-
-  const own = nameWords(withoutBrackets(wine.name)).filter((word) => !isYear(word));
-  const explained = new Set([...producerAll, ...nameAll, ...regionWords, ...wine.grapes.flatMap(nameWords)]);
-  const unexplained = own.filter((word) => !explained.has(word) && !wineryAll.has(word) && !HOUSE_WORDS.has(word) && !isTypedColor(word, query));
-  const extra = unexplained.filter((word) => !GENERIC_WORDS.has(word)).length;
-  const exact = sameName(wine, query);
-  const strict = nameInProducer(query) || name.length === 0;
-  const sibling = unexplained.length > 0 || own.some((word) => wineryOwn.has(word));
 
   const sparkling = wine.typeId === SPARKLING_TYPE;
   const otherKind = wine.typeId !== undefined && (query.category === 'sparkling' ? !sparkling : sparkling);
   const color = wine.typeId !== undefined ? STILL_COLOR_BY_TYPE[wine.typeId] : undefined;
+  const typed = query.category === 'wine' ? query.color ?? undefined : undefined;
   const wanted = wantedColor(query);
   const otherColor = !otherKind && Boolean(wanted && color && color !== wanted);
+  // A colour word says nothing more when it is the colour typed, or, a colour being typed, the wine's own.
+  const saysColor = (word: string) => {
+    const said = colorOfWord(word);
+    return Boolean(said) && Boolean(typed) && (said === typed || said === color);
+  };
+
+  const whole = (value: string) => folded(withoutBrackets(value)).split(/[^a-z0-9]+/)
+    // A lone « y » is kept: « Y d'Yquem » is not « Yquem ».
+    .filter((word) => word && (!STOP_WORDS.has(word) || word === 'y') && !isYear(word) && !saysColor(word));
+  const strip = (words: string[]) => words.filter((word) => !GENERIC_WORDS.has(word)).join(' ');
+  const full = whole(wine.name);
+  const local = full.filter((word) => !regionWords.has(word));
+  const typedName = whole(query.name ?? '');
+  // The name typed, or the producer's: word for word, or once the words of many wines are left aside on both
+  // sides (« Romanée-Conti Grand Cru » is « Romanée-Conti »; « Gran Reserva » is not « Reserva »). Without its
+  // region, the name typed only, word for word (« Brut Réserve Champagne » is « Brut Réserve »; « Pauillac de
+  // Lynch-Bages » is not « Lynch-Bages »).
+  const exact = [typedName, whole(query.producer)].filter((words) => words.length > 0).some((words) =>
+    words.join(' ') === full.join(' ') || (strip(words) !== '' && strip(words) === strip(full)))
+    || (typedName.length > 0 && local.length > 0 && typedName.join(' ') === local.join(' '));
+
+  const own = nameWords(withoutBrackets(wine.name)).filter((word) => !isYear(word));
+  const explained = new Set([...producerAll, ...nameAll, ...regionWords, ...wine.grapes.flatMap(nameWords)]);
+  const unexplained = own.filter((word) => !explained.has(word) && !wineryAll.has(word) && !HOUSE_WORDS.has(word) && !saysColor(word));
+  const extra = unexplained.filter((word) => !GENERIC_WORDS.has(word)).length;
+  const sibling = unexplained.length > 0 || own.some((word) => wineryOwn.includes(word));
+  const strict = nameInProducer(query) || name.every((word) => regionWords.has(word));
+  const inVivinoName = new Set([...nameWords(wine.name), ...regionWords, ...wineryAll]);
+  const missing = nameAll.filter((word) => !producerSet.has(word) && !VINTAGE_WORDS.has(word) && !saysColor(word) && !isYear(word)
+    && !inVivinoName.has(word));
   return {
     sameProducer,
     otherKind,
     otherColor,
-    isTheWine: sameProducer && nameShare >= 0.5 && (exact || !strict || !sibling),
+    isTheWine: sameProducer && nameShare >= 0.5 && (!strict || (missing.length === 0 && (exact || !sibling))),
     score: 2 * nameShare + (exact ? 1.5 : 0) - 0.5 * extra - (otherColor ? 1 : 0),
   };
+}
+
+/** Whether every word of the name typed is already a word of the producer's (« Château Margaux », « Château Margaux »). */
+function nameInProducer(query: VivinoLookupQuery): boolean {
+  const producer = new Set(nameWords(query.producer));
+  return nameWords(query.name ?? '').every((word) => producer.has(word));
 }
 
 /**
@@ -374,9 +385,9 @@ function judge(wine: Record<string, unknown>, grapeList: unknown[], query: Vivin
   }, query);
   if (winery !== undefined && !compared.sameProducer) return 'otherWine';
   if (compared.otherKind) return 'otherWine';
-  if (compared.otherColor) return 'otherColor';
+  // Another wine of the producer's is not this wine in another colour.
   if (winery !== undefined && typeof wine.name === 'string' && wine.name.trim() && !compared.isTheWine) return 'otherWine';
-  return 'match';
+  return compared.otherColor ? 'otherColor' : 'match';
 }
 
 /** A slider of Vivino's (1 to 5) brought to 0 to 1. */

@@ -523,6 +523,60 @@ describe('Vivino\'s search results (#1126)', () => {
     await expect(service.lookup('u1', 'vivino', MARGAUX)).rejects.toMatchObject({ code: 'ENRICHMENT_NO_MATCH' });
   });
 
+  it('#1126-AC4: a wine named after its region and the estate is not the estate typed without « Château »', async () => {
+    const lynch = [{ id: 3890209, name: 'Pauillac de Lynch-Bages', winery: 'Château Lynch-Bages', typeId: 1, region: 'Pauillac', year: 2018 }];
+    const { service, web } = setup(searchWeb(lynch));
+    await expect(service.lookup('u1', 'vivino', { producer: 'Lynch-Bages', vintage: 2018, category: 'wine', color: 'red' }))
+      .rejects.toMatchObject({ code: 'ENRICHMENT_NO_MATCH' });
+    expect(opened(web.requests)).toEqual([]);
+  });
+
+  it('#1126-AC4: every word of a name of words of many wines is in Vivino\'s name', async () => {
+    const riscal = [
+      { id: 1163903, name: 'Reserva', winery: 'Marqués de Riscal', typeId: 1, region: 'Rioja', year: 2019 },
+      { id: 7, name: 'Rioja', winery: 'Marqués de Riscal', typeId: 1, region: 'Rioja', year: 2019 },
+    ];
+    const a = setup(searchWeb(riscal));
+    await expect(a.service.lookup('u1', 'vivino', { producer: 'Marqués de Riscal', name: 'Gran Reserva', vintage: 2019, category: 'wine', color: 'red' }))
+      .rejects.toMatchObject({ code: 'ENRICHMENT_NO_MATCH' });
+    const drappier = [{ id: 8, name: 'Brut Champagne', winery: 'Drappier', typeId: 3, region: 'Champagne' }];
+    const b = setup(searchWeb(drappier));
+    for (const name of ['Brut Nature', 'Extra Brut', 'Demi-Sec']) {
+      await expect(b.service.lookup('u1', 'vivino', { producer: 'Drappier', name, category: 'sparkling' })).rejects.toMatchObject({ code: 'ENRICHMENT_NO_MATCH' });
+    }
+    expect(opened([...a.web.requests, ...b.web.requests])).toEqual([]);
+  });
+
+  it('#1126-AC4: a name typed that is the region\'s only is the wine named so, never another cuvée', async () => {
+    const tempier = [{ id: 9, name: 'Bandol Cabassaou', winery: 'Domaine Tempier', typeId: 1, region: 'Bandol' }];
+    const { service } = setup(searchWeb(tempier));
+    await expect(service.lookup('u1', 'vivino', { producer: 'Domaine Tempier', name: 'Bandol Rouge', category: 'wine', color: 'red' }))
+      .rejects.toMatchObject({ code: 'ENRICHMENT_NO_MATCH' });
+  });
+
+  it('#1126-AC2: the producer typed with a word of a house, an initial or a word more is the winery', async () => {
+    const cases: Array<[string, string]> = [
+      ['Bodegas Muga', 'Muga'], ['Weingut Dr. Loosen', 'Dr. Loosen'], ['Marchesi Antinori', 'Antinori'],
+      ['Veuve Clicquot Ponsardin', 'Veuve Clicquot'], ['E. Guigal', 'Guigal'], ['Château Pichon Longueville Baron', 'Château Pichon Baron'],
+    ];
+    for (const [producer, winery] of cases) {
+      const { service } = setup(searchWeb([{ id: 10, name: 'Reserva', winery, typeId: 1, region: 'Rioja' }]));
+      expect((await service.lookup('u1', 'vivino', { producer, name: 'Reserva', category: 'wine', color: 'red' })).sourceUrl).toBe(`${VIVINO}/w/10`);
+    }
+  });
+
+  it('#1126-AC2: says « another colour only » for the wine typed in another colour, never for another wine', async () => {
+    const guigal = [{ id: 7773, name: 'Côtes-du-Rhône Rouge', winery: 'E. Guigal', typeId: 1, region: 'Côtes-du-Rhône' }];
+    const a = setup(searchWeb(guigal));
+    await expect(a.service.lookup('u1', 'vivino', { producer: 'Guigal', name: 'Côtes du Rhône', category: 'wine', color: 'white' }))
+      .rejects.toMatchObject({ code: 'ENRICHMENT_OTHER_COLOR_ONLY' });
+    // Reached by its link only, Pavillon Blanc is another wine than Château Margaux, not its white.
+    const search = vivinoSearchPage([{ slug: 'chateau-margaux-pavillon-blanc-du-chateau-margaux', id: 6019, year: 2015 }]);
+    const page = vintageState({ name: 'Pavillon Blanc du Château Margaux', typeId: 2 });
+    const b = setup((url) => (url.includes('/explore?') ? html(search) : url.includes('/w/6019') ? html(vivinoWinePage(page)) : undefined));
+    await expect(b.service.lookup('u1', 'vivino', MARGAUX)).rejects.toMatchObject({ code: 'ENRICHMENT_NO_MATCH' });
+  });
+
   it('#1126-AC2: does not say « another colour only » when the producer has wines in the colour typed', async () => {
     const results = [
       { id: 79264, name: 'Blanc de Lynch-Bages', winery: 'Château Lynch-Bages', typeId: 2, region: 'Bordeaux', year: 2018 },
