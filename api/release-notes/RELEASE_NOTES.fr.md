@@ -9,6 +9,9 @@ d'une version range les notes à venir sous le nouveau titre `## vYYYY.MM[.PATCH
 
 ## À venir
 
+### Corrections
+- Compléter depuis Vivino retrouve beaucoup plus de vins, et ne propose plus un autre vin du même domaine, comme son second vin, à la place du vin saisi.
+
 ## v2026.12.3
 
 ### Corrections

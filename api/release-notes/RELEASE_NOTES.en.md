@@ -8,6 +8,9 @@ One plain-text line per note, no Markdown. Releasing moves the upcoming notes un
 
 ## Upcoming
 
+### Fixed
+- Complete from Vivino finds many more wines, and no longer proposes another wine of the same estate, such as its second wine, for the wine typed.
+
 ## v2026.12.3
 
 ### Fixed
