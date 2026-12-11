@@ -653,7 +653,7 @@ export function InventoryForm({
                           vintage={values.vintage}
                           color={values.color}
                           wineName={[values.producer, values.name].filter(Boolean).join(' ')}
-                          current={{ category: String(category), values: values as ReviewValues, vivinoRating: null, seenPrice: null, vivinoTaste: null }}
+                          current={{ category: String(category), expert: isExpert, values: values as ReviewValues, vivinoRating: null, seenPrice: null, vivinoTaste: null }}
                           onApply={applyEnrichment}
                         />
                       </div>

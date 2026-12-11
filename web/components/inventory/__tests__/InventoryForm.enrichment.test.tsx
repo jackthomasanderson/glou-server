@@ -22,7 +22,8 @@ vi.mock('@/hooks/useCollections', () => ({
 const update = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/useProducts', () => ({ useUpdateProduct: () => ({ mutateAsync: update, isPending: false }) }));
 vi.mock('@/hooks/useKnownWine', () => ({ useKnownWine: () => [] }));
-vi.mock('@/hooks/useExpertMode', () => ({ useExpertMode: () => false }));
+const expert = vi.hoisted(() => ({ value: false }));
+vi.mock('@/hooks/useExpertMode', () => ({ useExpertMode: () => expert.value }));
 vi.mock('@/hooks/useIsMobile', () => ({ useIsMobile: () => false }));
 vi.mock('@/lib/toast', () => ({ notifyError: vi.fn(), notifySuccess: vi.fn() }));
 vi.mock('@/lib/search/client', () => ({ searchClient: { searchImages: vi.fn(async () => []), saveImageFromUrl: vi.fn() } }));
@@ -64,7 +65,7 @@ const proposal: Proposal = {
   fields: { region: 'Margaux', appellation: 'Margaux' }, vivinoRating: { rating: 4.2, ratingCount: 1234 },
 };
 
-afterEach(() => { vi.clearAllMocks(); offline.value = false; vi.useRealTimers(); });
+afterEach(() => { vi.clearAllMocks(); offline.value = false; expert.value = false; vi.useRealTimers(); });
 
 const mountForm = () => {
   const onSubmit = vi.fn();
@@ -122,6 +123,8 @@ describe('InventoryForm — « Compléter la fiche » (FEAT-121)', () => {
   });
 
   it('FEAT-121-AC4: « Voir les propositions » opens the review; only the rows checked are written into the form', async () => {
+    // Expert mode: the form has an Appellation field, so the review proposes it (#1141).
+    expert.value = true;
     vi.useFakeTimers({ shouldAdvanceTime: true });
     client.lookup.mockResolvedValue(proposal);
     const { dialog, onSubmit } = mountForm();
@@ -143,6 +146,24 @@ describe('InventoryForm — « Compléter la fiche » (FEAT-121)', () => {
     expect(entry.fieldSources.region).toMatchObject({ source: 'enrichment', provider: 'vivino', url: proposal.sourceUrl });
     expect(entry.fieldSources).not.toHaveProperty('appellation');
     expect(entry.vivinoRating).toMatchObject({ rating: 4.2, ratingCount: 1234 });
+  });
+
+  it('#1141: without expert mode the form has no Appellation field, and the review proposes none', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    client.lookup.mockResolvedValue(proposal);
+    const { dialog, onSubmit } = mountForm();
+    typeWine(dialog);
+    await act(() => vi.advanceTimersByTimeAsync(2100));
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Voir les propositions' }));
+    await screen.findByTestId('review-row-region');
+    expect(screen.queryByTestId('review-row-appellation')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Appliquer/ }));
+    await waitFor(() => expect(screen.queryByTestId('review-count')).toBeNull());
+
+    fireEvent.click(within(dialog).getByTestId('inventory-form-submit'));
+    const [entry] = onSubmit.mock.calls[0];
+    expect(entry.region).toBe('Margaux');
+    expect(entry.appellation ?? undefined).toBeUndefined();
   });
 });
 

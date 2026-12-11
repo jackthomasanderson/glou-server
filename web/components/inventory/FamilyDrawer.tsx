@@ -53,6 +53,7 @@ import { OfflineBlockedButton, useOfflineBlocked } from '@/components/offline/Of
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { computedMaturityStep, TASTING_MATURITY_STEP } from '@shared/maturity';
 import { MaturityStepChip } from './MaturityStep';
+import { useExpertMode } from '@/hooks/useExpertMode';
 
 
 function InfoCard({ icon, label, value, valueClassName }: {
@@ -150,9 +151,10 @@ export interface FamilyDrawerProps {
  * of a bottle already opened (a single copy, nothing detached).
  */
 /** What the sheet holds now, as the review of a source shows it (« valeur actuelle »). */
-function enrichmentCurrent(p: ProductDetailView): ReviewCurrent {
+function enrichmentCurrent(p: ProductDetailView, expert: boolean): ReviewCurrent {
   return {
     category: p.category,
+    expert,
     values: {
       name: p.name, producer: p.producer, vintage: p.vintage, color: p.color, grapeVarieties: p.grapeVarieties,
       aromaticProfile: p.aromaticProfile, alcoholDegree: p.alcoholDegree, peakMaturityFrom: p.peakMaturityFrom,
@@ -166,6 +168,7 @@ function enrichmentCurrent(p: ProductDetailView): ReviewCurrent {
 
 export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryAction, viewedCellarIds, slotContext }: FamilyDrawerProps) {
   const { t, i18n } = useTranslation();
+  const isExpert = useExpertMode();
   const lang = i18n.language;
   const hasMounted = useHasMounted();
   const { data: product, isLoading, isError, error: queryError, refetch, isRefetching } = useProductDetail(productId);
@@ -493,7 +496,7 @@ export function FamilyDrawer({ productId, onClose, onEdit, lineActions, primaryA
                 vintage={p.vintage}
                 color={p.color}
                 wineName={wineName(p)}
-                current={enrichmentCurrent(p)}
+                current={enrichmentCurrent(p, isExpert)}
                 onApply={(applied, photo) => applyEnrichment(p, applied, photo)}
               />
             )}
