@@ -69,7 +69,7 @@
   "overrides": {
     "d3-color": "^3.1.0",
     "esbuild": "^0.28.2",
-    "glob": "^14.0.6",
+    "glob": "^15.0.0",
     "postcss-selector-parser": "^7.1.6",
     "serialize-javascript": "^7.1.3",
     "workbox-build": "^7.4.1",
